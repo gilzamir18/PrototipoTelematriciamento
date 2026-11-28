@@ -1,0 +1,105 @@
+# Memória da implementação da spec #1
+
+Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a implementação, de qualquer empresa ou ferramenta. **Mantenha-o atualizado:** a cada merge na branch de integração, atualize a tabela de tickets e a data abaixo no mesmo push.
+
+Última atualização: 2026-11-28.
+
+## Onde está cada coisa
+
+- **Repositório:** fork `gilzamir18/PrototipoTelematriciamento`.
+  - Nunca crie, comente, rotule ou feche nada no upstream `documentospetsaudedigital-rgb/PrototipoTelematriciamento`.
+  - O `gh` instalado é antigo (2.4) e, dentro do clone, aponta para o upstream. Passe `--repo gilzamir18/PrototipoTelematriciamento` em todo comando.
+- **Spec:** issue #1 (rótulo `spec`; nunca é implementada diretamente).
+- **Tickets:** issues #3 a #27, sub-issues da #1, com bloqueios nativos do GitHub. O título começa pela ordem original (`01`…`25`). Leia um ticket com `gh issue view <n> --repo gilzamir18/PrototipoTelematriciamento`.
+- **Branch de integração:** `integracao/spec-1`, com o PR draft #28 para a `main`. O PR fecha a spec e todos os tickets quando for mergeado; os tickets **não** são fechados um a um.
+- **Publicação:** cada push em `integracao/spec-1` ou na `main` roda o CI e publica no GitHub Pages: https://gilzamir18.github.io/PrototipoTelematriciamento/
+- **Documentos de domínio:** `GLOSSARY.md` e `docs/adr/` (0001–0009). Use os termos do glossário em pt-BR nos identificadores (ADR 0002).
+- **Código:** `prototipo01/`. Comandos em `prototipo01/README.md`; convenções obrigatórias em `prototipo01/CONVENCOES.md`.
+- **Telas dos clientes:** PDF `RESULTADOS - Projeto PET Telematriciamento_TELAS.pdf`, fora do repositório porque é dos clientes e o fork é público. Na máquina original, as páginas estão renderizadas em `/home/professor/lab/petsaudedigital_test/notas-implementacao/telas/p-NN.png`; o fluxo está nas págs. 10–30.
+- **Roteiros manuais:** um por ticket, com as págs. do PDF e o checklist de acessibilidade, em `/home/professor/lab/petsaudedigital_test/notas-implementacao/roteiros/<n>.md` (na máquina original). Os roteiros dos tickets #3 a #8 se perderam e precisam ser refeitos antes de o PR #28 sair de draft.
+
+## Estado dos tickets
+
+| Ticket | Título | Bloqueado por | Estado |
+|---|---|---|---|
+| #3 | Esqueleto publicado | — | mergeado |
+| #4 | Backend simulado, login e roteamento por Perfil | #3 | mergeado |
+| #5 | Regiões e Unidades de Saúde | #4 | mergeado |
+| #6 | Contas por Perfil, com categoria profissional | #4 | mergeado |
+| #7 | Equipe de matriciamento do CAPS | #4 | mergeado |
+| #8 | Solicitação: assistente de 6 etapas, etapa 1 e rascunho | #4 | mergeado |
+| #9 | Solicitação: etapas 2 a 6 e resumo | #8 | mergeado |
+| #10 | Anexos da Solicitação | #9 | mergeado |
+| #11 | Envio da Solicitação | #9 | mergeado |
+| #12 | Tela inicial da UBS e acompanhamento do Caso | #11 | mergeado |
+| #13 | Gestão do matriciamento e Classificação da Equipe | #11 | mergeado |
+| #14 | Pedido de informações e resposta da UBS | #12, #13 | em andamento (branch `ticket/14-pedido-informacoes`) |
+| #15 | Devolução com orientações | #12, #13 | mergeado |
+| #16 | Agendar nova Reunião com um Caso | #12, #13 | em andamento (branch `ticket/16-agendar`) |
+| #26 | Consulta do Coordenador da RAPS | #13 | mergeado |
+| #17 | Incluir Casos numa Reunião agendada | #16 | a fazer |
+| #19 | Andamento presencial e Registro do encontro | #16 | a fazer |
+| #18 | Alterar Reunião agendada | #17 | a fazer |
+| #20 | Sala simulada com privacidade por Caso | #17, #19 | a fazer |
+| #21 | Casos não discutidos, Ata da Reunião e encerramento | #19 | a fazer |
+| #22 | PTS | #19 | a fazer |
+| #23 | Concluir o Caso | #19 | a fazer |
+| #24 | Caso derivado | #19 | a fazer |
+| #25 | Notificações | #14, #15, #18, #21, #23 | a fazer |
+| #27 | Dados de demonstração completos | #10, #20, #21, #22, #24 | a fazer |
+
+"Em andamento" significa que a branch do ticket existe, mas pode estar incompleta ou nem ter sido enviada. Antes de retomar, confira `git log origin/<branch>` e o worktree local. Se não houver nada útil, recomece o ticket a partir da integração.
+
+## Ordem de execução
+
+Um ticket pode começar quando todos os que o bloqueiam estão **mergeados na integração**. Rode no máximo **2 tickets ao mesmo tempo**: é um limite de custo combinado com o tutor. Ordem sugerida, que respeita os bloqueios:
+
+1. Terminar #14 e #16.
+2. #17 e #19, depois de #16.
+3. #18 (depois de #17) e #21 (depois de #19).
+4. #20 (depois de #17 e #19) e #22.
+5. #23 e #24.
+6. #25 (depois de #14, #15, #18, #21 e #23).
+7. #27 (depois de #10, #20, #21, #22 e #24).
+8. Revisão de código de toda a integração, correções, roteiros faltantes (#3 a #8) e tirar o PR #28 de draft.
+
+## Como implementar um ticket
+
+1. Crie um worktree a partir da integração: `git worktree add ../tNN -b ticket/NN-<slug> origin/integracao/spec-1`.
+2. Leia o ticket, a seção correspondente da spec #1, `GLOSSARY.md`, `docs/adr/`, `prototipo01/CONVENCOES.md` e as páginas do PDF que o ticket cita.
+3. Construa com testes primeiro (TDD), por fatias verticais:
+   - Regras de negócio ficam só no backend simulado (`src/servico/<area>/`) e são testadas pela interface pública do serviço, com Vitest.
+   - Cada ticket tem pelo menos um teste Playwright do caminho feliz com axe.
+   - Não escreva testes de componente.
+   - A mudança de estado do Caso passa só por `servico/caso/aplicar.ts`; a da Reunião, pelo ponto único que o #16 criar.
+4. Ao mexer em dados de demonstração, suba a `versao` da área.
+5. Rode em `prototipo01`, todos passando: `npm run lint`, `npm test`, `npm run typecheck`, `npm run build` e `PORTA_E2E=42NN npm run test:e2e`.
+6. Commits em pt-BR.
+7. Antes de terminar, rode `git fetch origin && git merge origin/integracao/spec-1`, resolva os conflitos, rode tudo de novo e faça `git push -u origin ticket/NN-<slug>`.
+8. Escreva o roteiro manual e o checklist de acessibilidade (teclado, leitor de tela, contraste, zoom de 200%, 360 px).
+9. Registre convenções novas no `CONVENCOES.md`, no mesmo commit.
+
+## Como fazer o merge na integração
+
+1. No worktree da integração, rode `git fetch origin && git merge --ff-only origin/integracao/spec-1`.
+2. Rode `git merge --no-ff origin/ticket/NN-<slug> -m "Merge ticket #NN: <título>"`.
+3. Se a branch do ticket já continha a ponta da integração, `git diff origin/ticket/NN-<slug> HEAD` sai vazio e os testes do ticket valem. Senão, rode lint, testes, typecheck, build e Playwright antes do push.
+4. Atualize a tabela deste arquivo, faça o commit e o `git push origin integracao/spec-1`.
+
+## Decisões a confirmar com os clientes
+
+Foram tomadas durante a implementação, porque a spec e os mockups não as definem:
+- "Outra (especifique)" aceita até 200 caracteres.
+- O início do problema não pode ser uma data futura.
+- Desmarcar "Outra" apaga o texto dela.
+- A etapa 6 só é marcada como concluída com a confirmação de veracidade.
+- O tema do Caso é a síntese da etapa 5 ou, se ela estiver vazia, o Motivo do matriciamento.
+- A "próxima ação" é um texto fixo para cada estado.
+- As orientações da Devolução aceitam até 1.000 caracteres.
+- Os Anexos aparecem numa aba, e não num cartão lateral como no mockup.
+- Não é possível remover um Anexo do rascunho.
+- O Coordenador da RAPS também vê Casos em RASCUNHO (regra `casoVisivel`).
+- Regras de cadastro do #5:
+  - uma Região só é inativada sem Unidades de Saúde ativas;
+  - uma UBS não vira CAPS, nem o contrário;
+  - o nome é único, sem diferença de maiúsculas nem de acentos.
