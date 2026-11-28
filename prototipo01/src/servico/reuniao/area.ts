@@ -1,0 +1,326 @@
+/**
+ * Reunião de matriciamento (spec #1, "Reunião de matriciamento"; US 83–89, 92–95, 101, 102): o
+ * agendamento de uma nova Reunião com um Caso, a Agenda e os detalhes do agendamento.
+ *
+ * A Reunião muda só por `reuniao/aplicar.ts` (máquina de estados da Reunião e da situação de cada
+ * Caso nela) e o Caso, só por `caso/aplicar.ts`.
+ */
+import { autorizar } from '../autenticacao/autorizar'
+import type { Sessao } from '../autenticacao/tipos'
+import { aplicar } from '../caso/aplicar'
+import { casoParaLeitura } from '../caso/leitura'
+import { perfisDaAcao } from '../caso/maquina-de-estados'
+import { casos, type Caso, type ClassificacaoDeRisco } from '../caso/repositorio'
+import { casoVisivel } from '../caso/visibilidade'
+import { contas, type Conta } from '../contas/repositorio'
+import { equipesDeMatriciamento, type EquipeDeMatriciamento } from '../equipe/repositorio'
+import { definirArea } from '../nucleo/areas'
+import type { Contexto } from '../nucleo/contexto'
+import { hoje } from '../nucleo/datas'
+import { unidades } from '../organizacao/repositorio'
+import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
+import { criarReuniao } from './aplicar'
+import { somarMinutos, emMinutos } from './horarios'
+import { ROTULO_DA_SITUACAO, ROTULO_DO_ESTADO_DA_REUNIAO, type EstadoDaReuniao, type SituacaoDoCaso } from './maquina-de-estados'
+import { DURACAO_PADRAO_EM_MINUTOS, errosDaReuniao, errosDoCasoNaReuniao, mensagemDosCampos } from './validacao'
+import { reunioes, type CasoNaReuniao, type Modalidade, type ParticipantesDoCaso, type Reuniao } from './repositorio'
+
+export type { Modalidade, ParticipantesDoCaso } from './repositorio'
+export type { EstadoDaReuniao, SituacaoDoCaso } from './maquina-de-estados'
+
+/** O que o modal "Agendar reunião de matriciamento" envia ao criar uma nova Reunião (págs. 19–20). */
+export interface NovaReuniao {
+  casoId: string
+  modalidade: Modalidade | null
+  /** Obrigatório no presencial; ignorado no remoto. */
+  local: string
+  /** `AAAA-MM-DD`. */
+  data: string
+  /** `HH:MM`, em Brasília. */
+  inicio: string
+  /** Ids das Contas dos Matriciadores da Equipe. */
+  composicao: string[]
+  caso: {
+    /** `HH:MM`, não anterior ao início da Reunião. */
+    horario: string
+    duracaoEmMinutos: number
+    participantes: ParticipantesDoCaso
+    objetivos: string
+  }
+}
+
+/** Uma pessoa da Equipe da Reunião, pela categoria profissional (US 88). */
+export interface PessoaDaReuniao {
+  contaId: string
+  nome: string
+  categoriaProfissional: string
+}
+
+/** Um Caso como a Reunião o mostra. */
+export interface CasoDaReuniao {
+  casoId: string
+  protocolo: string | null
+  /** Classificação de risco da UBS (US 84). */
+  classificacaoDeRisco: ClassificacaoDeRisco | null
+  ubs: string
+  /** Iniciais e idade: "J.O. (56 anos)". */
+  usuarioSus: string
+  /** Equipe solicitante (eSF). */
+  esf: string | null
+  horario: string
+  duracaoEmMinutos: number
+  /** Fim previsto da discussão do Caso, `HH:MM`. */
+  fim: string
+  participantes: ParticipantesDoCaso
+  /** Os Profissionais da UBS que entram com a sua Conta: os da eSF do Caso, se "Equipe da UBS" está marcada. */
+  participantesDaUbs: PessoaDaReuniao[]
+  objetivos: string
+  situacao: SituacaoDoCaso
+  rotuloDaSituacao: string
+}
+
+/** A Reunião como a Equipe a vê: todos os Casos. Para a UBS, só o Caso dela (US 103; spec "Privacidade entre Casos"). */
+export interface ReuniaoParaLeitura {
+  reuniaoId: string
+  estado: EstadoDaReuniao
+  rotuloDoEstado: string
+  /** A Equipe participante, pelo nome do CAPS. */
+  equipe: { id: string; nome: string }
+  modalidade: Modalidade
+  data: string
+  inicio: string
+  /** Fim do último Caso (US 92); `null` para a UBS, que não pode deduzir quantos Casos há. */
+  fimPrevisto: string | null
+  local: string | null
+  /** O Profissional de Referência da Equipe. */
+  profissionalDeReferencia: PessoaDaReuniao | null
+  /** Os Matriciadores da composição. */
+  composicao: PessoaDaReuniao[]
+  casos: CasoDaReuniao[]
+}
+
+/** O que o modal precisa para montar o formulário (US 87–89). */
+export interface OpcoesDoAgendamento {
+  /** Hoje em Brasília, `AAAA-MM-DD`: a data mínima. */
+  hoje: string
+  duracaoPadraoEmMinutos: number
+  /** Os Matriciadores ativos da Equipe, para a composição. */
+  matriciadores: PessoaDaReuniao[]
+}
+
+/** Estados em que a Reunião ainda acontece: é a Reunião "atual" de um Caso. */
+const EM_CURSO: readonly EstadoDaReuniao[] = ['AGENDADA', 'EM_ANDAMENTO']
+
+type ContaDaEquipe = Extract<Conta, { perfil: 'PROFISSIONAL_REFERENCIA' | 'MATRICIADOR' }>
+
+function pessoa(ctx: Contexto, contaId: string): PessoaDaReuniao {
+  const conta = contas.obter(ctx, contaId)
+  return { contaId, nome: conta?.nome ?? 'Conta removida', categoriaProfissional: conta?.categoriaProfissional ?? '' }
+}
+
+function profissionalDeReferencia(ctx: Contexto, equipe: EquipeDeMatriciamento | undefined): PessoaDaReuniao | null {
+  const conta = equipe
+    ? contas.listar(ctx).find((c) => c.perfil === 'PROFISSIONAL_REFERENCIA' && c.ativa && c.capsId === equipe.capsId)
+    : undefined
+  return conta ? pessoa(ctx, conta.id) : null
+}
+
+function participantesDaUbs(ctx: Contexto, caso: Caso | undefined, item: CasoNaReuniao): PessoaDaReuniao[] {
+  const esfId = caso?.solicitacao.identificacao.esfId
+  if (!item.participantes.equipeDaUbs || !esfId) return []
+  return contas
+    .listar(ctx)
+    .filter((conta) => conta.perfil === 'PROFISSIONAL_UBS' && conta.ativa && conta.esfId === esfId)
+    .map((conta) => pessoa(ctx, conta.id))
+}
+
+const iniciaisEIdade = (usuario: { iniciais: string; idade: number } | null) =>
+  usuario ? `${usuario.iniciais} (${usuario.idade} ${usuario.idade === 1 ? 'ano' : 'anos'})` : '—'
+
+function casoDaReuniao(ctx: Contexto, item: CasoNaReuniao): CasoDaReuniao {
+  const caso = casos.obter(ctx, item.casoId)
+  const leitura = caso ? casoParaLeitura(ctx, caso) : null
+  return {
+    casoId: item.casoId,
+    protocolo: leitura?.protocolo ?? null,
+    classificacaoDeRisco: leitura?.classificacaoDeRisco ?? null,
+    ubs: leitura?.ubs.nome ?? '',
+    usuarioSus: iniciaisEIdade(leitura?.usuarioSus ?? null),
+    esf: leitura?.esf?.nome ?? null,
+    horario: item.horario,
+    duracaoEmMinutos: item.duracaoEmMinutos,
+    fim: somarMinutos(item.horario, item.duracaoEmMinutos),
+    participantes: item.participantes,
+    participantesDaUbs: participantesDaUbs(ctx, caso, item),
+    objetivos: item.objetivos,
+    situacao: item.situacao,
+    rotuloDaSituacao: ROTULO_DA_SITUACAO[item.situacao],
+  }
+}
+
+/** O fim do último Caso da Reunião (US 92). */
+function fimPrevisto(reuniao: Reuniao): string {
+  const fim = Math.max(...reuniao.casos.map((item) => emMinutos(item.horario) + item.duracaoEmMinutos))
+  return somarMinutos('00:00', fim)
+}
+
+/** A Reunião para leitura, só com os Casos de `casosVisiveis` (todos, para a Equipe; os da UBS, para a UBS). */
+function paraLeitura(ctx: Contexto, reuniao: Reuniao, casosVisiveis: (item: CasoNaReuniao) => boolean, comFim: boolean): ReuniaoParaLeitura {
+  const equipe = equipesDeMatriciamento.obter(ctx, reuniao.equipeId)
+  const caps = equipe && unidades.obter(ctx, equipe.capsId)
+  return {
+    reuniaoId: reuniao.id,
+    estado: reuniao.estado,
+    rotuloDoEstado: ROTULO_DO_ESTADO_DA_REUNIAO[reuniao.estado],
+    equipe: { id: reuniao.equipeId, nome: caps?.nome ?? '' },
+    modalidade: reuniao.modalidade,
+    data: reuniao.data,
+    inicio: reuniao.inicio,
+    fimPrevisto: comFim ? fimPrevisto(reuniao) : null,
+    local: reuniao.local,
+    profissionalDeReferencia: profissionalDeReferencia(ctx, equipe),
+    composicao: reuniao.composicao.map((contaId) => pessoa(ctx, contaId)),
+    casos: reuniao.casos
+      .filter(casosVisiveis)
+      .sort((a, b) => a.horario.localeCompare(b.horario))
+      .map((item) => casoDaReuniao(ctx, item)),
+  }
+}
+
+/** A Equipe de matriciamento ativa do CAPS do Profissional de Referência. */
+function equipeDoProfissionalDeReferencia(ctx: Contexto, conta: ContaDaEquipe) {
+  if (conta.perfil !== 'PROFISSIONAL_REFERENCIA') return undefined
+  return equipesDeMatriciamento.listar(ctx).find((equipe) => equipe.capsId === conta.capsId && equipe.ativa)
+}
+
+/**
+ * O que a Conta vê de uma Reunião, ou `null` se ela não está envolvida (US 101, 103):
+ * - o Profissional de Referência, as Reuniões da sua Equipe, com todos os Casos;
+ * - o Matriciador, as Reuniões em que está na composição, com todos os Casos;
+ * - o Profissional da UBS, as Reuniões com Casos da sua UBS, só com esses Casos e sem o fim previsto.
+ */
+function vistaPara(ctx: Contexto, conta: Conta, reuniao: Reuniao): ReuniaoParaLeitura | null {
+  switch (conta.perfil) {
+    case 'PROFISSIONAL_REFERENCIA':
+      return equipeDoProfissionalDeReferencia(ctx, conta)?.id === reuniao.equipeId ? paraLeitura(ctx, reuniao, () => true, true) : null
+    case 'MATRICIADOR':
+      return reuniao.composicao.includes(conta.id) ? paraLeitura(ctx, reuniao, () => true, true) : null
+    case 'PROFISSIONAL_UBS': {
+      const daUbs = (item: CasoNaReuniao) => casos.obter(ctx, item.casoId)?.ubsId === conta.ubsId
+      return reuniao.casos.some(daUbs) ? paraLeitura(ctx, reuniao, daUbs, false) : null
+    }
+    default:
+      return null
+  }
+}
+
+const PERFIS_DA_AGENDA = ['PROFISSIONAL_UBS', 'PROFISSIONAL_REFERENCIA', 'MATRICIADOR'] as const
+
+function criar(ctx: Contexto) {
+  return {
+    /** US 87–89: hoje, a duração sugerida e os Matriciadores ativos da Equipe para a composição. */
+    opcoesDoAgendamento(sessao: Sessao, casoId: string): Resultado<OpcoesDoAgendamento> {
+      const autorizacao = autorizar(ctx, sessao, perfisDaAcao('AGENDAR'))
+      if (!autorizacao.ok) return autorizacao
+      const conta = autorizacao.dados as ContaDaEquipe
+      const acesso = casoVisivel(ctx, conta, casoId)
+      if (!acesso.ok) return acesso
+      const equipe = equipeDoProfissionalDeReferencia(ctx, conta)
+      if (!equipe) return falha(CODIGOS.SEM_PERMISSAO, 'Sem permissão: o seu CAPS não tem Equipe de matriciamento ativa.')
+      return sucesso({
+        hoje: hoje(ctx),
+        duracaoPadraoEmMinutos: DURACAO_PADRAO_EM_MINUTOS,
+        matriciadores: contas
+          .listar(ctx)
+          .filter((c) => c.perfil === 'MATRICIADOR' && c.ativa && c.equipeId === equipe.id)
+          .map((c) => pessoa(ctx, c.id)),
+      })
+    },
+
+    /**
+     * US 101: as Reuniões em que a Conta está envolvida, da mais próxima à mais distante. As
+     * canceladas ficam de fora. Para a UBS, cada Reunião mostra só os Casos da UBS (US 103).
+     */
+    agenda(sessao: Sessao): Resultado<ReuniaoParaLeitura[]> {
+      const autorizacao = autorizar(ctx, sessao, PERFIS_DA_AGENDA)
+      if (!autorizacao.ok) return autorizacao
+      return sucesso(
+        reunioes
+          .listar(ctx)
+          .filter((reuniao) => reuniao.estado !== 'CANCELADA')
+          .sort((a, b) => `${a.data} ${a.inicio}`.localeCompare(`${b.data} ${b.inicio}`))
+          .map((reuniao) => vistaPara(ctx, autorizacao.dados, reuniao))
+          .filter((vista) => vista !== null),
+      )
+    },
+
+    /**
+     * US 69, 102: "Detalhes do agendamento de matriciamento" de um Caso: a Reunião AGENDADA ou
+     * EM_ANDAMENTO em que ele está, só com ele (nunca os outros Casos da Reunião), ou `null`.
+     */
+    agendamentoDoCaso(sessao: Sessao, casoId: string): Resultado<ReuniaoParaLeitura | null> {
+      const autorizacao = autorizar(ctx, sessao, PERFIS_DA_AGENDA)
+      if (!autorizacao.ok) return autorizacao
+      const conta = autorizacao.dados
+      const acesso = casoVisivel(ctx, conta, casoId)
+      if (!acesso.ok) return acesso
+      const reuniao = reunioes
+        .listar(ctx)
+        .find((r) => EM_CURSO.includes(r.estado) && r.casos.some((item) => item.casoId === casoId))
+      if (!reuniao) return sucesso(null)
+      return sucesso(paraLeitura(ctx, reuniao, (item) => item.casoId === casoId, conta.perfil !== 'PROFISSIONAL_UBS'))
+    },
+
+    /**
+     * US 83–89, 93–95: o Profissional de Referência agenda uma nova Reunião da sua Equipe com um
+     * Caso em análise. A Reunião nasce AGENDADA, com o Caso AGUARDANDO, e o Caso passa a
+     * REUNIAO_AGENDADA ("Em agendamento" na Gestão; "Reunião agendada" para a UBS).
+     */
+    agendarNovaReuniao(sessao: Sessao, entrada: NovaReuniao): Resultado<ReuniaoParaLeitura> {
+      const autorizacao = autorizar(ctx, sessao, perfisDaAcao('AGENDAR'))
+      if (!autorizacao.ok) return autorizacao
+      const conta = autorizacao.dados as ContaDaEquipe
+      const acesso = casoVisivel(ctx, conta, entrada.casoId)
+      if (!acesso.ok) return acesso
+      const equipe = equipeDoProfissionalDeReferencia(ctx, conta)
+      if (!equipe) return falha(CODIGOS.SEM_PERMISSAO, 'Sem permissão: o seu CAPS não tem Equipe de matriciamento ativa.')
+      const agendado = aplicar(ctx, acesso.dados, 'AGENDAR', conta.id)
+      if (!agendado.ok) return agendado
+      const campos = { ...errosDaReuniao(ctx, equipe.id, entrada), ...errosDoCasoNaReuniao(entrada, entrada.caso) }
+      if (Object.keys(campos).length > 0) return falha(CODIGOS.CAMPOS_INVALIDOS, mensagemDosCampos(campos), campos)
+
+      const presencial = entrada.modalidade === 'PRESENCIAL'
+      const criada = criarReuniao(
+        ctx,
+        {
+          equipeId: equipe.id,
+          modalidade: entrada.modalidade as Modalidade,
+          data: entrada.data,
+          inicio: entrada.inicio,
+          local: presencial ? entrada.local.trim() : null,
+          composicao: [...new Set(entrada.composicao)],
+        },
+        {
+          casoId: entrada.casoId,
+          horario: entrada.caso.horario,
+          duracaoEmMinutos: entrada.caso.duracaoEmMinutos,
+          participantes: { ...entrada.caso.participantes, outros: entrada.caso.participantes.outros?.trim() ?? null },
+          objetivos: entrada.caso.objetivos.trim(),
+        },
+        conta.id,
+      )
+      if (!criada.ok) return criada
+      reunioes.gravar(ctx, criada.dados)
+      casos.gravar(ctx, agendado.dados)
+      return sucesso(paraLeitura(ctx, criada.dados, () => true, true))
+    },
+  }
+}
+
+export const area = definirArea('reuniao', criar)
+
+declare module '../nucleo/areas' {
+  interface Areas {
+    reuniao: ReturnType<typeof criar>
+  }
+}
