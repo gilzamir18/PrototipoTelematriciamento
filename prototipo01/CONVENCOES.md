@@ -77,6 +77,7 @@ Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACA
 | 80 | registro (a Reunião presencial de hoje do CAPS Geral Norte com dois Casos da UBS Santa Esperança; via `reuniao/dados-demo-ata.ts`, a Reunião realizada `reuniao-realizada-claudia` com Ata e Registro; via `reuniao/dados-demo-sala.ts`, a Reunião remota de hoje `reuniao-remota-beatriz` com 3 Casos de 2 UBS às 14:25, 15:25 e 16:25; e via `analise/dados-demo-conclusao.ts`, as Reuniões realizadas com Ata e Registro de `caso-concluido-raimunda` e `caso-acompanhamento-joao`) | 4 |
 | 82 | pts (PTS definitivo de `caso-discutido-claudia`, rascunho de `caso-acompanhamento-joao` e definitivo só para leitura de `caso-concluido-raimunda`) | 1 |
 | 85 | caso-derivado (`caso-derivado-claudia`, protocolo `0132`, EM_ANALISE, derivado de `caso-discutido-claudia`) | 1 |
+| 88 | sistema (complemento da cobertura total: `usuario-sonia-mendes` `US-000084`, `caso-em-andamento-sonia` `0131` e `reuniao-em-andamento-sonia`, remota hoje `EM_ANDAMENTO` no CAPS Geral Sul com Caso `EM_DISCUSSAO`, rascunho de Registro e rascunho de Ata) | 1 |
 
 Faixas reservadas: 90 notificações. Quem cita registros de outra área carrega depois dela.
 

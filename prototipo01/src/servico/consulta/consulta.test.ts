@@ -28,7 +28,12 @@ describe('filtros da lista (US 24)', () => {
 
     const sul = servico.consulta.casos(entrarComo(servico, PAULO), { regiaoId: 'regiao-sul' })
 
-    expect(ids(sul)).toEqual(['caso-em-analise-helio', 'caso-em-analise-pedro', 'caso-enviado-rosa'])
+    expect(ids(sul)).toEqual([
+      'caso-em-analise-helio',
+      'caso-em-analise-pedro',
+      'caso-em-andamento-sonia',
+      'caso-enviado-rosa',
+    ])
   })
 
   it('por UBS', () => {
