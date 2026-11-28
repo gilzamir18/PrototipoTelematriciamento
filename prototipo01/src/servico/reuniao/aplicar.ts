@@ -51,8 +51,9 @@ export function criarReuniao(
 
 /**
  * Aplica a ação da máquina de estados à Reunião e devolve a Reunião alterada, **sem gravar**:
- * recusa com `TRANSICAO_INVALIDA_DA_REUNIAO` se a ação não vale no estado atual, grava o estado,
- * acrescenta a ação ao histórico e carimba `alteradoEm`/`alteradoPor`.
+ * recusa com `TRANSICAO_INVALIDA_DA_REUNIAO` se a ação não vale no estado atual, grava o estado
+ * (e o início real ao iniciar, o fim real ao encerrar), acrescenta a ação ao histórico e carimba
+ * `alteradoEm`/`alteradoPor`.
  */
 export function aplicarNaReuniao(
   ctx: Contexto,
@@ -67,6 +68,8 @@ export function aplicarNaReuniao(
   return sucesso({
     ...reuniao,
     estado: transicao.dados.para,
+    inicioReal: acao === 'INICIAR' ? em : reuniao.inicioReal,
+    fimReal: acao === 'ENCERRAR' ? em : reuniao.fimReal,
     historico: [
       ...reuniao.historico,
       { acao, de: reuniao.estado, para: transicao.dados.para, contaId, em, ...(casoId ? { casoId } : {}) },
