@@ -212,7 +212,7 @@ function criar(ctx: Contexto) {
     salvarIdentificacao(
       sessao: Sessao,
       entrada: { casoId?: string; identificacao: Partial<Identificacao> },
-    ): Resultado<{ casoId: string; pendencias: Record<string, string> }> {
+    ): Resultado<{ casoId: string; pendencias: Record<string, string>; alteradoEm: string }> {
       const autorizacao = autorizar(ctx, sessao, ['PROFISSIONAL_UBS'])
       if (!autorizacao.ok) return autorizacao
       const conta = autorizacao.dados
@@ -232,7 +232,11 @@ function criar(ctx: Contexto) {
       if (Object.keys(erros).length > 0) return falha(CODIGOS.CAMPOS_INVALIDOS, 'Confira os campos destacados.', erros)
       const gravado = { ...editado.dados, solicitacao: { ...caso.solicitacao, identificacao } }
       casos.gravar(ctx, gravado)
-      return sucesso({ casoId: gravado.id, pendencias: pendenciasDaIdentificacao(identificacao) })
+      return sucesso({
+        casoId: gravado.id,
+        pendencias: pendenciasDaIdentificacao(identificacao),
+        alteradoEm: gravado.alteradoEm,
+      })
     },
 
     /** US 53: Solicitações da UBS da Conta, de todas as eSF, da alteração mais recente à mais antiga. */

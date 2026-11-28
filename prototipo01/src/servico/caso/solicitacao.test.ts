@@ -221,6 +221,7 @@ describe('validação da etapa 1 ("Avançar")', () => {
           naturezaDoApoio: 'Marque pelo menos uma Natureza do apoio solicitado.',
           motivo: 'Descreva o Motivo do matriciamento.',
         },
+        alteradoEm: '2026-04-16T13:00:00.000Z',
       },
     })
   })
