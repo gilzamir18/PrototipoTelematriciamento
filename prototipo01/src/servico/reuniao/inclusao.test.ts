@@ -274,12 +274,30 @@ describe('quem inclui e em que Reunião', () => {
 
     const reunioes = servico.reuniao.reunioesParaIncluir(entrarComo(servico, CARLOS), MARIA)
 
-    expect(reunioes).toMatchObject({ ok: true, dados: [{ reuniaoId, fimPrevisto: '15:00', casos: [{ casoId: JOSE, horario: '14:00' }] }] })
-    expect(reunioes.ok && reunioes.dados.map((r) => r.reuniaoId)).not.toContain('reuniao-presencial-antonio')
+    // A de hoje (dados de demonstração) e a de 20/04, na ordem da data; a do CAPS AD Norte fica de fora.
+    expect(reunioes.ok && reunioes.dados.map((r) => r.reuniaoId)).toEqual(['reuniao-presencial-mateus', reuniaoId])
+    expect(reunioes.ok && reunioes.dados[1]).toMatchObject({ fimPrevisto: '15:00', casos: [{ casoId: JOSE, horario: '14:00' }] })
     expect(servico.reuniao.reunioesParaIncluir(entrarComo(servico, 'ana.lima@exemplo.org'), MARIA)).toMatchObject({
       ok: false,
       erro: { codigo: 'SEM_PERMISSAO' },
     })
+  })
+})
+
+describe('incluir numa Reunião que já começou', () => {
+  const REUNIAO_DE_HOJE = 'reuniao-presencial-mateus' // dados de demonstração: CAPS Geral Norte, hoje às 14h
+
+  it('depois de "Iniciar reunião", o Caso não é incluído e a Reunião sai das opções de inclusão', () => {
+    const servico = criarServicoDeTeste()
+    servico.reuniao.iniciar(entrarComo(servico, CARLOS), REUNIAO_DE_HOJE)
+
+    expect(incluir(servico, inclusao(REUNIAO_DE_HOJE, { horario: '16:00' }))).toMatchObject({
+      ok: false,
+      erro: { codigo: 'TRANSICAO_INVALIDA_DA_REUNIAO' },
+    })
+    expect(servico.analise.abrirCaso(entrarComo(servico, CARLOS), MARIA)).toMatchObject({ dados: { estado: 'EM_ANALISE' } })
+    const opcoes = servico.reuniao.reunioesParaIncluir(entrarComo(servico, CARLOS), MARIA)
+    expect(opcoes.ok && opcoes.dados.map((r) => r.reuniaoId)).not.toContain(REUNIAO_DE_HOJE)
   })
 })
 

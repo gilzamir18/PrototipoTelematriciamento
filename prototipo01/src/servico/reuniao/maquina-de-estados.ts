@@ -79,6 +79,10 @@ export const TRANSICOES_DA_SITUACAO: readonly { de: SituacaoDoCaso | null; acao:
 export const CODIGOS_DA_REUNIAO = {
   /** A ação não vale no estado atual da Reunião ou na situação do Caso nela. */
   TRANSICAO_INVALIDA_DA_REUNIAO: 'TRANSICAO_INVALIDA_DA_REUNIAO',
+  /** "Iniciar reunião" antes do dia agendado (US 104). */
+  ANTES_DO_DIA_AGENDADO: 'ANTES_DO_DIA_AGENDADO',
+  /** Abrir um Caso com outro ainda em discussão: um Caso por vez (US 106). */
+  OUTRO_CASO_EM_DISCUSSAO: 'OUTRO_CASO_EM_DISCUSSAO',
 } as const
 
 export const ROTULO_DO_ESTADO_DA_REUNIAO: Record<EstadoDaReuniao, string> = {

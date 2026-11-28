@@ -167,6 +167,8 @@ describe('o Coordenador não altera nada', () => {
   const RASCUNHO = 'caso-rascunho-maria'
   const ENVIADO = 'caso-enviado-rosa'
   const EM_ANALISE = 'caso-em-analise-helio'
+  const REUNIAO = 'reuniao-presencial-mateus'
+  const NA_REUNIAO = 'caso-reuniao-mateus'
 
   const ALTERACOES: [string, (servico: Servico, sessao: Sessao) => { ok: boolean }][] = [
     ['criar uma Solicitação', (s, sessao) => s.caso.salvarIdentificacao(sessao, { identificacao: { motivo: 'Teste.' } })],
@@ -220,6 +222,13 @@ describe('o Coordenador não altera nada', () => {
           cpfCns: null,
         }),
     ],
+    ['iniciar uma Reunião', (s, sessao) => s.reuniao.iniciar(sessao, REUNIAO)],
+    ['abrir a discussão de um Caso na Reunião', (s, sessao) => s.reuniao.abrirDiscussao(sessao, { reuniaoId: REUNIAO, casoId: NA_REUNIAO })],
+    [
+      'salvar o rascunho do Registro do encontro',
+      (s, sessao) => s.registro.salvarRascunho(sessao, { casoId: NA_REUNIAO, secoes: { proximosPassos: { texto: 'Rever.' } } }),
+    ],
+    ['encerrar o Caso na Reunião', (s, sessao) => s.reuniao.encerrarCaso(sessao, { reuniaoId: REUNIAO, casoId: NA_REUNIAO })],
   ]
 
   it.each(ALTERACOES)('%s é recusado com SEM_PERMISSAO, e os Casos ficam como estavam', (_alteracao, alterar) => {

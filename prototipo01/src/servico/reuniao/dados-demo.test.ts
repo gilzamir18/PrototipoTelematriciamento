@@ -50,8 +50,10 @@ describe('dados de demonstração da Reunião', () => {
       ['luana.prado@exemplo.org', CICERO],
     ]) {
       const agenda = servico.reuniao.agenda(entrarComo(servico, email))
-      expect(agenda).toMatchObject({ ok: true, dados: [{ reuniaoId: 'reuniao-presencial-antonio', fimPrevisto: null }] })
-      expect(agenda.ok && agenda.dados[0].casos.map((caso) => caso.casoId)).toEqual([casoId])
+      if (!agenda.ok) throw new Error(agenda.erro.mensagem)
+      const reuniao = agenda.dados.find((r) => r.reuniaoId === 'reuniao-presencial-antonio')
+      expect(reuniao).toMatchObject({ fimPrevisto: null })
+      expect(reuniao?.casos.map((caso) => caso.casoId)).toEqual([casoId])
     }
     expect(servico.reuniao.agendamentoDoCaso(entrarComo(servico, 'luana.prado@exemplo.org'), CICERO)).toMatchObject({
       ok: true,

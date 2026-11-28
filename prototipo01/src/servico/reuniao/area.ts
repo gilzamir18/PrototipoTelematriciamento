@@ -10,7 +10,7 @@ import type { Sessao } from '../autenticacao/tipos'
 import { aplicar } from '../caso/aplicar'
 import { casoParaLeitura } from '../caso/leitura'
 import { perfisDaAcao } from '../caso/maquina-de-estados'
-import { casos, type Caso, type ClassificacaoDeRisco } from '../caso/repositorio'
+import { casos, type ClassificacaoDeRisco } from '../caso/repositorio'
 import { casoVisivel } from '../caso/visibilidade'
 import { contas, type Conta } from '../contas/repositorio'
 import { equipesDeMatriciamento, type EquipeDeMatriciamento } from '../equipe/repositorio'
@@ -19,6 +19,7 @@ import type { Contexto } from '../nucleo/contexto'
 import { hoje } from '../nucleo/datas'
 import { unidades } from '../organizacao/repositorio'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
+import { operacoesDoAndamento } from './andamento'
 import { criarReuniao, incluirNaReuniao } from './aplicar'
 import { avisosDeConflito, type AvisoDeConflito } from './conflitos'
 import { somarMinutos, emMinutos } from './horarios'
@@ -36,6 +37,7 @@ import {
   errosDoCasoNaReuniaoAgendada,
   mensagemDosCampos,
 } from './validacao'
+import { contasDaUbsNoCaso } from './participantes'
 import { reunioes, type CasoNaReuniao, type Modalidade, type ParticipantesDoCaso, type Reuniao } from './repositorio'
 
 export type { Modalidade, ParticipantesDoCaso } from './repositorio'
@@ -101,6 +103,9 @@ export interface CasoDaReuniao {
   objetivos: string
   situacao: SituacaoDoCaso
   rotuloDaSituacao: string
+  /** Início e fim reais da discussão do Caso (instantes ISO), registrados no andamento. */
+  inicioReal: string | null
+  fimReal: string | null
 }
 
 /** A Reunião como a Equipe a vê: todos os Casos. Para a UBS, só o Caso dela (US 103; spec "Privacidade entre Casos"). */
@@ -115,6 +120,9 @@ export interface ReuniaoParaLeitura {
   inicio: string
   /** Fim do último Caso (US 92); `null` para a UBS, que não pode deduzir quantos Casos há. */
   fimPrevisto: string | null
+  /** Início e fim reais da Reunião (instantes ISO), registrados ao iniciar e ao encerrar. */
+  inicioReal: string | null
+  fimReal: string | null
   local: string | null
   /** O Profissional de Referência da Equipe. */
   profissionalDeReferencia: PessoaDaReuniao | null
@@ -149,13 +157,8 @@ function profissionalDeReferencia(ctx: Contexto, equipe: EquipeDeMatriciamento |
   return conta ? pessoa(ctx, conta.id) : null
 }
 
-function participantesDaUbs(ctx: Contexto, caso: Caso | undefined, item: CasoNaReuniao): PessoaDaReuniao[] {
-  const esfId = caso?.solicitacao.identificacao.esfId
-  if (!item.participantes.equipeDaUbs || !esfId) return []
-  return contas
-    .listar(ctx)
-    .filter((conta) => conta.perfil === 'PROFISSIONAL_UBS' && conta.ativa && conta.esfId === esfId)
-    .map((conta) => pessoa(ctx, conta.id))
+function participantesDaUbs(ctx: Contexto, item: CasoNaReuniao): PessoaDaReuniao[] {
+  return contasDaUbsNoCaso(ctx, item).map((conta) => pessoa(ctx, conta.id))
 }
 
 const iniciaisEIdade = (usuario: { iniciais: string; idade: number } | null) =>
@@ -175,10 +178,12 @@ function casoDaReuniao(ctx: Contexto, item: CasoNaReuniao): CasoDaReuniao {
     duracaoEmMinutos: item.duracaoEmMinutos,
     fim: somarMinutos(item.horario, item.duracaoEmMinutos),
     participantes: item.participantes,
-    participantesDaUbs: participantesDaUbs(ctx, caso, item),
+    participantesDaUbs: participantesDaUbs(ctx, item),
     objetivos: item.objetivos,
     situacao: item.situacao,
     rotuloDaSituacao: ROTULO_DA_SITUACAO[item.situacao],
+    inicioReal: item.inicioReal,
+    fimReal: item.fimReal,
   }
 }
 
@@ -201,6 +206,8 @@ function paraLeitura(ctx: Contexto, reuniao: Reuniao, casosVisiveis: (item: Caso
     data: reuniao.data,
     inicio: reuniao.inicio,
     fimPrevisto: comFim ? fimPrevisto(reuniao) : null,
+    inicioReal: reuniao.inicioReal,
+    fimReal: reuniao.fimReal,
     local: reuniao.local,
     profissionalDeReferencia: profissionalDeReferencia(ctx, equipe),
     composicao: reuniao.composicao.map((contaId) => pessoa(ctx, contaId)),
@@ -242,6 +249,9 @@ const PERFIS_DA_AGENDA = ['PROFISSIONAL_UBS', 'PROFISSIONAL_REFERENCIA', 'MATRIC
 
 function criar(ctx: Contexto) {
   return {
+    /** Andamento presencial (US 104–106, 122): pauta, iniciar, abrir a discussão e encerrar o Caso (`andamento.ts`). */
+    ...operacoesDoAndamento(ctx, (reuniao) => paraLeitura(ctx, reuniao, () => true, true)),
+
     /** US 87–89: hoje, a duração sugerida e os Matriciadores ativos da Equipe para a composição. */
     opcoesDoAgendamento(sessao: Sessao, casoId: string): Resultado<OpcoesDoAgendamento> {
       const autorizacao = autorizar(ctx, sessao, perfisDaAcao('AGENDAR'))

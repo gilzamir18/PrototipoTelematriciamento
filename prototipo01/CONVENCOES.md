@@ -20,7 +20,7 @@ src/
 e2e/                  <fatia>.spec.ts, sessao.ts (entrarComo, abrirMenu, CONTAS), axe.ts
 ```
 
-Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`, `anexo`, `analise`, `consulta`, `reuniao`.
+Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`, `anexo`, `analise`, `consulta`, `reuniao`, `registro`.
 
 ## Área do serviço
 
@@ -55,7 +55,7 @@ Códigos comuns (`CODIGOS` em `resultado.ts`):
 - `NAO_ENCONTRADO`;
 - `CAMPOS_INVALIDOS`: vem com `erro.campos`.
 
-Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACAO`, `CODIGOS_DE_ORGANIZACAO`, `CODIGOS_DE_EQUIPE`, `CODIGOS_DE_CONTA`, `CODIGOS_DE_CONTAS`, `CODIGOS_DO_USUARIO_SUS`, `CODIGOS_DO_CASO`, `CODIGOS_DE_ANEXO` e `CODIGOS_DA_REUNIAO`.
+Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACAO`, `CODIGOS_DE_ORGANIZACAO`, `CODIGOS_DE_EQUIPE`, `CODIGOS_DE_CONTA`, `CODIGOS_DE_CONTAS`, `CODIGOS_DO_USUARIO_SUS`, `CODIGOS_DO_CASO`, `CODIGOS_DE_ANEXO`, `CODIGOS_DA_REUNIAO` e `CODIGOS_DO_REGISTRO`.
 
 **Nunca excluir (RN13).** Um cadastro em uso é inativado com `ativa: false` e o motivo, nunca removido. As listas de escolha (panorama, opções de formulário, Serviço matriciador) filtram por `ativa`.
 
@@ -74,8 +74,9 @@ Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACA
 | 60 | analise (Casos da UBS Centro recebidos e em análise no CAPS Geral Norte; orientações dos Casos devolvidos; pergunta do Caso aguardando a UBS) | 3 |
 | 65 | consulta (Casos da Região Sul, para a consulta do Coordenador da RAPS) | 1 |
 | 70 | reuniao (Reuniões de matriciamento; Casos da UBS Centro no CAPS AD Norte) | 2 |
+| 80 | registro (a Reunião de hoje do CAPS Geral Norte, com dois Casos da UBS Santa Esperança, para o andamento e o Registro do encontro) | 1 |
 
-Faixas reservadas: 80 Registro do encontro, PTS e Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
+Faixas reservadas: 81–89 PTS e Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
 
 **Aumente a `versao` da sua área sempre que mudar os dados ou o formato.** A chave gravada no navegador junta `area@versao` de todas as áreas. Se qualquer uma mudar, os dados são recarregados. Num merge em que os dois lados mexeram nos dados da mesma área, junte os registros e use uma `versao` maior que as duas.
 
@@ -89,7 +90,7 @@ O item fica ativo só em `para`. Com `ativoNasSubrotas: true`, fica ativo també
 |---|---|---|
 | 0 | Início (`telas/inicio`; o da Equipe fica ativo também em `/equipe/casos/:casoId`) | em uso |
 | 10 | Solicitações (`telas/solicitacao`, Profissional da UBS) | em uso |
-| 20 | Agenda (`telas/reuniao`, Profissional da UBS, Profissional de Referência e Matriciador) | em uso |
+| 20 | Agenda (`telas/reuniao`, Profissional da UBS, Profissional de Referência e Matriciador; fica ativo também na Reunião, `/agenda/:reuniaoId`) | em uso |
 | 30 | Equipe de matriciamento (`telas/equipe-de-matriciamento`) | em uso |
 | 40 · 50 | Casos em acompanhamento · PTS | reservadas |
 | 60 | Casos (`telas/consulta`, Coordenador da RAPS) | em uso |
@@ -238,6 +239,18 @@ Use só os tokens de `src/index.css`, pelas classes do Tailwind (`bg-primary`, `
 - **Privacidade entre Casos.** Tudo sai em `ReuniaoParaLeitura`. Para o Profissional da UBS, `casos` traz só os da UBS dele e `fimPrevisto` vem `null` (o fim do último Caso revelaria que há outros). Use `vistaPara`/`paraLeitura` de `reuniao/area.ts` em toda leitura nova.
 - **Telas** (`telas/reuniao/`): `DialogoAgendar` (ligado em `DIALOGOS` do `BlocoDeAcoes`; "Como agendar" só aparece quando há Reunião para incluir; ao incluir, o horário sugerido é o fim previsto da Reunião, e os avisos de conflito aparecem na confirmação), `VerDetalhesDoAgendamento` (botão + modal da pág. 22, a partir do `casoId`), `AgendamentoNoCaso` (faixa verde na tela do Caso da UBS e no painel da Equipe), `FaixaTelematriciamentoAgendado` (tela inicial da UBS; quem fecha a faixa fica no `sessionStorage`, por ser preferência de quem vê) e `TelaAgenda` (`/agenda`).
 - Dados de demonstração (`reuniao/dados-demo.ts`): `reuniao-presencial-antonio`, presencial, do CAPS AD Norte, daqui a 4 dias às 9h, com o `caso-reuniao-antonio` (UBS Santa Esperança, 09:00–10:00) e o `caso-reuniao-cicero` (UBS Centro, 10:00–10:45, incluído por `incluirNaReuniao`). O `caso-em-analise-irene` (UBS Centro → CAPS AD Norte) fica em análise para a Helena incluí-lo. Esses dois Casos têm os protocolos `0144` e `0145` e os Usuários do SUS `US-000089` e `US-000090`. A carga passa pelas tabelas e pelas validações.
+- **Andamento** (`reuniao/andamento.ts`, US 104–106, 122): `andamentoDaReuniao(sessao, reuniaoId)` (a pauta: `reuniao`, `iniciar`, `casoEmDiscussao` e `acoesDosCasos[casoId].abrir`), `iniciar`, `abrirDiscussao` e `encerrarCaso` (`{ reuniaoId, casoId }`), só para a Equipe da Reunião. Recusas: `SEM_PERMISSAO`, `NAO_ENCONTRADO`, `TRANSICAO_INVALIDA_DA_REUNIAO`, `ANTES_DO_DIA_AGENDADO` (iniciar antes do dia), `OUTRO_CASO_EM_DISCUSSAO` (um Caso por vez) e `REGISTRO_INCOMPLETO` (encerrar com seção obrigatória faltando, com as pendências em `campos`). `aplicarNaReuniao` grava o `inicioReal` ao INICIAR e o `fimReal` ao ENCERRAR; `ReuniaoParaLeitura` e `CasoDaReuniao` trazem os dois. Encerrar o Caso faz REUNIAO_AGENDADA → EM_ACOMPANHAMENTO por `aplicar(…, 'ENCERRAR_NA_REUNIAO', …)`.
+- **Disponibilidade.** Toda ação que a tela mostra vem do serviço como `Disponibilidade` (`{ disponivel: true }` ou `{ disponivel: false, motivo }`, em `reuniao/andamento.ts`). A tela mostra o botão com `aria-disabled` e o `motivo` ligado por `aria-describedby`, como no `BlocoDeAcoes`.
+- **Participantes com Conta** (`reuniao/participantes.ts`): `ehDaEquipeDaReuniao(ctx, conta, reuniao)`, `contasDaUbsNoCaso(ctx, item)` e `participaDoCaso(ctx, conta, reuniao, casoId)`. Use-as no andamento, no Registro e na sala, em vez de repetir a regra.
+- **Tela da Reunião** (`/agenda/:reuniaoId`, `TelaDaReuniao`, Profissional de Referência e Matriciador): "Iniciar reunião", a pauta com "Abrir discussão" e "Ver Registro", e o `RegistroDoEncontro` do Caso em discussão. A Agenda da Equipe leva a ela ("Abrir a Reunião").
+- Dados de demonstração da área `registro` (`registro/dados-demo.ts`, ordem 80): `reuniao-presencial-mateus`, presencial, do CAPS Geral Norte (Carlos Gomes e Ana Lima), **hoje** às 14h, AGENDADA, com o `caso-reuniao-mateus` (eSF Ipê, Juliana Souza, 14:00–15:00, `0139`) e o `caso-reuniao-lucia` (eSF Jacarandá, Renato Farias, 15:00–15:45, `0140`), cujos Usuários do SUS são `US-000094` e `US-000095`. O agendamento é validado com o relógio do dia em que foi feito. `registro/dados-demo.test.ts` confere que nenhum protocolo de demonstração se repete.
+
+## Registro do encontro
+
+- **Área própria** (`servico/registro/`), reaproveitada pela tela da Reunião, pela tela do Caso da UBS e pela sala. Um Registro por Caso (`id` = `casoId`), com as seis seções de `SecoesDoRegistro` (`discussao`, `apoio`, `encaminhamentos`, `participacao`, `proximosPassos`, `encerramento`). Os Encaminhamentos (`encaminhamentos.itens`: `responsavel` APS/CAPS/COMPARTILHADA, `acao`, `prazo`) e o `encerramento` (`construirPts`, `novoMatriciamento`) ficam aqui para o PTS, o Caso derivado e o acompanhamento lerem.
+- **Regras** (`registro/secoes.ts`): `errosDoRegistro` (o que nem o rascunho aceita: limites, data inválida, prazo anterior à data da Reunião, opção fora da lista, material que não é PDF/DOC/PPT/vídeo de até 10 MB ou link `http(s)`), `pendenciasDoRegistro` (o que falta para encerrar), `situacaoDasSecoes` (concluída = preenchida e sem pendência) e `pendenciasParaEncerrar(ctx, casoId)`. Chaves `<seção>.<campo>` (`encaminhamentos.itens.0.prazo`) e mensagens que começam pelo título da seção.
+- **Operações** (`servico.registro`): `registroDoCaso(sessao, casoId)` (para quem vê o Caso, inclusive o Coordenador; `null` antes de a discussão ser aberta) devolve `RegistroParaLeitura` com `editavel`, `daEquipeDaReuniao`, `pendencias`, `situacaoDasSecoes`, `ultimaAlteracao` e `encerrar`. `salvarRascunho(sessao, { casoId, secoes })` substitui só as seções enviadas; só a Equipe da Reunião e os Profissionais da UBS que participam do Caso, e só com ele EM_DISCUSSAO. Recusas: `SEM_PERMISSAO`, `REGISTRO_SO_PARA_LEITURA` (antes de abrir ou depois de encerrar) e `CAMPOS_INVALIDOS`.
+- **Telas** (`telas/registro/`): `RegistroDoEncontro` (navegação entre as seções com ✓, "Salvar rascunho", "Avançar" que salva, e "Encerrar e registrar encontro" só para a Equipe, com confirmação), `RegistroSoLeitura`, `RegistroNoCaso` (cartão na tela do Caso da UBS) e `TelaRegistroDaUbs` (`/solicitacoes/:id/registro`).
 
 ## Componentes shadcn instalados
 
