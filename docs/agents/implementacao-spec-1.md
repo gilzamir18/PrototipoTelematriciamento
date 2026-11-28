@@ -2,7 +2,7 @@
 
 Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a implementação, de qualquer empresa ou ferramenta. **Mantenha-o atualizado:** a cada merge na branch de integração, atualize a tabela de tickets e a data abaixo no mesmo push.
 
-Última atualização: 2026-11-28 (após o #27). **Os 25 tickets estão mergeados**; nenhum em andamento. Falta a etapa 3 da ordem de execução (revisão final).
+Última atualização: 2026-11-28 (após a revisão final). **Os 25 tickets e a revisão final estão mergeados**; o PR #28 saiu de draft e aguarda a revisão humana e o merge na `main`, que só a pessoa responsável faz.
 
 ## Onde está cada coisa
 
@@ -16,7 +16,7 @@ Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a im
 - **Documentos de domínio:** `GLOSSARY.md` e `docs/adr/` (0001–0009). Use os termos do glossário em pt-BR nos identificadores (ADR 0002).
 - **Código:** `prototipo01/`. Comandos em `prototipo01/README.md`; convenções obrigatórias em `prototipo01/CONVENCOES.md`.
 - **Telas dos clientes:** PDF `RESULTADOS - Projeto PET Telematriciamento_TELAS.pdf`, fora do repositório porque é dos clientes e o fork é público. Na máquina original, as páginas estão renderizadas em `/home/professor/lab/petsaudedigital_test/notas-implementacao/telas/p-NN.png`; o fluxo está nas págs. 10–30.
-- **Roteiros manuais:** um por ticket, com as págs. do PDF e o checklist de acessibilidade, em `/home/professor/lab/petsaudedigital_test/notas-implementacao/roteiros/<n>.md` (na máquina original). Os roteiros dos tickets #3 a #8 se perderam e precisam ser refeitos antes de o PR #28 sair de draft.
+- **Roteiros manuais:** um por ticket, com as págs. do PDF e o checklist de acessibilidade, em `docs/roteiros/NN.md` (índice em `docs/roteiros/README.md`), mais `docs/roteiros/revisao-final.md`. Os dos tickets #3 a #8 foram refeitos na revisão final, porque os originais se perderam.
 
 ## Estado dos tickets
 
@@ -56,10 +56,20 @@ Um ticket pode começar quando todos os que o bloqueiam estão **mergeados na in
 
 1. ~~#16, #17, #18, #19, #20, #21, #22, #23 e #24~~ (feitos).
 2. ~~#25 e #27~~ (feitos).
-3. **Próximo passo:** revisão de código de toda a integração, correções, roteiros faltantes (#3 a #8) e tirar o PR #28 de draft. Sugestão de roteiro:
-   1. Revisar `git diff origin/main...origin/integracao/spec-1` contra a spec #1, o `CONVENCOES.md` e as pendências abaixo (Standards e Spec), corrigindo numa branch `revisao/spec-1` com merge na integração.
-   2. Refazer os roteiros manuais #3 a #8 em `notas-implementacao/roteiros/` (mesmo formato dos roteiros #9 a #27).
-   3. Escrever o corpo do PR #28 com os roteiros, os checklists de acessibilidade e as "Decisões a confirmar com os clientes"; tirar de draft só com a aprovação do usuário.
+3. ~~Revisão final~~ (feita na branch `revisao/spec-1`): revisão de código em dois eixos (padrões e spec), correções, roteiros #3 a #8 refeitos e versionados e PR #28 fora de draft.
+4. **Próximo passo (humano):** revisar e mergear o PR #28 na `main`. Depois do merge:
+   - tirar `integracao/spec-1` do gatilho de publicação em `.github/workflows/ci-pages.yml`, para que só a `main` publique no GitHub Pages (US 157); até o merge, a integração publica para que o link mostre o trabalho mais recente;
+   - levar aos clientes as "Decisões a confirmar com os clientes" abaixo.
+
+## Melhorias sugeridas (não bloqueiam o merge)
+
+Smells que a revisão de padrões apontou e que ficaram para depois, por serem julgamento:
+- Os carregadores de dados de demonstração remontam à mão o histórico da Reunião e repetem `evoluirSituacao` e `instanteEmBrasilia` (`reuniao/dados-demo-ata.ts`, `analise/dados-demo-conclusao.ts`, `sistema/dados-demo.ts`). Um auxiliar em `reuniao/aplicar.ts` juntaria isso.
+- `derivarCaso` (`caso/derivado.ts`) repete o esqueleto de `criarCaso` (`caso/area.ts`).
+- `TelaAgenda` escolhe a aba da Gestão pelo estado do Caso, em paralelo a `abaDoEstado` (`analise/area.ts`); `TelaDaReuniao` e `TelaReuniaoDaConsulta` decidem quando há Ata pelo estado.
+- A lista "Equipe de matriciamento" é montada igual em `TelaAgenda`, `TelaDaReuniao` e `TelaReuniaoDaConsulta`.
+- `DialogoAgendar.tsx` (~790 linhas) e `AcoesDeAlteracaoDaReuniao.tsx` (~660, cinco diálogos) poderiam ser divididos.
+- O lint avisa `set-state-in-effect` em `SinoDeNotificacoes.tsx`.
 
 ## Como implementar um ticket
 
@@ -75,7 +85,7 @@ Um ticket pode começar quando todos os que o bloqueiam estão **mergeados na in
 5. Rode em `prototipo01`, todos passando: `npm run lint`, `npm test`, `npm run typecheck`, `npm run build` e `PORTA_E2E=42NN npm run test:e2e`.
 6. Commits em pt-BR.
 7. Antes de terminar, rode `git fetch origin && git merge origin/integracao/spec-1`, resolva os conflitos, rode tudo de novo e faça `git push -u origin ticket/NN-<slug>`.
-8. Escreva o roteiro manual e o checklist de acessibilidade (teclado, leitor de tela, contraste, zoom de 200%, 360 px).
+8. Escreva o roteiro manual e o checklist de acessibilidade (teclado, leitor de tela, contraste, zoom de 200%, 360 px) em `docs/roteiros/NN.md` e acrescente-o ao índice.
 9. Registre convenções novas no `CONVENCOES.md`, no mesmo commit.
 
 ## Como fazer o merge na integração
@@ -85,9 +95,8 @@ Um ticket pode começar quando todos os que o bloqueiam estão **mergeados na in
 3. Se a branch do ticket já continha a ponta da integração, `git diff origin/ticket/NN-<slug> HEAD` sai vazio e os testes do ticket valem. Senão, rode lint, testes, typecheck, build e Playwright antes do push.
 4. Atualize a tabela deste arquivo, faça o commit e o `git push origin integracao/spec-1`.
 
-## Pendências para a revisão final
+## Regras para mudanças futuras
 
-- A tela de consulta do Coordenador (#26) não mostra os Pedidos de informações, embora eles já cheguem em `CasoParaLeitura`.
 - Operações novas que alteram o Caso devem entrar na tabela `ALTERACOES` de `consulta.test.ts` (recusa ao Coordenador).
 - Operações novas que mudam o Caso ou a Reunião devem chamar a emissão em `servico/notificacoes/emitir.ts` (#25).
 - O sino usa só `aria-live` (sem `role="status"`), porque os testes Playwright esperam um único `role="status"` por tela. O `e2e/axe.ts` espera as animações finitas terminarem antes de analisar: no meio do fade dos diálogos, o axe acusava falso contraste insuficiente.
@@ -122,6 +131,8 @@ Foram tomadas durante a implementação, porque a spec e os mockups não as defi
 - Concluir o Caso (#23): no bloco "Ações" da Gestão do matriciamento, Casos em `EM_ACOMPANHAMENTO` ou `CONCLUIDO` (motivo `CONCLUIDO`) exibem "Concluir Caso" em vez das ações da Análise; a conclusão exige confirmação explícita (sem texto obrigatório); Encaminhamentos pactuados aparecem em cartões ordenados com responsável, ação e prazo para manter legibilidade em 360 px e zoom de 200%.
 - Notificações (#25): a UBS recebe notificações de todas as eSF da sua UBS; na alteração de composição, só os Matriciadores novos são notificados; Administrador e Coordenador da RAPS não recebem notificações; o texto cita o Caso pelas iniciais e pelo protocolo.
 - Dados de demonstração completos (#27): a Reunião em andamento da Região Sul (`reuniao-em-andamento-sonia`, CAPS Geral Sul) começa hoje às 09h, para que todos os estados da Reunião existam a qualquer hora; ela já traz rascunho do Registro do encontro e da Ata.
+- Aviso de conflito (revisão final): o aviso de que a eSF tem outro Caso no mesmo horário só diz o CAPS quando a outra Reunião é da mesma Equipe; com outra Equipe, diz "em outra Reunião de matriciamento", para não revelar a uma Equipe um Caso que não lhe foi enviado.
+- A UBS não vê o início nem o fim reais da Reunião inteira, só os do seu Caso (revisão final).
 - Caso derivado (#24): quando a Equipe/CAPS do Caso de origem foi inativada antes da derivação, `equipeId` no derivado nasce `null` (RN13); permite criar múltiplos Casos derivados a partir da mesma origem; vínculos passam por `casoVisivel` (privacidade entre Equipes); botão "Nova solicitação a partir deste Caso" aparece na UBS apenas quando elegível.
 - O Coordenador da RAPS também vê Casos em RASCUNHO (regra `casoVisivel`).
 - Regras de cadastro do #5:
