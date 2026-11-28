@@ -46,17 +46,17 @@ test('Profissional da UBS envia a Solicitação, troca a Equipe no modal e receb
   await expect(page.getByRole('heading', { level: 1, name: 'Resumo da solicitação' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Salvar rascunho' })).toHaveCount(0)
 
-  // Na lista da UBS, a Solicitação sai dos rascunhos e aparece entre as enviadas.
+  // Na lista da UBS, a Solicitação sai dos rascunhos e aparece em "Acompanhar Casos".
   const menu = await abrirMenu(page)
   await menu.getByRole('link', { name: 'Solicitações' }).click()
   await expect(
     page.getByRole('region', { name: 'Rascunhos da UBS' }).getByText('Maria da Silva Santos (US-000101)'),
   ).toHaveCount(0)
   const enviada = page
-    .getByRole('region', { name: 'Solicitações enviadas' })
-    .getByRole('listitem')
-    .filter({ hasText: 'Maria da Silva Santos (US-000101)' })
-  await expect(enviada).toContainText(/MAT-\d{4}-0158/)
+    .getByRole('region', { name: 'Acompanhar Casos' })
+    .getByRole('row')
+    .filter({ hasText: /MAT-\d{4}-0158/ })
+  await expect(enviada).toContainText('M.S.S. (')
   await expect(enviada).toContainText('Enviada')
   await esperarSemViolacoesGraves(page)
   await esperarSemRolagemHorizontal(page)

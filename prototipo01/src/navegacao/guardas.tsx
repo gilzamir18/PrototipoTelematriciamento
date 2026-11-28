@@ -10,7 +10,7 @@ import { permite, type Perfis } from './tipos'
 export function AreaAutenticada() {
   const { conta } = useSessao()
   const local = useLocation()
-  if (!conta) return <Navigate to="/entrar" replace state={{ de: local.pathname }} />
+  if (!conta) return <Navigate to="/entrar" replace state={{ de: local.pathname + local.search }} />
   return <Layout conta={conta} />
 }
 

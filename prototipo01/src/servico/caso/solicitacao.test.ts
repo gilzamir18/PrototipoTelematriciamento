@@ -359,56 +359,57 @@ describe('dados de demonstração da Solicitação', () => {
   it('a UBS Santa Esperança já tem rascunhos das duas eSF (um com a etapa 1 completa e um a continuar) e duas enviadas', () => {
     const servico = criarServicoDeTeste()
     const sessao = entrarComo(servico, JULIANA)
+    const lista = servico.caso.solicitacoesDaUbs(sessao)
+    if (!lista.ok) throw new Error(lista.erro.mensagem)
+    // Os Casos nos estados depois do Envio (Em análise…) são do acompanhamento: ver acompanhamento.test.ts.
+    const rascunhosEEnviadas = lista.dados.filter((s) => s.estado === 'RASCUNHO' || s.estado === 'ENVIADO')
 
-    expect(servico.caso.solicitacoesDaUbs(sessao)).toEqual({
-      ok: true,
-      dados: [
-        {
-          casoId: 'caso-enviado-raimunda',
-          estado: 'ENVIADO',
-          rotuloDoEstado: 'Enviada',
-          protocolo: 'MAT-2026-0157',
-          dataDaSolicitacao: '2026-04-12',
-          usuarioSus: 'Raimunda Costa Barros (US-000105)',
-          esf: 'eSF Ipê',
-          alteradoEm: '2026-04-15T15:24:00.000Z',
-          alteradoPor: 'Juliana Souza',
-        },
-        {
-          casoId: 'caso-rascunho-antonio',
-          estado: 'RASCUNHO',
-          rotuloDoEstado: 'Rascunho',
-          protocolo: null,
-          dataDaSolicitacao: '2026-04-15',
-          usuarioSus: 'Antônio Sousa Pereira (US-000102)',
-          esf: 'eSF Jacarandá',
-          alteradoEm: '2026-04-15T13:00:00.000Z',
-          alteradoPor: 'Renato Farias',
-        },
-        {
-          casoId: 'caso-rascunho-maria',
-          estado: 'RASCUNHO',
-          rotuloDoEstado: 'Rascunho',
-          protocolo: null,
-          dataDaSolicitacao: '2026-04-14',
-          usuarioSus: 'Maria da Silva Santos (US-000101)',
-          esf: 'eSF Ipê',
-          alteradoEm: '2026-04-14T13:00:00.000Z',
-          alteradoPor: 'Juliana Souza',
-        },
-        {
-          casoId: 'caso-enviado-joao',
-          estado: 'ENVIADO',
-          rotuloDoEstado: 'Enviada',
-          protocolo: 'MAT-2026-0156',
-          dataDaSolicitacao: '2026-04-11',
-          usuarioSus: 'João Pedro Almeida (US-000104)',
-          esf: 'eSF Jacarandá',
-          alteradoEm: '2026-04-13T13:00:00.000Z',
-          alteradoPor: 'Renato Farias',
-        },
-      ],
-    })
+    expect(rascunhosEEnviadas).toEqual([
+      {
+        casoId: 'caso-enviado-raimunda',
+        estado: 'ENVIADO',
+        rotuloDoEstado: 'Enviada',
+        protocolo: 'MAT-2026-0157',
+        dataDaSolicitacao: '2026-04-12',
+        usuarioSus: 'Raimunda Costa Barros (US-000105)',
+        esf: 'eSF Ipê',
+        alteradoEm: '2026-04-15T15:24:00.000Z',
+        alteradoPor: 'Juliana Souza',
+      },
+      {
+        casoId: 'caso-rascunho-antonio',
+        estado: 'RASCUNHO',
+        rotuloDoEstado: 'Rascunho',
+        protocolo: null,
+        dataDaSolicitacao: '2026-04-15',
+        usuarioSus: 'Antônio Sousa Pereira (US-000102)',
+        esf: 'eSF Jacarandá',
+        alteradoEm: '2026-04-15T13:00:00.000Z',
+        alteradoPor: 'Renato Farias',
+      },
+      {
+        casoId: 'caso-rascunho-maria',
+        estado: 'RASCUNHO',
+        rotuloDoEstado: 'Rascunho',
+        protocolo: null,
+        dataDaSolicitacao: '2026-04-14',
+        usuarioSus: 'Maria da Silva Santos (US-000101)',
+        esf: 'eSF Ipê',
+        alteradoEm: '2026-04-14T13:00:00.000Z',
+        alteradoPor: 'Juliana Souza',
+      },
+      {
+        casoId: 'caso-enviado-joao',
+        estado: 'ENVIADO',
+        rotuloDoEstado: 'Enviada',
+        protocolo: 'MAT-2026-0156',
+        dataDaSolicitacao: '2026-04-11',
+        usuarioSus: 'João Pedro Almeida (US-000104)',
+        esf: 'eSF Jacarandá',
+        alteradoEm: '2026-04-13T13:00:00.000Z',
+        alteradoPor: 'Renato Farias',
+      },
+    ])
     expect(servico.caso.abrirSolicitacao(sessao, 'caso-rascunho-maria')).toMatchObject({
       dados: { etapas: [{ numero: 1, concluida: true }, {}, {}, {}, {}, {}] },
     })

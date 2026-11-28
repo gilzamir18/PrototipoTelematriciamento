@@ -1,0 +1,83 @@
+import { ArrowLeftIcon, ArrowRightIcon, EyeIcon } from 'lucide-react'
+import { Link, Navigate, useParams } from 'react-router'
+import { Button } from '@/components/ui/button'
+import { useServico } from '@/contexto-servico'
+import { useSessaoAutenticada } from '@/contexto-sessao'
+import { ErroDoServico } from '@/navegacao/ErroDoServico'
+import { AbasDaSolicitacao } from '@/telas/caso/AbasDaSolicitacao'
+import { CabecalhoDoCaso, TituloDoCaso } from '@/telas/caso/CabecalhoDoCaso'
+import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
+import { formatarInstante } from './formato'
+
+/**
+ * O Caso visto pela UBS (US 65, 66): o estado em linguagem simples, a próxima ação e a Solicitação
+ * nas abas da tela da Equipe (pág. 18), só para leitura. Um rascunho abre no assistente.
+ */
+export function TelaCasoDaUbs() {
+  const { id = '' } = useParams()
+  const { sessao } = useSessaoAutenticada()
+  const resultado = useServico().caso.abrirCasoDaUbs(sessao, id)
+  if (!resultado.ok) return <ErroDoServico erro={resultado.erro} />
+  const caso = resultado.dados
+  if (caso.estado === 'RASCUNHO') return <Navigate to={`/solicitacoes/${caso.casoId}`} replace />
+
+  return (
+    <section aria-labelledby="titulo-caso" className="space-y-4">
+      <TituloDoCaso caso={caso} id="titulo-caso" />
+      <CabecalhoDoCaso caso={caso} />
+
+      <section aria-labelledby="titulo-situacao" className="space-y-3 rounded-xl border bg-card p-4">
+        <h2 id="titulo-situacao" className="sr-only">
+          Situação do Caso
+        </h2>
+        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <dt className="text-sm font-semibold">Estado</dt>
+            <dd>
+              <EtiquetaDoEstado estado={caso.estado} motivoDaConclusao={caso.motivoDaConclusao} rotulo={caso.rotuloDoEstado} />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-sm font-semibold">Próxima ação</dt>
+            <dd>{caso.proximaAcao ?? 'Nenhuma: o Caso foi concluído.'}</dd>
+          </div>
+          <div>
+            <dt className="text-sm font-semibold">Serviço matriciador</dt>
+            <dd>{caso.equipe?.nome ?? '—'}</dd>
+          </div>
+          <div>
+            <dt className="text-sm font-semibold">Enviada em</dt>
+            <dd>{caso.enviadoEm ? formatarInstante(caso.enviadoEm) : '—'}</dd>
+          </div>
+        </dl>
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <EyeIcon aria-hidden="true" className="size-4 shrink-0" />
+          Solicitação enviada: só para leitura.
+        </p>
+      </section>
+
+      <AbasDaSolicitacao
+        caso={caso}
+        anexos={{
+          quantidade: null,
+          conteudo: <p>Os Anexos da Solicitação aparecem aqui quando houver.</p>,
+        }}
+      />
+
+      <div className="flex flex-wrap gap-3">
+        <Button asChild variant="outline" size="lg">
+          <Link to="/solicitacoes">
+            <ArrowLeftIcon aria-hidden="true" />
+            Voltar para Solicitações
+          </Link>
+        </Button>
+        <Button asChild variant="ghost" size="lg">
+          <Link to={`/solicitacoes/${caso.casoId}/resumo`}>
+            Ver a Solicitação numa página só
+            <ArrowRightIcon aria-hidden="true" />
+          </Link>
+        </Button>
+      </div>
+    </section>
+  )
+}
