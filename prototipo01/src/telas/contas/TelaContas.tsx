@@ -74,7 +74,7 @@ export function TelaContas() {
       </p>
 
       {grupos.map((grupo) => (
-        <Card key={grupo.perfil} aria-labelledby={`grupo-${grupo.perfil}`}>
+        <Card key={grupo.perfil} role="region" aria-labelledby={`grupo-${grupo.perfil}`}>
           <CardHeader>
             <h2 id={`grupo-${grupo.perfil}`} className="text-xl font-bold">
               {grupo.rotulo} ({grupo.contas.length})

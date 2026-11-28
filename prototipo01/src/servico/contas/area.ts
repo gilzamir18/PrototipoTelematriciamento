@@ -1,11 +1,10 @@
 import { autorizar } from '../autenticacao/autorizar'
 import type { Sessao } from '../autenticacao/tipos'
-import { equipesDeMatriciamento } from '../equipe/repositorio'
 import { definirArea } from '../nucleo/areas'
-import { agora, type Contexto } from '../nucleo/contexto'
+import type { Contexto } from '../nucleo/contexto'
 import { equipesDeSaudeDaFamilia, regioes, unidades } from '../organizacao/repositorio'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
-import { SENHA_DE_DEMONSTRACAO } from './dados-demo'
+import { alterarConta, cadastrarConta, camposInvalidos, inativarConta, type VinculoDaConta } from './cadastro'
 import {
   CATEGORIAS_PROFISSIONAIS,
   contas,
@@ -16,24 +15,24 @@ import {
   type Perfil,
 } from './repositorio'
 
-/** Perfis cujas Contas são cadastradas na plataforma. */
-type PerfilCadastravel = Exclude<Perfil, 'ADMINISTRADOR'>
-
-/** Quem cria (e mantém) cada Perfil (tabela "Perfil | Vínculo | Quem cria" da spec #1). */
-const QUEM_CRIA: Record<PerfilCadastravel, Perfil> = {
+/**
+ * Quem cria (e mantém) cada Perfil nesta área (tabela "Perfil | Vínculo | Quem cria" da spec #1).
+ * O Matriciador é criado pelo Profissional de Referência na área `equipe` (US 27, 28).
+ */
+const QUEM_CRIA = {
   PROFISSIONAL_UBS: 'ADMINISTRADOR',
   COORDENADOR_RAPS: 'ADMINISTRADOR',
   PROFISSIONAL_REFERENCIA: 'COORDENADOR_RAPS',
-  MATRICIADOR: 'PROFISSIONAL_REFERENCIA',
-}
+} as const satisfies Partial<Record<Perfil, Perfil>>
 
-type Gestor = Extract<Conta, { perfil: 'ADMINISTRADOR' | 'COORDENADOR_RAPS' | 'PROFISSIONAL_REFERENCIA' }>
-const GESTORES = ['ADMINISTRADOR', 'COORDENADOR_RAPS', 'PROFISSIONAL_REFERENCIA'] as const
+type PerfilMantido = keyof typeof QUEM_CRIA
+type ContaMantida = Extract<Conta, { perfil: PerfilMantido }>
+const GESTORES = ['ADMINISTRADOR', 'COORDENADOR_RAPS'] as const
+type Gestor = Extract<Conta, { perfil: (typeof GESTORES)[number] }>
 
 /**
- * O que os formulários de Conta enviam. O vínculo exigido depende do Perfil: UBS e eSF
- * (Profissional da UBS), CAPS (Profissional de Referência) ou Equipe (Matriciador). Os demais
- * campos de vínculo são ignorados.
+ * O que o formulário de Conta envia. O vínculo exigido depende do Perfil: UBS e eSF
+ * (Profissional da UBS) ou CAPS (Profissional de Referência). Os outros campos de vínculo são ignorados.
  */
 export interface CamposDaConta {
   perfil: Perfil | ''
@@ -43,11 +42,9 @@ export interface CamposDaConta {
   ubsId?: string
   esfId?: string
   capsId?: string
-  /** Matriciador: se omitida, é a Equipe ativa do CAPS de quem cadastra. */
-  equipeId?: string
 }
 
-/** Uma Conta como aparece para quem a mantém. */
+/** Uma Conta como aparece para quem a mantém (sem a senha). */
 export interface ContaGerenciada {
   id: string
   nome: string
@@ -55,12 +52,11 @@ export interface ContaGerenciada {
   perfil: Perfil
   perfilRotulo: string
   categoriaProfissional: CategoriaProfissional
-  /** "UBS Centro · eSF Buriti", "CAPS Geral Norte" ou o nome da Equipe; nulo para o Coordenador da RAPS. */
+  /** "UBS Centro · eSF Buriti" ou "CAPS Geral Norte"; nulo para o Coordenador da RAPS. */
   vinculo: string | null
   ubsId?: string
   esfId?: string
   capsId?: string
-  equipeId?: string
   ativa: boolean
   motivoInativacao?: string
 }
@@ -80,28 +76,17 @@ export const CODIGOS_DE_CONTAS = {
   CONTA_INATIVA: 'CONTA_INATIVA',
 } as const
 
-const ROTULO_DO_CAMPO: Record<string, string> = {
-  perfil: 'Perfil',
-  nome: 'Nome',
-  email: 'E-mail',
-  categoriaProfissional: 'Categoria profissional',
-  ubsId: 'UBS',
-  esfId: 'eSF',
-  capsId: 'CAPS',
-  equipeId: 'Equipe de matriciamento',
-  motivo: 'Motivo da inativação',
-}
-
-const FORMATO_DE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-function camposInvalidos<T>(campos: Record<string, string>, acao: string): Resultado<T> {
-  const lista = Object.keys(campos).map((campo) => ROTULO_DO_CAMPO[campo] ?? campo)
-  return falha(CODIGOS.CAMPOS_INVALIDOS, `Não foi possível ${acao}. Revise: ${lista.join(', ')}.`, campos)
-}
+const mantidoNestaArea = (perfil: Perfil): perfil is PerfilMantido => perfil in QUEM_CRIA
 
 function semPermissaoParaOPerfil<T>(perfil: Perfil): Resultado<T> {
   if (perfil === 'ADMINISTRADOR') {
     return falha(CODIGOS.SEM_PERMISSAO, 'Sem permissão: Contas de Administrador do sistema não são cadastradas no protótipo.')
+  }
+  if (perfil === 'MATRICIADOR') {
+    return falha(
+      CODIGOS.SEM_PERMISSAO,
+      'Sem permissão: Contas de Matriciador são mantidas pelo Profissional de Referência, na Equipe de matriciamento.',
+    )
   }
   return falha(
     CODIGOS.SEM_PERMISSAO,
@@ -109,108 +94,72 @@ function semPermissaoParaOPerfil<T>(perfil: Perfil): Resultado<T> {
   )
 }
 
-/** Equipe ativa do CAPS do Profissional de Referência. */
-function equipeDoGestor(ctx: Contexto, gestor: Gestor) {
-  if (gestor.perfil !== 'PROFISSIONAL_REFERENCIA') return undefined
-  return equipesDeMatriciamento.listar(ctx).find((equipe) => equipe.capsId === gestor.capsId && equipe.ativa)
-}
-
-/** O gestor mantém a Conta: o Perfil dela é dos que ele cria e, no Matriciador, a Equipe é a do CAPS dele. */
-function mantem(ctx: Contexto, gestor: Gestor, conta: Conta): boolean {
-  if (conta.perfil === 'ADMINISTRADOR' || QUEM_CRIA[conta.perfil] !== gestor.perfil) return false
-  if (conta.perfil !== 'MATRICIADOR') return true
-  const equipe = equipesDeMatriciamento.obter(ctx, conta.equipeId)
-  return gestor.perfil === 'PROFISSIONAL_REFERENCIA' && equipe?.capsId === gestor.capsId
-}
-
 function descreverVinculo(ctx: Contexto, conta: Conta): string | null {
-  switch (conta.perfil) {
-    case 'PROFISSIONAL_UBS': {
-      const ubs = unidades.obter(ctx, conta.ubsId)
-      const esf = equipesDeSaudeDaFamilia.obter(ctx, conta.esfId)
-      return `${ubs?.nome ?? 'UBS não encontrada'} · ${esf?.nome ?? 'eSF não encontrada'}`
-    }
-    case 'PROFISSIONAL_REFERENCIA':
-      return unidades.obter(ctx, conta.capsId)?.nome ?? 'CAPS não encontrado'
-    case 'MATRICIADOR':
-      return equipesDeMatriciamento.obter(ctx, conta.equipeId)?.nome ?? 'Equipe não encontrada'
-    default:
-      return null
+  if (conta.perfil === 'PROFISSIONAL_UBS') {
+    const ubs = unidades.obter(ctx, conta.ubsId)
+    const esf = equipesDeSaudeDaFamilia.obter(ctx, conta.esfId)
+    return `${ubs?.nome ?? 'UBS não encontrada'} · ${esf?.nome ?? 'eSF não encontrada'}`
   }
+  if (conta.perfil === 'PROFISSIONAL_REFERENCIA') return unidades.obter(ctx, conta.capsId)?.nome ?? 'CAPS não encontrado'
+  return null
 }
 
 function paraGerenciada(ctx: Contexto, conta: Conta): ContaGerenciada {
-  const { senha: _senha, criadaEm: _criadaEm, criadaPor: _criadaPor, alteradaEm: _alteradaEm, alteradaPor: _alteradaPor, ...visivel } = conta
-  return { ...visivel, perfilRotulo: ROTULO_DO_PERFIL[conta.perfil], vinculo: descreverVinculo(ctx, conta) }
+  return {
+    id: conta.id,
+    nome: conta.nome,
+    email: conta.email,
+    perfil: conta.perfil,
+    perfilRotulo: ROTULO_DO_PERFIL[conta.perfil],
+    categoriaProfissional: conta.categoriaProfissional,
+    vinculo: descreverVinculo(ctx, conta),
+    ...(conta.perfil === 'PROFISSIONAL_UBS' ? { ubsId: conta.ubsId, esfId: conta.esfId } : {}),
+    ...(conta.perfil === 'PROFISSIONAL_REFERENCIA' ? { capsId: conta.capsId } : {}),
+    ativa: conta.ativa,
+    ...(conta.motivoInativacao ? { motivoInativacao: conta.motivoInativacao } : {}),
+  }
 }
 
-/** Campos de vínculo gravados na Conta, conforme o Perfil. */
-type Vinculo = Partial<Record<'ubsId' | 'esfId' | 'capsId' | 'equipeId', string>>
-
-/**
- * Valida os campos da Conta e o vínculo que o Perfil exige. `contaId` é a Conta alterada,
- * para o e-mail dela não contar como repetido.
- */
-function validar(
+/** Confere o vínculo que o Perfil exige e devolve-o com os erros de cada campo. */
+function conferirVinculo(
   ctx: Contexto,
-  gestor: Gestor,
-  perfil: PerfilCadastravel,
+  perfil: PerfilMantido,
   entrada: CamposDaConta,
-  contaId?: string,
-): { campos: Record<string, string>; vinculo: Vinculo; semPermissao?: boolean } {
+): { vinculo: Extract<VinculoDaConta, { perfil: PerfilMantido }>; campos: Record<string, string> } {
   const campos: Record<string, string> = {}
-  const nome = entrada.nome.trim()
-  const email = entrada.email.trim().toLowerCase()
-  if (!nome) campos.nome = 'Informe o nome.'
-  if (!email) campos.email = 'Informe o e-mail.'
-  else if (!FORMATO_DE_EMAIL.test(email)) campos.email = 'Informe um e-mail válido, como nome@exemplo.org.'
-  else if (contas.listar(ctx).some((conta) => conta.id !== contaId && conta.email.toLowerCase() === email)) {
-    campos.email = 'Já existe uma Conta com este e-mail. Use outro e-mail.'
-  }
-  if (!entrada.categoriaProfissional) campos.categoriaProfissional = 'Escolha a categoria profissional.'
-  else if (!(CATEGORIAS_PROFISSIONAIS as readonly string[]).includes(entrada.categoriaProfissional)) {
-    campos.categoriaProfissional = 'Escolha uma categoria profissional da lista.'
-  }
-
-  let vinculo: Vinculo = {}
   if (perfil === 'PROFISSIONAL_UBS') {
-    const ubs = entrada.ubsId ? unidades.obter(ctx, entrada.ubsId) : undefined
-    const esf = entrada.esfId ? equipesDeSaudeDaFamilia.obter(ctx, entrada.esfId) : undefined
-    if (!entrada.ubsId) campos.ubsId = 'Escolha a UBS.'
+    const ubsId = entrada.ubsId ?? ''
+    const esfId = entrada.esfId ?? ''
+    const ubs = ubsId ? unidades.obter(ctx, ubsId) : undefined
+    const esf = esfId ? equipesDeSaudeDaFamilia.obter(ctx, esfId) : undefined
+    if (!ubsId) campos.ubsId = 'Escolha a UBS.'
     else if (!ubs || ubs.tipo !== 'UBS' || !ubs.ativa) campos.ubsId = 'Escolha uma UBS ativa da lista.'
-    if (!entrada.esfId) campos.esfId = 'Escolha a eSF.'
-    else if (!esf || esf.ubsId !== entrada.ubsId) campos.esfId = 'Escolha uma eSF da UBS escolhida.'
-    vinculo = { ubsId: entrada.ubsId ?? '', esfId: entrada.esfId ?? '' }
+    if (!esfId) campos.esfId = 'Escolha a eSF.'
+    else if (!esf || esf.ubsId !== ubsId) campos.esfId = 'Escolha uma eSF da UBS escolhida.'
+    return { vinculo: { perfil, ubsId, esfId }, campos }
   }
   if (perfil === 'PROFISSIONAL_REFERENCIA') {
-    const caps = entrada.capsId ? unidades.obter(ctx, entrada.capsId) : undefined
-    if (!entrada.capsId) campos.capsId = 'Escolha o CAPS.'
+    const capsId = entrada.capsId ?? ''
+    const caps = capsId ? unidades.obter(ctx, capsId) : undefined
+    if (!capsId) campos.capsId = 'Escolha o CAPS.'
     else if (!caps || caps.tipo !== 'CAPS' || !caps.ativa) campos.capsId = 'Escolha um CAPS ativo da lista.'
-    vinculo = { capsId: entrada.capsId ?? '' }
+    return { vinculo: { perfil, capsId }, campos }
   }
-  if (perfil === 'MATRICIADOR') {
-    const propria = equipeDoGestor(ctx, gestor)
-    const equipeId = entrada.equipeId || propria?.id
-    if (!equipeId) {
-      campos.equipeId = 'Crie a Equipe de matriciamento do seu CAPS antes de cadastrar Matriciadores.'
-    } else if (equipeId !== propria?.id) {
-      return { campos, vinculo, semPermissao: true }
-    }
-    vinculo = { equipeId: equipeId ?? '' }
-  }
-  return { campos, vinculo }
+  return { vinculo: { perfil }, campos }
 }
 
 function criar(ctx: Contexto) {
   /** Confere sessão, Perfil de gestor e que o gestor mantém a Conta pedida. */
-  function contaMantida(sessao: Sessao, contaId: string): Resultado<{ gestor: Gestor; conta: Conta }> {
+  function contaMantida(sessao: Sessao, contaId: string): Resultado<{ gestor: Gestor; conta: ContaMantida }> {
     const autorizacao = autorizar(ctx, sessao, GESTORES)
     if (!autorizacao.ok) return autorizacao
     const gestor = autorizacao.dados
     const conta = contas.obter(ctx, contaId)
     if (!conta) return falha(CODIGOS.NAO_ENCONTRADO, 'Conta não encontrada.')
-    if (!mantem(ctx, gestor, conta)) return semPermissaoParaOPerfil(conta.perfil)
-    return sucesso({ gestor, conta })
+    if (!mantidoNestaArea(conta.perfil) || QUEM_CRIA[conta.perfil] !== gestor.perfil) {
+      return semPermissaoParaOPerfil(conta.perfil)
+    }
+    return sucesso({ gestor, conta: conta as ContaMantida })
   }
 
   return {
@@ -219,7 +168,7 @@ function criar(ctx: Contexto) {
       const autorizacao = autorizar(ctx, sessao, GESTORES)
       if (!autorizacao.ok) return autorizacao
       const gestor = autorizacao.dados
-      const perfis = PERFIS.filter((perfil) => perfil !== 'ADMINISTRADOR' && QUEM_CRIA[perfil] === gestor.perfil)
+      const perfis = PERFIS.filter((perfil) => mantidoNestaArea(perfil) && QUEM_CRIA[perfil] === gestor.perfil)
       const nomeDaRegiao = (regiaoId: string) => regioes.obter(ctx, regiaoId)?.nome ?? ''
       const ativas = unidades.listar(ctx).filter((unidade) => unidade.ativa)
       const esfs = equipesDeSaudeDaFamilia.listar(ctx)
@@ -246,8 +195,7 @@ function criar(ctx: Contexto) {
 
     /**
      * Contas que a Conta logada mantém (US 16, 17, 21, 22): Administrador do sistema → Profissionais
-     * da UBS e Coordenadores da RAPS; Coordenador da RAPS → Profissionais de Referência;
-     * Profissional de Referência → Matriciadores da Equipe do seu CAPS. Por Perfil e nome.
+     * da UBS e Coordenadores da RAPS; Coordenador da RAPS → Profissionais de Referência. Por Perfil e nome.
      */
     listar(sessao: Sessao): Resultado<ContaGerenciada[]> {
       const autorizacao = autorizar(ctx, sessao, GESTORES)
@@ -256,42 +204,28 @@ function criar(ctx: Contexto) {
       return sucesso(
         contas
           .listar(ctx)
-          .filter((conta) => mantem(ctx, gestor, conta))
+          .filter((conta) => mantidoNestaArea(conta.perfil) && QUEM_CRIA[conta.perfil] === gestor.perfil)
           .sort((a, b) => PERFIS.indexOf(a.perfil) - PERFIS.indexOf(b.perfil) || a.nome.localeCompare(b.nome, 'pt-BR'))
           .map((conta) => paraGerenciada(ctx, conta)),
       )
     },
 
     /**
-     * Cadastra uma Conta conforme quem cria cada Perfil (US 16, 17, 21; US 27 para o Matriciador).
-     * E-mail único (US 19). A Conta nasce ativa, com a senha de demonstração.
+     * Cadastra uma Conta conforme quem cria cada Perfil (US 16, 17, 21). As regras comuns (e-mail
+     * único, US 19; categoria da lista) são as de `cadastrarConta`. Nasce ativa, com a senha de demonstração.
      */
     cadastrar(sessao: Sessao, entrada: CamposDaConta): Resultado<ContaGerenciada> {
       const autorizacao = autorizar(ctx, sessao, GESTORES)
       if (!autorizacao.ok) return autorizacao
       const gestor = autorizacao.dados
       const perfil = entrada.perfil
-      if (!perfil || !PERFIS.includes(perfil)) return camposInvalidos({ perfil: 'Escolha o Perfil.' }, 'cadastrar a Conta')
-      if (perfil === 'ADMINISTRADOR' || QUEM_CRIA[perfil] !== gestor.perfil) return semPermissaoParaOPerfil(perfil)
+      if (!perfil || !PERFIS.includes(perfil)) return camposInvalidos({ perfil: 'Escolha o Perfil.' })
+      if (!mantidoNestaArea(perfil) || QUEM_CRIA[perfil] !== gestor.perfil) return semPermissaoParaOPerfil(perfil)
 
-      const { campos, vinculo, semPermissao } = validar(ctx, gestor, perfil, entrada)
-      if (semPermissao) return semPermissaoParaOPerfil(perfil)
-      if (Object.keys(campos).length > 0) return camposInvalidos(campos, 'cadastrar a Conta')
-
-      const conta = {
-        id: ctx.gerarId(),
-        perfil,
-        nome: entrada.nome.trim(),
-        email: entrada.email.trim().toLowerCase(),
-        senha: SENHA_DE_DEMONSTRACAO,
-        categoriaProfissional: entrada.categoriaProfissional as CategoriaProfissional,
-        ativa: true,
-        criadaEm: agora(ctx),
-        criadaPor: gestor.id,
-        ...vinculo,
-      } as Conta
-      contas.gravar(ctx, conta)
-      return sucesso(paraGerenciada(ctx, conta))
+      const { vinculo, campos } = conferirVinculo(ctx, perfil, entrada)
+      const cadastro = cadastrarConta(ctx, entrada, vinculo, { por: gestor.id, camposDoVinculo: campos })
+      if (!cadastro.ok) return cadastro
+      return sucesso(paraGerenciada(ctx, cadastro.dados))
     },
 
     /**
@@ -302,24 +236,12 @@ function criar(ctx: Contexto) {
       const mantida = contaMantida(sessao, contaId)
       if (!mantida.ok) return mantida
       const { gestor, conta } = mantida.dados
-      if (conta.perfil === 'ADMINISTRADOR') return semPermissaoParaOPerfil(conta.perfil)
       if (!conta.ativa) return falha(CODIGOS_DE_CONTAS.CONTA_INATIVA, 'Esta Conta está inativada e não pode ser alterada.')
 
-      const { campos, vinculo, semPermissao } = validar(ctx, gestor, conta.perfil, entrada, conta.id)
-      if (semPermissao) return semPermissaoParaOPerfil(conta.perfil)
-      if (Object.keys(campos).length > 0) return camposInvalidos(campos, 'salvar as alterações')
-
-      const alterada = {
-        ...conta,
-        nome: entrada.nome.trim(),
-        email: entrada.email.trim().toLowerCase(),
-        categoriaProfissional: entrada.categoriaProfissional as CategoriaProfissional,
-        ...vinculo,
-        alteradaEm: agora(ctx),
-        alteradaPor: gestor.id,
-      } as Conta
-      contas.gravar(ctx, alterada)
-      return sucesso(paraGerenciada(ctx, alterada))
+      const { vinculo, campos } = conferirVinculo(ctx, conta.perfil, entrada)
+      const alteracao = alterarConta(ctx, conta, entrada, vinculo, { por: gestor.id, camposDoVinculo: campos })
+      if (!alteracao.ok) return alteracao
+      return sucesso(paraGerenciada(ctx, alteracao.dados))
     },
 
     /**
@@ -331,17 +253,8 @@ function criar(ctx: Contexto) {
       if (!mantida.ok) return mantida
       const { gestor, conta } = mantida.dados
       if (!conta.ativa) return falha(CODIGOS_DE_CONTAS.CONTA_INATIVA, 'Esta Conta já está inativada.')
-      if (!motivo.trim()) return camposInvalidos({ motivo: 'Informe o motivo da inativação.' }, 'inativar a Conta')
-
-      const inativada: Conta = {
-        ...conta,
-        ativa: false,
-        motivoInativacao: motivo.trim(),
-        alteradaEm: agora(ctx),
-        alteradaPor: gestor.id,
-      }
-      contas.gravar(ctx, inativada)
-      return sucesso(paraGerenciada(ctx, inativada))
+      if (!motivo.trim()) return camposInvalidos({ motivo: 'Informe o motivo da inativação.' })
+      return sucesso(paraGerenciada(ctx, inativarConta(ctx, conta, motivo.trim(), { por: gestor.id })))
     },
   }
 }

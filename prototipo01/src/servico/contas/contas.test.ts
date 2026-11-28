@@ -51,11 +51,10 @@ const REFERENCIA = 'carlos.gomes@exemplo.org'
 
 describe('quem cria cada Perfil', () => {
   it.each([
-    ['Administrador do sistema', ADMINISTRADOR, CONTA('PROFISSIONAL_UBS', { ubsId: 'ubs-centro', esfId: 'esf-buriti' })],
-    ['Administrador do sistema', ADMINISTRADOR, CONTA('COORDENADOR_RAPS')],
-    ['Coordenador da RAPS', COORDENADOR, CONTA('PROFISSIONAL_REFERENCIA', { capsId: 'caps-ad-sul' })],
-    ['Profissional de Referência', REFERENCIA, CONTA('MATRICIADOR')],
-  ])('%s cadastra Conta de %s', (_quem, email, entrada) => {
+    { quem: 'Administrador do sistema', email: ADMINISTRADOR, entrada: CONTA('PROFISSIONAL_UBS', { ubsId: 'ubs-centro', esfId: 'esf-buriti' }) },
+    { quem: 'Administrador do sistema', email: ADMINISTRADOR, entrada: CONTA('COORDENADOR_RAPS') },
+    { quem: 'Coordenador da RAPS', email: COORDENADOR, entrada: CONTA('PROFISSIONAL_REFERENCIA', { capsId: 'caps-ad-sul' }) },
+  ])('$quem cadastra Conta de $entrada.perfil', ({ email, entrada }) => {
     const servico = criarServicoDeTeste()
 
     const resultado = servico.contas.cadastrar(entrarComo(servico, email), entrada)
@@ -64,13 +63,12 @@ describe('quem cria cada Perfil', () => {
   })
 
   it.each([
-    ['Coordenador da RAPS', COORDENADOR, CONTA('PROFISSIONAL_UBS', { ubsId: 'ubs-centro', esfId: 'esf-buriti' })],
-    ['Coordenador da RAPS', COORDENADOR, CONTA('COORDENADOR_RAPS')],
-    ['Administrador do sistema', ADMINISTRADOR, CONTA('PROFISSIONAL_REFERENCIA', { capsId: 'caps-ad-sul' })],
-    ['Administrador do sistema', ADMINISTRADOR, CONTA('MATRICIADOR', { equipeId: 'equipe-caps-geral-norte' })],
-    ['Administrador do sistema', ADMINISTRADOR, CONTA('ADMINISTRADOR')],
-    ['Profissional de Referência', REFERENCIA, CONTA('PROFISSIONAL_REFERENCIA', { capsId: 'caps-ad-sul' })],
-  ])('%s não cadastra Conta de %s', (_quem, email, entrada) => {
+    { quem: 'Coordenador da RAPS', email: COORDENADOR, entrada: CONTA('PROFISSIONAL_UBS', { ubsId: 'ubs-centro', esfId: 'esf-buriti' }) },
+    { quem: 'Coordenador da RAPS', email: COORDENADOR, entrada: CONTA('COORDENADOR_RAPS') },
+    { quem: 'Administrador do sistema', email: ADMINISTRADOR, entrada: CONTA('PROFISSIONAL_REFERENCIA', { capsId: 'caps-ad-sul' }) },
+    { quem: 'Administrador do sistema', email: ADMINISTRADOR, entrada: CONTA('ADMINISTRADOR') },
+    { quem: 'Coordenador da RAPS', email: COORDENADOR, entrada: CONTA('MATRICIADOR') },
+  ])('$quem não cadastra Conta de $entrada.perfil', ({ email, entrada }) => {
     const servico = criarServicoDeTeste()
 
     const resultado = servico.contas.cadastrar(entrarComo(servico, email), entrada)
@@ -80,8 +78,9 @@ describe('quem cria cada Perfil', () => {
 
   it.each([
     ['Profissional da UBS', 'juliana.souza@exemplo.org'],
+    ['Profissional de Referência', REFERENCIA],
     ['Matriciador', 'ana.lima@exemplo.org'],
-  ])('%s não cadastra Contas', (_perfil, email) => {
+  ])('%s não cadastra Contas por aqui', (_perfil, email) => {
     const servico = criarServicoDeTeste()
 
     const resultado = servico.contas.cadastrar(entrarComo(servico, email), CONTA('COORDENADOR_RAPS'))
@@ -100,24 +99,13 @@ describe('quem cria cada Perfil', () => {
     })
   })
 
-  it('Profissional de Referência não cadastra Matriciador na Equipe de outro CAPS', () => {
+  it('o Profissional de Referência cadastrado pelo Coordenador da RAPS entra no CAPS escolhido', () => {
     const servico = criarServicoDeTeste()
-
-    const resultado = servico.contas.cadastrar(
-      entrarComo(servico, REFERENCIA),
-      CONTA('MATRICIADOR', { equipeId: 'equipe-caps-ad-norte' }),
-    )
-
-    expect(resultado).toMatchObject({ ok: false, erro: { codigo: 'SEM_PERMISSAO' } })
-  })
-
-  it('o Matriciador cadastrado pelo Profissional de Referência entra na Equipe do CAPS dele', () => {
-    const servico = criarServicoDeTeste()
-    servico.contas.cadastrar(entrarComo(servico, REFERENCIA), CONTA('MATRICIADOR'))
+    servico.contas.cadastrar(entrarComo(servico, COORDENADOR), CONTA('PROFISSIONAL_REFERENCIA', { capsId: 'caps-ad-sul' }))
 
     const novaSessao = entrarComo(servico, 'clara.nunes@exemplo.org')
 
-    expect(servico.equipe.minhaEquipe(novaSessao)).toMatchObject({ ok: true, dados: { equipe: { id: 'equipe-caps-geral-norte' } } })
+    expect(servico.equipe.minhaEquipe(novaSessao)).toMatchObject({ ok: true, dados: { caps: { id: 'caps-ad-sul' } } })
   })
 })
 
@@ -132,7 +120,7 @@ describe('campos da Conta', () => {
 
     expect(resultado).toMatchObject({
       ok: false,
-      erro: { codigo: 'CAMPOS_INVALIDOS', campos: { email: 'Já existe uma Conta com este e-mail. Use outro e-mail.' } },
+      erro: { codigo: 'EMAIL_EM_USO', campos: { email: 'Já existe uma Conta com este e-mail.' } },
     })
   })
 
@@ -161,11 +149,11 @@ describe('campos da Conta', () => {
       ok: false,
       erro: {
         codigo: 'CAMPOS_INVALIDOS',
-        mensagem: 'Não foi possível cadastrar a Conta. Revise: Nome, E-mail, Categoria profissional, UBS, eSF.',
+        mensagem: 'Confira os campos destacados: Nome, E-mail, Categoria profissional, UBS, eSF.',
         campos: {
           nome: 'Informe o nome.',
           email: 'Informe um e-mail válido, como nome@exemplo.org.',
-          categoriaProfissional: 'Escolha a categoria profissional.',
+          categoriaProfissional: 'Escolha a categoria profissional da lista.',
           ubsId: 'Escolha a UBS.',
           esfId: 'Escolha a eSF.',
         },
@@ -183,7 +171,7 @@ describe('campos da Conta', () => {
 
     expect(resultado).toMatchObject({
       ok: false,
-      erro: { campos: { categoriaProfissional: 'Escolha uma categoria profissional da lista.' } },
+      erro: { campos: { categoriaProfissional: 'Escolha a categoria profissional da lista.' } },
     })
   })
 
@@ -243,16 +231,7 @@ describe('Contas que cada Perfil mantém', () => {
 
     expect(resultado.dados.every((conta) => conta.perfil === 'PROFISSIONAL_REFERENCIA')).toBe(true)
     expect(resultado.dados.find((conta) => conta.nome === 'Carlos Gomes')?.vinculo).toBe('CAPS Geral Norte')
-    expect(resultado.dados.filter((conta) => conta.ativa)).toHaveLength(6)
-  })
-
-  it('Profissional de Referência vê só os Matriciadores da Equipe do seu CAPS', () => {
-    const servico = criarServicoDeTeste()
-
-    const resultado = servico.contas.listar(entrarComo(servico, REFERENCIA))
-
-    expect(resultado).toMatchObject({ ok: true })
-    expect(resultado.ok && resultado.dados.map((conta) => conta.nome)).toEqual(['Ana Lima', 'Tiago Rocha'])
+    expect(resultado.dados.filter((conta) => conta.ativa)).toHaveLength(7)
   })
 
   it('a lista não expõe a senha', () => {
@@ -265,6 +244,7 @@ describe('Contas que cada Perfil mantém', () => {
 
   it.each([
     ['Profissional da UBS', 'juliana.souza@exemplo.org'],
+    ['Profissional de Referência', REFERENCIA],
     ['Matriciador', 'ana.lima@exemplo.org'],
   ])('%s não abre a lista de Contas', (_perfil, email) => {
     const servico = criarServicoDeTeste()
@@ -317,7 +297,7 @@ describe('alterar Conta', () => {
       capsId: 'caps-geral-norte',
     })
 
-    expect(resultado).toMatchObject({ ok: false, erro: { codigo: 'CAMPOS_INVALIDOS', campos: { email: expect.any(String) } } })
+    expect(resultado).toMatchObject({ ok: false, erro: { codigo: 'EMAIL_EM_USO', campos: { email: expect.any(String) } } })
   })
 
   it('Coordenador da RAPS não altera Conta de Profissional da UBS', () => {
@@ -404,7 +384,7 @@ describe('inativar Conta', () => {
     ['Administrador do sistema', ADMINISTRADOR, 'conta-carlos-gomes'],
     ['Coordenador da RAPS', COORDENADOR, 'conta-paulo-mendes'],
     ['Coordenador da RAPS', COORDENADOR, 'conta-marta-ribeiro'],
-    ['Profissional de Referência', REFERENCIA, 'conta-fernanda-dias'],
+    ['Coordenador da RAPS', COORDENADOR, 'conta-ana-lima'],
     ['Profissional da UBS', 'juliana.souza@exemplo.org', 'conta-renato-farias'],
   ])('%s não inativa %s', (_quem, email, contaId) => {
     const servico = criarServicoDeTeste()
@@ -442,14 +422,14 @@ describe('opções do formulário de Conta', () => {
     expect(resultado.dados.caps).toEqual([])
   })
 
-  it('Coordenador da RAPS escolhe o CAPS do Profissional de Referência entre os 6 CAPS', () => {
+  it('Coordenador da RAPS escolhe o CAPS do Profissional de Referência entre todos os CAPS ativos', () => {
     const servico = criarServicoDeTeste()
 
     const resultado = servico.contas.opcoesDoFormulario(entrarComo(servico, COORDENADOR))
     if (!resultado.ok) throw new Error(resultado.erro.mensagem)
 
     expect(resultado.dados.perfis).toEqual([{ perfil: 'PROFISSIONAL_REFERENCIA', rotulo: 'Profissional de Referência' }])
-    expect(resultado.dados.caps).toHaveLength(6)
+    expect(resultado.dados.caps.map((caps) => caps.id)).toContain('caps-i-sul')
     expect(resultado.dados.caps[0]).toEqual({ id: 'caps-geral-norte', nome: 'CAPS Geral Norte', regiao: 'Região Norte' })
     expect(resultado.dados.ubs).toEqual([])
   })

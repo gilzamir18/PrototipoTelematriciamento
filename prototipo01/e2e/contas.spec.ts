@@ -16,7 +16,7 @@ test('Administrador cadastra uma Conta de Profissional da UBS, que já consegue 
   const dialogo = page.getByRole('dialog', { name: 'Nova Conta' })
   await dialogo.getByLabel('Perfil').selectOption({ label: 'Profissional da UBS' })
   await dialogo.getByRole('button', { name: 'Cadastrar Conta' }).click()
-  await expect(dialogo.getByRole('alert')).toContainText('Revise: Nome, E-mail, Categoria profissional, UBS, eSF.')
+  await expect(dialogo.getByRole('alert')).toContainText('Confira os campos destacados: Nome, E-mail, Categoria profissional, UBS, eSF.')
   await expect(dialogo.getByLabel('Nome')).toHaveAttribute('aria-invalid', 'true')
   await esperarSemViolacoesGraves(page)
 
@@ -26,7 +26,7 @@ test('Administrador cadastra uma Conta de Profissional da UBS, que já consegue 
   await dialogo.getByLabel('UBS', { exact: true }).selectOption({ label: 'UBS Centro' })
   await dialogo.getByLabel('Equipe de Saúde da Família (eSF)').selectOption({ label: 'eSF Buriti' })
   await dialogo.getByRole('button', { name: 'Cadastrar Conta' }).click()
-  await expect(dialogo.getByText('Já existe uma Conta com este e-mail. Use outro e-mail.')).toBeVisible()
+  await expect(dialogo.getByText('Já existe uma Conta com este e-mail.')).toBeVisible()
 
   await dialogo.getByLabel('E-mail').fill('clara.nunes@exemplo.org')
   await dialogo.getByRole('button', { name: 'Cadastrar Conta' }).click()

@@ -12,3 +12,12 @@ export interface EquipeDeMatriciamento {
 }
 
 export const equipesDeMatriciamento = colecao<EquipeDeMatriciamento>('equipes-matriciamento')
+
+/**
+ * Motivo gravado na Conta do Matriciador removido da Equipe (US 28): a Conta é inativada, não
+ * apagada, e o que ele registrou continua citando o seu `id`.
+ */
+export function motivoDaRemocao(nomeDaEquipe: string, instante: string): string {
+  const data = new Date(instante).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+  return `Removido(a) da ${nomeDaEquipe} em ${data}.`
+}

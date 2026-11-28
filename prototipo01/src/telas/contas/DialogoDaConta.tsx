@@ -39,11 +39,10 @@ function camposIniciais(opcoes: OpcoesDoFormulario, conta?: ContaGerenciada): Ca
       ubsId: conta.ubsId ?? '',
       esfId: conta.esfId ?? '',
       capsId: conta.capsId ?? '',
-      equipeId: conta.equipeId ?? '',
     }
   }
   const perfil = opcoes.perfis.length === 1 ? opcoes.perfis[0].perfil : ''
-  return { perfil, nome: '', email: '', categoriaProfissional: '', ubsId: '', esfId: '', capsId: '', equipeId: '' }
+  return { perfil, nome: '', email: '', categoriaProfissional: '', ubsId: '', esfId: '', capsId: '' }
 }
 
 /** Cadastro e alteração de Conta (US 16, 17, 21, 22). Quem valida é o serviço. */
@@ -261,8 +260,6 @@ export function DialogoDaConta({ opcoes, conta, gatilho, aoSalvar }: Props) {
               {mensagemDeErro('capsId')}
             </div>
           )}
-
-          {erroDo('equipeId') && mensagemDeErro('equipeId')}
 
           <DialogFooter>
             <DialogClose asChild>
