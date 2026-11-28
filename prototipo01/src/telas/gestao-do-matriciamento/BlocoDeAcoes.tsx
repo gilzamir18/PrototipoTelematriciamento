@@ -1,0 +1,70 @@
+import { CalendarDaysIcon, MessageCircleIcon, Undo2Icon, type LucideIcon } from 'lucide-react'
+import type { ComponentType } from 'react'
+import { Button } from '@/components/ui/button'
+import type { AcaoDaAnalise, CasoDaEquipe } from '@/servico/analise/area'
+
+type AcaoDoBloco = Exclude<AcaoDaAnalise, 'CLASSIFICAR'>
+
+/** O botão que abre o diálogo de uma ação; depois de a ação dar certo, chame `aoConcluir` para a tela reler o serviço. */
+type DialogoDaAcao = ComponentType<{ caso: CasoDaEquipe; rotulo: string; aoConcluir: () => void }>
+
+const ACOES: readonly { acao: AcaoDoBloco; rotulo: string; icone: LucideIcon }[] = [
+  { acao: 'AGENDAR', rotulo: 'Agendar reunião de matriciamento', icone: CalendarDaysIcon },
+  { acao: 'SOLICITAR_INFORMACOES', rotulo: 'Solicitar informações adicionais', icone: MessageCircleIcon },
+  { acao: 'DEVOLVER', rotulo: 'Devolver à UBS (com orientações)', icone: Undo2Icon },
+]
+
+/**
+ * Onde cada ticket liga o diálogo da sua ação: Agendar (#16), Solicitar informações (#14) e
+ * Devolver (#15). Enquanto a ação não tem diálogo, o botão aparece indisponível.
+ */
+const DIALOGOS: Partial<Record<AcaoDoBloco, DialogoDaAcao>> = {}
+
+const AINDA_NAO_DISPONIVEL = 'Esta ação ainda não está disponível no protótipo.'
+
+/**
+ * Bloco "Ações" do Caso (pág. 18; US 81, 82). Chama-se "Ações", e não "Encaminhamentos", para não
+ * confundir com os Encaminhamentos da Reunião. O serviço diz o que a Conta pode fazer e por quê
+ * não: para o Matriciador, agendar e devolver ficam indisponíveis, com a explicação.
+ */
+export function BlocoDeAcoes({ caso, aoConcluir }: { caso: CasoDaEquipe; aoConcluir: () => void }) {
+  return (
+    <section aria-labelledby="titulo-acoes" className="min-w-0 space-y-3 rounded-xl bg-muted p-4">
+      <h3 id="titulo-acoes" className="text-lg font-bold">
+        Ações
+      </h3>
+      <ul className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3">
+        {ACOES.map(({ acao, rotulo, icone: Icone }) => {
+          const disponibilidade = caso.acoes[acao]
+          const Dialogo = DIALOGOS[acao]
+          if (disponibilidade.disponivel && Dialogo) {
+            return (
+              <li key={acao}>
+                <Dialogo caso={caso} rotulo={rotulo} aoConcluir={aoConcluir} />
+              </li>
+            )
+          }
+          const explicacao = disponibilidade.disponivel ? AINDA_NAO_DISPONIVEL : disponibilidade.motivo
+          const idDaExplicacao = `acao-${acao}-explicacao`
+          return (
+            <li key={acao} className="space-y-1">
+              <Button
+                type="button"
+                variant="outline"
+                aria-disabled="true"
+                aria-describedby={idDaExplicacao}
+                className="h-auto min-h-10 w-full cursor-not-allowed border-dashed bg-background py-2 whitespace-normal text-muted-foreground hover:bg-background hover:text-muted-foreground"
+              >
+                <Icone aria-hidden="true" />
+                {rotulo}
+              </Button>
+              <p id={idDaExplicacao} className="text-sm">
+                {explicacao}
+              </p>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}

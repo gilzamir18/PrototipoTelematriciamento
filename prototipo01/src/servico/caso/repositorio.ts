@@ -3,6 +3,9 @@ import type { AcaoDoCaso, EstadoDoCaso, MotivoDaConclusao } from './maquina-de-e
 
 export type ClassificacaoDeRisco = 'BAIXO' | 'MEDIO' | 'ALTO'
 
+/** Grau que a Equipe de matriciamento atribui na Análise, sem alterar a Classificação de risco da UBS. */
+export type ClassificacaoDaEquipe = 'BAIXA' | 'MEDIA' | 'ALTA'
+
 export type NaturezaDoApoio = 'TECNICO_PEDAGOGICO' | 'ASSISTENCIAL'
 
 /** Etapa 1 da Solicitação, "Identificação e solicitação" (pág. 11). Tudo pode ficar vazio no rascunho. */
@@ -130,6 +133,8 @@ export interface Caso {
   /** `MAT-<ano>-<0000>`, gerado no Envio. */
   protocolo: string | null
   solicitacao: Solicitacao
+  /** Classificação da Equipe (área `analise`); ausente ou nula enquanto a Equipe não classificar. */
+  classificacaoDaEquipe?: ClassificacaoDaEquipe | null
   historico: EventoDoCaso[]
   criadoEm: string
   criadoPor: string

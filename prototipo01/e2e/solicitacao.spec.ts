@@ -58,7 +58,7 @@ test('Profissional da UBS inicia a Solicitação, cadastra o Usuário do SUS, sa
   await dialogo.getByLabel('CPF/CNS (opcional)').fill('703.XXX.XXX-XX')
   await dialogo.getByRole('button', { name: 'Cadastrar e usar na Solicitação' }).click()
   await expect(dialogo).toBeHidden()
-  await expect(page.getByRole('group', { name: 'Usuário(a)' })).toContainText('Joana Pereira Lima (US-000107)')
+  await expect(page.getByRole('group', { name: 'Usuário(a)' })).toContainText('Joana Pereira Lima (US-000111)')
   await expect(page.getByLabel('CPF/CNS (opcional)')).toHaveValue('703.XXX.XXX-XX')
 
   // Restante da etapa 1.
@@ -77,7 +77,7 @@ test('Profissional da UBS inicia a Solicitação, cadastra o Usuário do SUS, sa
   // O rascunho aparece na lista da UBS.
   const menu = await abrirMenu(page)
   await menu.getByRole('link', { name: 'Solicitações' }).click()
-  await expect(rascunhos.getByRole('listitem').filter({ hasText: 'Joana Pereira Lima (US-000107)' })).toContainText(
+  await expect(rascunhos.getByRole('listitem').filter({ hasText: 'Joana Pereira Lima (US-000111)' })).toContainText(
     'Juliana Souza',
   )
 })

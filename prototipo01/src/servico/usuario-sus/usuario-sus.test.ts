@@ -14,7 +14,7 @@ describe('cadastro do Usuário do SUS', () => {
 
     expect(resultado).toMatchObject({
       ok: true,
-      dados: { ...NOVO, identificador: 'US-000107', cpfCns: null },
+      dados: { ...NOVO, identificador: 'US-000111', cpfCns: null },
     })
   })
 })
@@ -129,7 +129,7 @@ describe('possível duplicidade do Usuário do SUS', () => {
           'Já existe Usuário do SUS com o mesmo nome e data de nascimento: Maria da Silva Santos (US-000101), de Fortaleza. Confira se é a mesma pessoa antes de continuar.',
       },
     })
-    expect(servico.usuarioSus.buscar(entrarComo(servico, JULIANA), 'US-000107')).toEqual({ ok: true, dados: [] })
+    expect(servico.usuarioSus.buscar(entrarComo(servico, JULIANA), 'US-000111')).toEqual({ ok: true, dados: [] })
   })
 
   it('a UBS pode decidir continuar: com a confirmação, cadastra mesmo assim', () => {
@@ -139,7 +139,7 @@ describe('possível duplicidade do Usuário do SUS', () => {
       confirmarDuplicidade: true,
     })
 
-    expect(resultado).toMatchObject({ ok: true, dados: { identificador: 'US-000107', nome: 'maria da silva santos' } })
+    expect(resultado).toMatchObject({ ok: true, dados: { identificador: 'US-000111', nome: 'maria da silva santos' } })
   })
 
   it('homônimo com outra data de nascimento não é duplicidade', () => {
@@ -216,7 +216,7 @@ describe('busca do Usuário do SUS', () => {
     const servico = criarServicoDeTeste()
     servico.usuarioSus.cadastrar(entrarComo(servico, 'camila.teixeira@exemplo.org'), NOVO)
 
-    expect(identificadores(servico.usuarioSus.buscar(entrarComo(servico, JULIANA), 'Joana'))).toEqual(['US-000107'])
+    expect(identificadores(servico.usuarioSus.buscar(entrarComo(servico, JULIANA), 'Joana'))).toEqual(['US-000111'])
   })
 })
 

@@ -194,7 +194,7 @@ describe('protocolo', () => {
   })
 
   it('o sequencial recomeça no primeiro Envio de um ano novo', () => {
-    // Os Envios de demonstração ficam em 31/12/2026 e 29/12/2026.
+    // Os Envios de demonstração ficam todos até 31/12/2026.
     const servico = criarServicoDeTeste({ agora: new Date('2027-01-01T10:00:00-03:00') })
     const sessao = entrarComo(servico, JULIANA)
     confirmar(servico)
