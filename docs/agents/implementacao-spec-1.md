@@ -2,7 +2,7 @@
 
 Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a implementação, de qualquer empresa ou ferramenta. **Mantenha-o atualizado:** a cada merge na branch de integração, atualize a tabela de tickets e a data abaixo no mesmo push.
 
-Última atualização: 2026-11-28 (após o #21). Em andamento: #18 (alterar Reunião agendada) e #20 (sala simulada).
+Última atualização: 2026-11-28 (após o #18). Em andamento: #20 (sala simulada) e #22 (PTS).
 
 ## Onde está cada coisa
 
@@ -39,10 +39,10 @@ Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a im
 | #26 | Consulta do Coordenador da RAPS | #13 | mergeado |
 | #17 | Incluir Casos numa Reunião agendada | #16 | mergeado |
 | #19 | Andamento presencial e Registro do encontro | #16 | mergeado |
-| #18 | Alterar Reunião agendada | #17 | em andamento (`ticket/18-alterar-reuniao`) |
+| #18 | Alterar Reunião agendada | #17 | mergeado |
 | #20 | Sala simulada com privacidade por Caso | #17, #19 | em andamento (`ticket/20-sala-simulada`) |
 | #21 | Casos não discutidos, Ata da Reunião e encerramento | #19 | mergeado |
-| #22 | PTS | #19 | a fazer |
+| #22 | PTS | #19 | em andamento (`ticket/22-pts`) |
 | #23 | Concluir o Caso | #19 | a fazer |
 | #24 | Caso derivado | #19 | a fazer |
 | #25 | Notificações | #14, #15, #18, #21, #23 | a fazer |
@@ -54,12 +54,11 @@ Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a im
 
 Um ticket pode começar quando todos os que o bloqueiam estão **mergeados na integração**. Rode no máximo **2 tickets ao mesmo tempo**: é um limite de custo combinado com o tutor. Ordem sugerida, que respeita os bloqueios:
 
-1. ~~#16, #17, #19 e #21~~ (feitos).
-2. **Em andamento:** #18 e #20, em paralelo.
-3. #22 (desbloqueado) e #23 (desbloqueado).
-4. #24 (desbloqueado) e #25 (depois de #18, #21 e #23).
-5. #27 (depois de #20, #21, #22 e #24).
-6. Revisão de código de toda a integração, correções, roteiros faltantes (#3 a #8) e tirar o PR #28 de draft.
+1. ~~#16, #17, #18, #19 e #21~~ (feitos).
+2. **Em andamento:** #20 e #22, em paralelo.
+3. #23 e #24 (desbloqueados).
+4. #25 (depois de #23) e #27 (depois de #20, #22 e #24).
+5. Revisão de código de toda a integração, correções, roteiros faltantes (#3 a #8) e tirar o PR #28 de draft.
 
 ## Como implementar um ticket
 
@@ -70,7 +69,7 @@ Um ticket pode começar quando todos os que o bloqueiam estão **mergeados na in
    - Cada ticket tem pelo menos um teste Playwright do caminho feliz com axe.
    - Não escreva testes de componente.
    - A mudança de estado do Caso passa só por `servico/caso/aplicar.ts`; a da Reunião, só por `servico/reuniao/aplicar.ts` (máquina em `reuniao/maquina-de-estados.ts`). O Registro do encontro é a área `servico/registro/`; quem participa de uma Reunião ou Caso está em `reuniao/participantes.ts`.
-   - Protocolos de demonstração: `0137`–`0157` estão usados e o próximo Envio real recebe `0158`; novos Casos de demonstração devem usar `0136` ou menos (há teste que falha se um protocolo se repetir).
+   - Protocolos de demonstração: `0136`–`0157` estão usados e o próximo Envio real recebe `0158`; novos Casos de demonstração devem usar `0135` ou menos (há teste que falha se um protocolo se repetir).
 4. Ao mexer em dados de demonstração, suba a `versao` da área.
 5. Rode em `prototipo01`, todos passando: `npm run lint`, `npm test`, `npm run typecheck`, `npm run build` e `PORTA_E2E=42NN npm run test:e2e`.
 6. Commits em pt-BR.
@@ -114,6 +113,7 @@ Foram tomadas durante a implementação, porque a spec e os mockups não as defi
 - Limites do Registro: ação do Encaminhamento 500 caracteres, "Outro" 200, Próximos passos 1.000, link 500, até 10 materiais; materiais PDF, DOC, PPT ou vídeo (MP4, WEBM, MOV) até 10 MB, ou link.
 - Prazo de Encaminhamento anterior à data da Reunião é recusado já no rascunho; "Outro" sem texto bloqueia o encerramento; Contribuições do usuário são obrigatórias mesmo sem participação; "Avançar" salva o rascunho.
 - Ata da Reunião (#21): texto geral até 1.000 caracteres (inválidos recusados no rascunho; vazios bloqueiam apenas o encerramento); visível apenas à Equipe da Reunião e ao Coordenador da RAPS; criada a partir de EM_ANDAMENTO (`null` enquanto AGENDADA); clicar em "Encerrar reunião" com alterações pendentes salva o rascunho antes da confirmação; qualquer Caso AGUARDANDO pode ser marcado como "não discutido" mesmo com outro em discussão.
+- Alterar Reunião agendada (#18): ações de reagendar, alterar composição, cancelar, alterar horário e retirar Caso ficam na tela da Reunião (`/agenda/:reuniaoId`); reagendar exige que a nova data mantenha o início e todos os Casos no futuro; cancelar ou retirar o único Caso esvazia `reuniao.casos` preservando o histórico; alterar horário de Caso exige horário não anterior ao início da Reunião.
 - O Coordenador da RAPS também vê Casos em RASCUNHO (regra `casoVisivel`).
 - Regras de cadastro do #5:
   - uma Região só é inativada sem Unidades de Saúde ativas;
