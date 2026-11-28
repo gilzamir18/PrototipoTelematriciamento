@@ -19,14 +19,28 @@ import type { Contexto } from '../nucleo/contexto'
 import { hoje } from '../nucleo/datas'
 import { unidades } from '../organizacao/repositorio'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
-import { criarReuniao } from './aplicar'
+import { criarReuniao, incluirNaReuniao } from './aplicar'
+import { avisosDeConflito, type AvisoDeConflito } from './conflitos'
 import { somarMinutos, emMinutos } from './horarios'
-import { ROTULO_DA_SITUACAO, ROTULO_DO_ESTADO_DA_REUNIAO, type EstadoDaReuniao, type SituacaoDoCaso } from './maquina-de-estados'
-import { DURACAO_PADRAO_EM_MINUTOS, errosDaReuniao, errosDoCasoNaReuniao, mensagemDosCampos } from './validacao'
+import {
+  perfisDaAcaoNaReuniao,
+  ROTULO_DA_SITUACAO,
+  ROTULO_DO_ESTADO_DA_REUNIAO,
+  type EstadoDaReuniao,
+  type SituacaoDoCaso,
+} from './maquina-de-estados'
+import {
+  DURACAO_PADRAO_EM_MINUTOS,
+  errosDaReuniao,
+  errosDoCasoNaReuniao,
+  errosDoCasoNaReuniaoAgendada,
+  mensagemDosCampos,
+} from './validacao'
 import { reunioes, type CasoNaReuniao, type Modalidade, type ParticipantesDoCaso, type Reuniao } from './repositorio'
 
 export type { Modalidade, ParticipantesDoCaso } from './repositorio'
 export type { EstadoDaReuniao, SituacaoDoCaso } from './maquina-de-estados'
+export type { AvisoDeConflito } from './conflitos'
 
 /** O que o modal "Agendar reunião de matriciamento" envia ao criar uma nova Reunião (págs. 19–20). */
 export interface NovaReuniao {
@@ -48,6 +62,16 @@ export interface NovaReuniao {
     objetivos: string
   }
 }
+
+/** O que o modal envia ao incluir o Caso numa Reunião AGENDADA da Equipe (US 83): só o Caso. */
+export interface InclusaoDeCaso {
+  casoId: string
+  reuniaoId: string
+  caso: NovaReuniao['caso']
+}
+
+/** A Reunião depois de agendar ou incluir um Caso, com os avisos de conflito de horário (US 91). */
+export type ReuniaoAgendada = ReuniaoParaLeitura & { avisos: AvisoDeConflito[] }
 
 /** Uma pessoa da Equipe da Reunião, pela categoria profissional (US 88). */
 export interface PessoaDaReuniao {
@@ -276,7 +300,7 @@ function criar(ctx: Contexto) {
      * Caso em análise. A Reunião nasce AGENDADA, com o Caso AGUARDANDO, e o Caso passa a
      * REUNIAO_AGENDADA ("Em agendamento" na Gestão; "Reunião agendada" para a UBS).
      */
-    agendarNovaReuniao(sessao: Sessao, entrada: NovaReuniao): Resultado<ReuniaoParaLeitura> {
+    agendarNovaReuniao(sessao: Sessao, entrada: NovaReuniao): Resultado<ReuniaoAgendada> {
       const autorizacao = autorizar(ctx, sessao, perfisDaAcao('AGENDAR'))
       if (!autorizacao.ok) return autorizacao
       const conta = autorizacao.dados as ContaDaEquipe
@@ -312,7 +336,66 @@ function criar(ctx: Contexto) {
       if (!criada.ok) return criada
       reunioes.gravar(ctx, criada.dados)
       casos.gravar(ctx, agendado.dados)
-      return sucesso(paraLeitura(ctx, criada.dados, () => true, true))
+      return sucesso({ ...paraLeitura(ctx, criada.dados, () => true, true), avisos: avisosDeConflito(ctx, criada.dados, entrada.casoId) })
+    },
+
+    /**
+     * US 83: as Reuniões AGENDADAS da Equipe do Profissional de Referência, de hoje em diante, em
+     * que o Caso pode ser incluído, com os Casos e os horários já marcados.
+     */
+    reunioesParaIncluir(sessao: Sessao, casoId: string): Resultado<ReuniaoParaLeitura[]> {
+      const autorizacao = autorizar(ctx, sessao, perfisDaAcaoNaReuniao('INCLUIR_CASO'))
+      if (!autorizacao.ok) return autorizacao
+      const conta = autorizacao.dados as ContaDaEquipe
+      const acesso = casoVisivel(ctx, conta, casoId)
+      if (!acesso.ok) return acesso
+      const equipe = equipeDoProfissionalDeReferencia(ctx, conta)
+      if (!equipe) return falha(CODIGOS.SEM_PERMISSAO, 'Sem permissão: o seu CAPS não tem Equipe de matriciamento ativa.')
+      return sucesso(
+        reunioes
+          .listar(ctx)
+          .filter((r) => r.equipeId === equipe.id && r.estado === 'AGENDADA' && r.data >= hoje(ctx))
+          .sort((a, b) => `${a.data} ${a.inicio}`.localeCompare(`${b.data} ${b.inicio}`))
+          .map((r) => paraLeitura(ctx, r, () => true, true)),
+      )
+    },
+
+    /**
+     * US 83, 89–94: o Profissional de Referência inclui um Caso em análise numa Reunião AGENDADA da
+     * sua Equipe, informando só o horário, a duração, os participantes e os objetivos. O Caso entra
+     * AGUARDANDO e passa a REUNIAO_AGENDADA. Recusa horário sobreposto ao de outro Caso da Reunião;
+     * conflitos com outras Reuniões voltam como `avisos`, sem recusar.
+     */
+    incluirCasoNaReuniao(sessao: Sessao, entrada: InclusaoDeCaso): Resultado<ReuniaoAgendada> {
+      const autorizacao = autorizar(ctx, sessao, perfisDaAcaoNaReuniao('INCLUIR_CASO'))
+      if (!autorizacao.ok) return autorizacao
+      const conta = autorizacao.dados as ContaDaEquipe
+      const acesso = casoVisivel(ctx, conta, entrada.casoId)
+      if (!acesso.ok) return acesso
+      const equipe = equipeDoProfissionalDeReferencia(ctx, conta)
+      if (!equipe) return falha(CODIGOS.SEM_PERMISSAO, 'Sem permissão: o seu CAPS não tem Equipe de matriciamento ativa.')
+      const reuniao = reunioes.obter(ctx, entrada.reuniaoId)
+      if (!reuniao) return falha(CODIGOS.NAO_ENCONTRADO, 'Reunião não encontrada.')
+      if (reuniao.equipeId !== equipe.id) {
+        return falha(CODIGOS.SEM_PERMISSAO, 'Sem permissão: o Caso só pode ser incluído numa Reunião da sua Equipe.')
+      }
+      const agendado = aplicar(ctx, acesso.dados, 'AGENDAR', conta.id)
+      if (!agendado.ok) return agendado
+      const doCaso = {
+        casoId: entrada.casoId,
+        horario: entrada.caso.horario,
+        duracaoEmMinutos: entrada.caso.duracaoEmMinutos,
+        participantes: { ...entrada.caso.participantes, outros: entrada.caso.participantes.outros?.trim() ?? null },
+        objetivos: entrada.caso.objetivos.trim(),
+      }
+      const incluida = incluirNaReuniao(ctx, reuniao, doCaso, conta.id)
+      if (!incluida.ok) return incluida
+      const campos = errosDoCasoNaReuniaoAgendada(ctx, reuniao, { ...entrada.caso, casoId: entrada.casoId })
+      if (Object.keys(campos).length > 0) return falha(CODIGOS.CAMPOS_INVALIDOS, mensagemDosCampos(campos), campos)
+
+      reunioes.gravar(ctx, incluida.dados)
+      casos.gravar(ctx, agendado.dados)
+      return sucesso({ ...paraLeitura(ctx, incluida.dados, () => true, true), avisos: avisosDeConflito(ctx, incluida.dados, entrada.casoId) })
     },
   }
 }
