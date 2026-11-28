@@ -20,7 +20,7 @@ src/
 e2e/                  <fatia>.spec.ts, sessao.ts (entrarComo, abrirMenu, CONTAS), axe.ts
 ```
 
-Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`, `anexo`, `analise`.
+Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`, `anexo`, `analise`, `consulta`.
 
 ## Área do serviço
 
@@ -72,6 +72,7 @@ Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACA
 | 50 | caso (Solicitação, Envio e Casos em todos os estados da UBS Santa Esperança) | 4 |
 | 55 | anexo (Anexos da Solicitação) | 1 |
 | 60 | analise (Casos da UBS Centro recebidos e em análise no CAPS Geral Norte) | 1 |
+| 65 | consulta (Casos da Região Sul, para a consulta do Coordenador da RAPS) | 1 |
 
 Faixas reservadas: 70 Reunião · 80 Registro do encontro, PTS e Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
 
@@ -89,7 +90,8 @@ O item fica ativo só em `para`. Com `ativoNasSubrotas: true`, fica ativo també
 | 10 | Solicitações (`telas/solicitacao`, Profissional da UBS) | em uso |
 | 20 | Agenda | reservada |
 | 30 | Equipe de matriciamento (`telas/equipe-de-matriciamento`) | em uso |
-| 40 · 50 · 60 | Casos em acompanhamento · PTS · Casos (Coordenador da RAPS) | reservadas |
+| 40 · 50 | Casos em acompanhamento · PTS | reservadas |
+| 60 | Casos (`telas/consulta`, Coordenador da RAPS) | em uso |
 | 70 · 71 | Regiões · Unidades de Saúde (`telas/organizacao`, Administrador) | em uso |
 | 76 | Contas (`telas/contas`, Administrador e Coordenador da RAPS) | em uso |
 | 72–75, 77–79 | outros cadastros administrativos | livres |
@@ -202,6 +204,14 @@ Use só os tokens de `src/index.css`, pelas classes do Tailwind (`bg-primary`, `
 - `servico.analise.classificar(sessao, { casoId, classificacao })` grava a Classificação da Equipe (`BAIXA`, `MEDIA`, `ALTA`) em `caso.classificacaoDaEquipe`, por `aplicar(…, 'CLASSIFICAR', …)`. A Classificação de risco da UBS não muda. A lista mostra a da Equipe quando existir; senão, a da UBS (`classificacao: { origem, grau, rotulo }`).
 - `acoes` diz, pela tabela `TRANSICOES`, se a Conta pode fazer cada ação agora (`{ disponivel: true }`) ou por que não (`{ disponivel: false, motivo }`). Os tickets de Solicitar informações (#14), Devolver (#15) e Agendar (#16) ligam o seu diálogo no `DIALOGOS` de `telas/gestao-do-matriciamento/BlocoDeAcoes.tsx`. O diálogo recebe `caso`, `rotulo` e `aoConcluir`; este último faz a tela reler o Caso e mudar de aba. Sem diálogo ligado, o botão aparece com `aria-disabled` e a explicação.
 - Dados de demonstração (`analise/dados-demo.ts`): na UBS Centro, `caso-recebido-ana-paiva` e `caso-recebido-mirela` (ENVIADO) e `caso-em-analise-fatima` e `caso-em-analise-jose` (EM_ANALISE), todos ao CAPS Geral Norte, com protocolos `0146` a `0149`. O da Fátima tem Classificação da Equipe Média e risco da UBS Baixo.
+
+## Consulta do Coordenador da RAPS
+
+- `servico.consulta.casos(sessao, { regiaoId?, ubsId?, equipeId?, estado? })` devolve os Casos de todas as Regiões (os que `casoVisivel` deixa a Conta ver), da alteração mais recente à mais antiga, e as `opcoes` dos filtros: Regiões ativas, UBS e Equipes ativas com a `regiaoId`, e os estados com rótulo. Só o Coordenador da RAPS chama.
+- `servico.consulta.abrirCaso(sessao, casoId)` devolve um `CasoDaConsulta` (o `CasoParaLeitura`, com a `regiao`, sem o id do Usuário do SUS e com `proximaAcao` nula) e não muda o Caso. Abrir um Caso ENVIADO não o leva a EM_ANALISE.
+- A regra "o Coordenador lê tudo" fica só em `casoVisivel`. As operações que alteram um Caso ou uma Solicitação recusam o Coordenador com `SEM_PERMISSAO` pelo `autorizar`, e `consulta/consulta.test.ts` confere isso. Quem criar uma operação que altera o Caso acrescenta-a à tabela `ALTERACOES` desse teste.
+- Telas: `/coordenacao/casos` (`TelaCasosDaRede`, filtros na query string: `?regiao=…&ubs=…&equipe=…&estado=…`) e `/coordenacao/casos/:casoId` (`TelaCasoDaConsulta`, com as peças de `telas/caso/` e sem nenhuma ação). O "Voltar" leva os filtros.
+- Dados de demonstração (`consulta/dados-demo.ts`): na Região Sul, `caso-em-analise-helio` (UBS Terrenos Novos → CAPS Geral Sul, `0143`), `caso-em-analise-pedro` (UBS Terrenos Novos → CAPS i Sul, `0142`) e `caso-enviado-rosa` (UBS Sinhá Saboia → CAPS AD Sul, `0141`). Os Usuários do SUS deles têm identificadores `US-000091` a `US-000093`, abaixo dos outros, para o próximo cadastro continuar recebendo o identificador seguinte ao maior.
 
 ## Componentes shadcn instalados
 
