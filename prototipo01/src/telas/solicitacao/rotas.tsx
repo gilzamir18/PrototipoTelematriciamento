@@ -1,5 +1,6 @@
 import { SquarePenIcon } from 'lucide-react'
 import type { ItemDeMenu, RotaDeTela } from '@/navegacao/tipos'
+import { TelaResumoDaSolicitacao } from './TelaResumoDaSolicitacao'
 import { TelaSolicitacao } from './TelaSolicitacao'
 import { TelaSolicitacoes } from './TelaSolicitacoes'
 
@@ -7,6 +8,7 @@ import { TelaSolicitacoes } from './TelaSolicitacoes'
 export const rotas: RotaDeTela[] = [
   { caminho: 'solicitacoes', perfis: ['PROFISSIONAL_UBS'], tela: <TelaSolicitacoes /> },
   { caminho: 'solicitacoes/:id', perfis: ['PROFISSIONAL_UBS'], tela: <TelaSolicitacao /> },
+  { caminho: 'solicitacoes/:id/resumo', perfis: ['PROFISSIONAL_UBS'], tela: <TelaResumoDaSolicitacao /> },
 ]
 
 export const menu: ItemDeMenu[] = [
@@ -17,5 +19,6 @@ export const menu: ItemDeMenu[] = [
     ordem: 10,
     grupo: 'principal',
     perfis: ['PROFISSIONAL_UBS'],
+    ativoNasSubrotas: true,
   },
 ]

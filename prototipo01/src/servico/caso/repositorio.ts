@@ -21,11 +21,92 @@ export interface Identificacao {
 }
 
 /**
- * Formulário em seis etapas no qual a UBS descreve o Caso (GLOSSARY). Pertence ao Caso.
- * As etapas 2 a 6 entram aqui como novas propriedades, uma por etapa.
+ * Etapa 2, "Contextualização do caso" (pág. 12). Os três `problema…` formam o grupo "Problema
+ * apresentado no atendimento", marcado com `*`: todos são obrigatórios.
  */
+export interface Contextualizacao {
+  /** Informações sobre a pessoa (o Usuário do SUS). */
+  pessoa: string
+  /** Informações sobre a família. */
+  familia: string
+  /** Informações sobre o ambiente. */
+  ambiente: string
+  problemaNasPalavrasDaPessoa: string
+  problemaNaVisaoFamiliar: string
+  /** "Opinião da equipe (profissionais da UBS)": a eSF, não a Equipe de matriciamento. */
+  problemaNaOpiniaoDaEsf: string
+}
+
+/** Etapa 3, "História e intervenções" (pág. 13). */
+export interface HistoriaEIntervencoes {
+  /** `AAAA-MM-DD`: quando começaram os sinais ou dificuldades. */
+  inicioDoProblema: string | null
+  fatorDesencadeante: string
+  manifestacoesSintomaticas: string
+  evolucao: string
+  /** Intervenções biológicas ou psicossociais realizadas. */
+  intervencoesRealizadas: string
+  /** Compartilhamento do caso: com quem já foi discutido. */
+  compartilhamento: string
+}
+
+/** Etapa 4, "Família e território" (pág. 14). Genograma e ecomapa são Anexos (outro ticket). */
+export interface FamiliaETerritorio {
+  configuracaoFamiliar: string
+  redeDeApoio: string
+  /** Condições do território e ambiente de vida. */
+  condicoesDoTerritorio: string
+  /** Fatores de proteção e de risco no território (opcional). */
+  fatoresDeProtecaoERisco: string
+}
+
+/** "Principais necessidades de apoio da equipe" (pág. 15). */
+export type NecessidadeDeApoio =
+  | 'DISCUSSAO_CLINICA'
+  | 'CONSTRUCAO_DO_PTS'
+  | 'PLANO_DE_CUIDADO'
+  | 'ORGANIZACAO_DO_TRABALHO'
+  | 'ORIENTACOES_TECNICO_PEDAGOGICAS'
+  | 'MANEJO_DE_CRISE'
+  | 'ARTICULACAO_COM_A_RAPS'
+  | 'OUTRA'
+
+/** Etapa 5, "Avaliação da equipe" (pág. 15): a avaliação da eSF, antes do Envio. */
+export interface AvaliacaoDaEsf {
+  /** "Análise da equipe sobre o caso": hipóteses e questões da eSF. */
+  visaoDaEsf: string
+  necessidadesDeApoio: NecessidadeDeApoio[]
+  /** Texto de "Outra (especifique)"; fica vazio quando "Outra" não está marcada. */
+  outraNecessidade: string
+  /** Objetivos esperados com o apoio matricial. */
+  objetivos: string
+  /** Impactos do caso na equipe e no processo de trabalho (opcional). */
+  impactos: string
+  /** Síntese da situação e foco da discussão com a equipe matriciadora. */
+  sintese: string
+}
+
+export type Participacao = 'SIM' | 'NAO' | 'PARCIALMENTE'
+
+/** Etapa 6, "Participação e envio" (pág. 16). Os Anexos e o Envio são outros tickets. */
+export interface ParticipacaoEEnvio {
+  /** A pessoa foi informada e concorda com a discussão do caso? */
+  participacaoDaPessoa: Participacao | null
+  /** A família ou responsável foi envolvida na construção da Solicitação? */
+  participacaoDaFamilia: Participacao | null
+  observacoes: string
+  /** "Confirmo que as informações… são verdadeiras e autorizo o compartilhamento…". */
+  confirmacao: boolean
+}
+
+/** Formulário em seis etapas no qual a UBS descreve o Caso (GLOSSARY). Pertence ao Caso. */
 export interface Solicitacao {
   identificacao: Identificacao
+  contextualizacao: Contextualizacao
+  historia: HistoriaEIntervencoes
+  familiaETerritorio: FamiliaETerritorio
+  avaliacao: AvaliacaoDaEsf
+  participacao: ParticipacaoEEnvio
 }
 
 /** Linha do histórico do Caso: cada ação da máquina de estados, com quem e quando. */
@@ -40,7 +121,7 @@ export interface EventoDoCaso {
 /** Situação de um Usuário do SUS levada por uma UBS a uma Equipe de matriciamento (GLOSSARY). */
 export interface Caso {
   id: string
-  /** Só muda por `transicionar` (`maquina-de-estados.ts`). */
+  /** Só muda por `aplicar` (`aplicar.ts`), que consulta `TRANSICOES` (`maquina-de-estados.ts`). */
   estado: EstadoDoCaso
   /** Preenchido quando o estado é CONCLUIDO. */
   motivoDaConclusao: MotivoDaConclusao | null

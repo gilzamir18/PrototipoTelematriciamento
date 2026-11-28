@@ -1,6 +1,8 @@
+import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { cn } from '@/lib/utils'
 import { contadorDeCaracteres } from './formato'
 
 /** `*` vermelho dos mockups; o leitor de tela ouve "obrigatório" pelo `aria-required` do campo. */
@@ -40,6 +42,8 @@ export function TextoComContador({
   limite,
   erro,
   obrigatorio,
+  semAsterisco,
+  placeholder = 'Descreva aqui...',
   aoMudar,
 }: {
   id: string
@@ -49,13 +53,18 @@ export function TextoComContador({
   limite: number
   erro?: string
   obrigatorio?: boolean
+  /** Campo de um grupo com `*` (ex.: "Problema apresentado no atendimento"): o `*` fica só no grupo. */
+  semAsterisco?: boolean
+  placeholder?: string
   aoMudar: (valor: string) => void
 }) {
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id} className="text-base font-semibold">
-        {rotulo}
-        {obrigatorio && <Obrigatorio />}
+        <span>
+          {rotulo}
+          {obrigatorio && !semAsterisco && <Obrigatorio />}
+        </span>
       </Label>
       {ajuda && (
         <p id={`${id}-ajuda`} className="text-sm text-muted-foreground">
@@ -66,7 +75,7 @@ export function TextoComContador({
         id={id}
         value={valor}
         maxLength={limite}
-        placeholder="Descreva aqui..."
+        placeholder={placeholder}
         className="min-h-24 bg-background"
         aria-required={obrigatorio || undefined}
         aria-invalid={erro ? true : undefined}
@@ -78,6 +87,22 @@ export function TextoComContador({
         <p id={`${id}-contador`} className="ml-auto text-sm text-muted-foreground">
           {contadorDeCaracteres(valor.length, limite)}
         </p>
+      </div>
+    </div>
+  )
+}
+
+/** Cartão dos mockups das etapas 2 a 6: ícone, título com `*` e descrição, e o texto com contador. */
+export function CartaoDeTexto({
+  icone: Icone,
+  className,
+  ...texto
+}: Parameters<typeof TextoComContador>[0] & { icone: LucideIcon; className?: string }) {
+  return (
+    <div className={cn('flex min-w-0 gap-3 rounded-xl border p-4', className)}>
+      <Icone aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-primary" />
+      <div className="min-w-0 flex-1">
+        <TextoComContador {...texto} />
       </div>
     </div>
   )

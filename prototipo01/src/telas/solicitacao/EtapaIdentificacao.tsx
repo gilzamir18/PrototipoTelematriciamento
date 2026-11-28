@@ -27,25 +27,7 @@ import type { FichaDoUsuarioSus } from '@/servico/usuario-sus/area'
 import { descritoPor, ErroDoCampo, Obrigatorio, TextoComContador } from './campos'
 import { DialogoUsuarioSus } from './DialogoUsuarioSus'
 import { formatarData, formatarHora } from './formato'
-
-const RISCOS = [
-  { valor: 'BAIXO', rotulo: 'Baixo' },
-  { valor: 'MEDIO', rotulo: 'Médio' },
-  { valor: 'ALTO', rotulo: 'Alto' },
-] as const
-
-const NATUREZAS = [
-  {
-    valor: 'TECNICO_PEDAGOGICO',
-    rotulo: 'Apoio técnico-pedagógico',
-    detalhe: '(discussão, orientação, qualificação da equipe)',
-  },
-  {
-    valor: 'ASSISTENCIAL',
-    rotulo: 'Apoio assistencial',
-    detalhe: '(discussão do caso, definição e compartilhamento de condutas)',
-  },
-] as const
+import { NATUREZAS, RISCOS } from './rotulos'
 
 /** Ordem dos campos na tela, para listar as pendências na mesma ordem. */
 const ROTULO_DO_CAMPO: Record<string, string> = {
@@ -122,7 +104,11 @@ export function EtapaIdentificacao({
     <form noValidate onSubmit={(evento) => evento.preventDefault()} className="space-y-6">
       <section aria-labelledby="titulo-etapa" className="overflow-hidden rounded-2xl border bg-card">
         <header className="flex flex-wrap items-center justify-between gap-2 bg-accent px-4 py-3 sm:px-6">
-          <h2 id="titulo-etapa" className="flex items-center gap-2 text-xl font-bold text-accent-foreground">
+          <h2
+            id="titulo-etapa"
+            tabIndex={-1}
+            className="flex items-center gap-2 text-xl font-bold text-accent-foreground outline-none"
+          >
             <UserRoundPlusIcon aria-hidden="true" className="size-6 shrink-0" />
             1. Identificação e solicitação
           </h2>

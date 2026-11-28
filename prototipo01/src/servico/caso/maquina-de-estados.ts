@@ -1,10 +1,10 @@
 /**
  * Máquina de estados do Caso: ponto único (spec #1, "Máquina de estados do Caso").
  *
- * Toda operação que muda o estado de um Caso, de qualquer área, passa por `transicionar`: a tabela
- * `TRANSICOES` diz de que estado cada ação parte, para onde vai e quais Perfis podem fazê-la. As
- * condições de cada linha (campos obrigatórios, vínculo com a UBS ou a Equipe, Reunião AGENDADA…)
- * ficam na operação, que só chama `transicionar` depois de conferi-las.
+ * Toda operação que muda um Caso, de qualquer área, passa por `aplicar` (`aplicar.ts`), que consulta
+ * `transicionar`: a tabela `TRANSICOES` diz de que estado cada ação parte, para onde vai e quais
+ * Perfis podem fazê-la. As condições de cada linha (campos obrigatórios, vínculo com a UBS ou a
+ * Equipe, Reunião AGENDADA…) ficam na operação, que só chama `aplicar` depois de conferi-las.
  *
  * Para acrescentar uma transição, inclua a linha em `TRANSICOES`; não espalhe `caso.estado = …`
  * pelas áreas. Ações que não mudam o estado (editar o rascunho, classificar) também ficam aqui, com

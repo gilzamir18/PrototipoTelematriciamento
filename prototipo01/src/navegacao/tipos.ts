@@ -25,6 +25,8 @@ export interface ItemDeMenu {
   /** "principal" fica no alto; "secundario" fica abaixo do separador, antes de "Sair". */
   grupo: 'principal' | 'secundario'
   perfis: Perfis
+  /** Fica ativo também nas telas abaixo de `para` (ex.: `/solicitacoes/:id`). Padrão: só em `para`. */
+  ativoNasSubrotas?: boolean
 }
 
 /**
