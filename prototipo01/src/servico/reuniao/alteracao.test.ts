@@ -399,7 +399,7 @@ describe('alterar composição da Reunião (US 98)', () => {
       dados: {
         reuniaoId: REUNIAO_MATEUS,
         estado: 'AGENDADA',
-        avisos: [],
+        avisos: [expect.objectContaining({ tipo: 'ESF', mensagem: expect.stringContaining('eSF Ipê') })],
         composicao: [{ contaId: 'conta-tiago-rocha', nome: 'Tiago Rocha' }],
       },
     })
@@ -434,7 +434,9 @@ describe('alterar composição da Reunião (US 98)', () => {
       ok: true,
       dados: {
         composicao: [{ nome: 'Ana Lima' }, { nome: 'Tiago Rocha' }],
-        avisos: [expect.objectContaining({ tipo: 'MATRICIADOR', mensagem: expect.stringContaining('Tiago Rocha') })],
+        avisos: expect.arrayContaining([
+          expect.objectContaining({ tipo: 'MATRICIADOR', mensagem: expect.stringContaining('Tiago Rocha') }),
+        ]),
       },
     })
   })

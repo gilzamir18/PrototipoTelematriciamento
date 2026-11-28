@@ -274,9 +274,13 @@ describe('quem inclui e em que Reunião', () => {
 
     const reunioes = servico.reuniao.reunioesParaIncluir(entrarComo(servico, CARLOS), MARIA)
 
-    // A de hoje (dados de demonstração) e a de 20/04, na ordem da data; a do CAPS AD Norte fica de fora.
-    expect(reunioes.ok && reunioes.dados.map((r) => r.reuniaoId)).toEqual(['reuniao-presencial-mateus', reuniaoId])
-    expect(reunioes.ok && reunioes.dados[1]).toMatchObject({ fimPrevisto: '15:00', casos: [{ casoId: JOSE, horario: '14:00' }] })
+    // As de hoje (dados de demonstração: presencial e remota) e a de 20/04, na ordem da data; a do CAPS AD Norte fica de fora.
+    expect(reunioes.ok && reunioes.dados.map((r) => r.reuniaoId)).toEqual([
+      'reuniao-presencial-mateus',
+      'reuniao-remota-beatriz',
+      reuniaoId,
+    ])
+    expect(reunioes.ok && reunioes.dados[2]).toMatchObject({ fimPrevisto: '15:00', casos: [{ casoId: JOSE, horario: '14:00' }] })
     expect(servico.reuniao.reunioesParaIncluir(entrarComo(servico, 'ana.lima@exemplo.org'), MARIA)).toMatchObject({
       ok: false,
       erro: { codigo: 'SEM_PERMISSAO' },

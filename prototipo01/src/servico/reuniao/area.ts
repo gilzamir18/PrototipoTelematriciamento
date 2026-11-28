@@ -23,6 +23,7 @@ import { operacoesDeAlteracao } from './alteracao'
 import { operacoesDoAndamento } from './andamento'
 import { criarReuniao, incluirNaReuniao } from './aplicar'
 import { operacoesDaAta } from './ata'
+import { operacoesDaSala } from './sala'
 import { avisosDeConflito, type AvisoDeConflito } from './conflitos'
 import { somarMinutos, emMinutos } from './horarios'
 import {
@@ -47,6 +48,13 @@ export type { EstadoDaReuniao, SituacaoDoCaso } from './maquina-de-estados'
 export type { AvisoDeConflito } from './conflitos'
 export type { AlteracaoDeComposicao, AlteracaoDeHorarioDoCaso, OpcoesDeAlteracao, Reagendamento } from './alteracao'
 export type { AtaParaLeitura, CasoDiscutidoNaAta, CasoNaAta, RascunhoDaAta } from './ata'
+export type {
+  CasoDoParticipanteNaSala,
+  InformacoesDoCasoNaSala,
+  ParticipanteNaSala,
+  SalaDoTelematriciamento,
+} from './sala'
+export { CODIGOS_DA_SALA } from './sala'
 
 /** O que o modal "Agendar reunião de matriciamento" envia ao criar uma nova Reunião (págs. 19–20). */
 export interface NovaReuniao {
@@ -261,13 +269,16 @@ const PERFIS_DA_AGENDA = ['PROFISSIONAL_UBS', 'PROFISSIONAL_REFERENCIA', 'MATRIC
 
 function criar(ctx: Contexto) {
   const leituraCompleta = (reuniao: Reuniao) => paraLeitura(ctx, reuniao, () => true, true)
+  const andamento = operacoesDoAndamento(ctx, leituraCompleta)
   return {
     /** Andamento presencial (US 104–106, 122, 124, 126): pauta, iniciar, abrir, encerrar Caso, não discutido e encerrar Reunião. */
-    ...operacoesDoAndamento(ctx, leituraCompleta),
+    ...andamento,
     /** Alteração de Reunião agendada (US 96–100): reagendar, horário de Caso, composição, retirar e cancelar (`alteracao.ts`). */
     ...operacoesDeAlteracao(ctx, leituraCompleta),
     /** Ata da Reunião (US 23, 125, 127, 129): leitura e rascunho da Ata (`ata.ts`). */
     ...operacoesDaAta(ctx, leituraCompleta),
+    /** Sala simulada com privacidade por Caso (US 107–111, 123; ADR 0009; `sala.ts`). */
+    ...operacoesDaSala(ctx, leituraCompleta, andamento.andamentoDaReuniao),
 
     /** US 87–89: hoje, a duração sugerida e os Matriciadores ativos da Equipe para a composição. */
     opcoesDoAgendamento(sessao: Sessao, casoId: string): Resultado<OpcoesDoAgendamento> {

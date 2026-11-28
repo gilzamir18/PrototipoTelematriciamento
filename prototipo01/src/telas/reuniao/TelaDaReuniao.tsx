@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, ClockIcon, EyeIcon, MapPinIcon, MessagesSquareIcon, PlayIcon, SkipForwardIcon, UsersRoundIcon } from 'lucide-react'
+import { ArrowLeftIcon, ClockIcon, EyeIcon, MapPinIcon, MessagesSquareIcon, PlayIcon, SkipForwardIcon, UsersRoundIcon, VideoIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Badge } from '@/components/ui/badge'
@@ -157,7 +157,12 @@ export function TelaDaReuniao() {
                 className="aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:border-input aria-disabled:bg-muted aria-disabled:text-muted-foreground"
                 onClick={() =>
                   andamento.iniciar.disponivel &&
-                  concluir(() => servico.reuniao.iniciar(sessao, reuniao.reuniaoId), 'Reunião iniciada. Abra a discussão do primeiro Caso na pauta.')
+                  concluir(
+                    () => servico.reuniao.iniciar(sessao, reuniao.reuniaoId),
+                    reuniao.modalidade === 'REMOTO'
+                      ? 'Reunião iniciada. Acesse a sala do telematriciamento ou abra a discussão do primeiro Caso na pauta.'
+                      : 'Reunião iniciada. Abra a discussão do primeiro Caso na pauta.',
+                  )
                 }
               >
                 <PlayIcon aria-hidden="true" />
@@ -170,6 +175,16 @@ export function TelaDaReuniao() {
                 {andamento.iniciar.motivo}
               </p>
             )}
+          </div>
+        )}
+        {reuniao.estado === 'EM_ANDAMENTO' && reuniao.modalidade === 'REMOTO' && (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button asChild size="lg">
+              <Link to={`/agenda/${reuniao.reuniaoId}/sala`}>
+                <VideoIcon aria-hidden="true" />
+                Acessar sala do telematriciamento
+              </Link>
+            </Button>
           </div>
         )}
       </div>

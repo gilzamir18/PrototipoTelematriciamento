@@ -71,8 +71,8 @@ test('Profissional de Referência agenda uma nova Reunião, e a UBS vê o agenda
   await abrirMenu(page)
   await page.getByRole('button', { name: 'Sair' }).click()
   await entrarComo(page, FABIO)
-  // A UBS Centro também tem o Caso do Cícero na Reunião do CAPS AD Norte (dados de demonstração).
-  const faixa = page.getByRole('region', { name: 'Telematriciamento agendado pelo CAPS!' }).filter({ hasText: 'CAPS Geral Norte' })
+  // A UBS Centro também tem outros Casos agendados nos dados de demonstração.
+  const faixa = page.getByRole('region', { name: 'Telematriciamento agendado pelo CAPS!' }).filter({ hasText: 'J.R.O.' })
   await expect(faixa).toContainText('O CAPS Geral Norte agendou um encontro de matriciamento para o caso “J.R.O.')
   await esperarSemViolacoesGraves(page)
   await esperarSemRolagemHorizontal(page)
