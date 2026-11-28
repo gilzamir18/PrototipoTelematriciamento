@@ -8,11 +8,13 @@ import { ListaDeAnexos } from '@/telas/anexo/ListaDeAnexos'
 import { AbasDaSolicitacao } from '@/telas/caso/AbasDaSolicitacao'
 import { CabecalhoDoCaso, TituloDoCaso } from '@/telas/caso/CabecalhoDoCaso'
 import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
+import { OrientacoesDaDevolucao } from '@/telas/caso/OrientacoesDaDevolucao'
 import { formatarInstante } from './formato'
 
 /**
- * O Caso visto pela UBS (US 65, 66): o estado em linguagem simples, a próxima ação e a Solicitação
- * nas abas da tela da Equipe (pág. 18), só para leitura. Um rascunho abre no assistente.
+ * O Caso visto pela UBS (US 65, 66, 68): o estado em linguagem simples, a próxima ação, as
+ * orientações da Equipe quando ela fez a Devolução e a Solicitação nas abas da tela da Equipe
+ * (pág. 18), só para leitura. Um rascunho abre no assistente.
  */
 export function TelaCasoDaUbs() {
   const { id = '' } = useParams()
@@ -59,6 +61,8 @@ export function TelaCasoDaUbs() {
           Solicitação enviada: só para leitura.
         </p>
       </section>
+
+      {caso.devolucao && <OrientacoesDaDevolucao devolucao={caso.devolucao} />}
 
       <AbasDaSolicitacao
         caso={caso}
