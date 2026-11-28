@@ -7,6 +7,7 @@ import { useSessaoAutenticada } from '@/contexto-sessao'
 import { ErroDoServico } from '@/navegacao/ErroDoServico'
 import type { AnexoListado, CategoriaDoAnexo } from '@/servico/anexo/area'
 import type { OpcoesDaSolicitacao, SolicitacaoAberta } from '@/servico/caso/area'
+import { AvisoCasoDeOrigem } from '@/telas/caso/VinculosDoCaso'
 import { formatarData, formatarInstante } from './formato'
 import { NATUREZAS, NECESSIDADES, PARTICIPACOES, RISCOS, rotuloDe } from './rotulos'
 
@@ -51,6 +52,8 @@ export function TelaResumoDaSolicitacao() {
           </p>
         </div>
       </header>
+
+      {solicitacao.casoDeOrigem && <AvisoCasoDeOrigem casoDeOrigem={solicitacao.casoDeOrigem} />}
 
       {!rascunho && (
         <Alert className="border-success bg-success-soft text-success-soft-foreground">

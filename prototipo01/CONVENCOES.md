@@ -76,8 +76,9 @@ Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACA
 | 70 | reuniao (Reuniões de matriciamento; Casos da UBS Centro no CAPS AD Norte, incluindo Reunião cancelada) | 3 |
 | 80 | registro (a Reunião presencial de hoje do CAPS Geral Norte com dois Casos da UBS Santa Esperança; via `reuniao/dados-demo-ata.ts`, a Reunião realizada `reuniao-realizada-claudia` com Ata e Registro; e via `reuniao/dados-demo-sala.ts`, a Reunião remota de hoje `reuniao-remota-beatriz` com 3 Casos de 2 UBS às 14:25, 15:25 e 16:25) | 3 |
 | 82 | pts (PTS definitivo de `caso-discutido-claudia`, rascunho de `caso-acompanhamento-joao` e definitivo só para leitura de `caso-concluido-raimunda`) | 1 |
+| 85 | caso-derivado (`caso-derivado-claudia`, protocolo `0132`, EM_ANALISE, derivado de `caso-discutido-claudia`) | 1 |
 
-Faixas reservadas: 83–89 Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
+Faixas reservadas: 90 notificações. Quem cita registros de outra área carrega depois dela.
 
 **Aumente a `versao` da sua área sempre que mudar os dados ou o formato.** A chave gravada no navegador junta `area@versao` de todas as áreas. Se qualquer uma mudar, os dados são recarregados. Num merge em que os dois lados mexeram nos dados da mesma área, junte os registros e use uma `versao` maior que as duas.
 
@@ -270,6 +271,15 @@ Use só os tokens de `src/index.css`, pelas classes do Tailwind (`bg-primary`, `
 - **Operações** (`servico.pts`): `listar(sessao)` (retorna `itens`, os PTS dos Casos visíveis, e `pendentes`, Casos `EM_ACOMPANHAMENTO` com `construirPts === 'SIM'` ainda sem PTS), `ptsDoCaso(sessao, casoId)`, `salvarRascunho(sessao, { casoId, campos })` e `salvarDefinitivo(sessao, { casoId, campos })`. O Coordenador da RAPS lê todos sem poder editar (`SEM_PERMISSAO`); o Administrador do sistema não acessa (`SEM_PERMISSAO`).
 - **Telas** (`telas/pts/`): menu "PTS" (`ordem: 50`, `/pts`, `TelaListaDePts`), tela do PTS (`/pts/:casoId`, `TelaPtsDoCaso`, pág. 30, com painel roxo `data-lado="equipe"`, contadores, foco no primeiro erro e modo só leitura), `CartaoPtsNoCaso` (cartão nas telas do Caso da UBS, Equipe e Coordenador) e `DialogoPreencherPts` (modal pós-encerramento, pág. 29).
 - Dados de demonstração (`pts/dados-demo.ts`, ordem 82, versão 1): PTS definitivo editável em `caso-discutido-claudia` (atende à US 145), PTS em rascunho em `caso-acompanhamento-joao` e PTS definitivo só para leitura em `caso-concluido-raimunda` (US 137).
+
+## Caso derivado
+
+- **Regra e operações** (`servico/caso/derivado.ts`, expostas em `servico.caso`; ADR 0008, US 134, 135):
+  - `servico.caso.criarCasoDerivado(sessao, casoDeOrigemId)` cria um novo Caso em `RASCUNHO` (`CRIAR_SOLICITACAO`) com `casoDeOrigemId: origem.id`, `protocolo: null`, `classificacaoDaEquipe: null`, `devolucao: null`, `pedidosDeInformacoes: []` e cópia por valor das 6 etapas da Solicitação, com `identificacao.dataDaSolicitacao = hoje(ctx)`, `participacao.confirmacao = false` e **sem Anexos**. Se a Equipe de matriciamento (ou o CAPS) da origem não estiver mais ativa na Região, `equipeId` nasce `null` (RN13). O Caso de origem não é alterado.
+  - Disponível apenas para **Profissionais da UBS do Caso** (qualquer eSF da mesma UBS) quando o Caso está em `EM_ACOMPANHAMENTO` ou `CONCLUIDO` e o Registro do encontro tem `encerramento.novoMatriciamento` igual a `'SIM'` ou `'A_DEFINIR'`. Fora dessas condições recusa com `CODIGOS_DO_CASO.DERIVACAO_NAO_PERMITIDA`; outros Perfis ou outra UBS recebem `SEM_PERMISSAO`; Conta inativa recebe `SESSAO_INVALIDA`; Caso inexistente recebe `NAO_ENCONTRADO`.
+  - `servico.caso.vinculosDoCaso(sessao, casoId)` devolve `casoDeOrigem`, `casosDerivados` (ordenados do mais recente ao mais antigo, ambos filtrados por `casoVisivel`: a Equipe não vê derivados em `RASCUNHO` nem Casos de outra Equipe; UBS e Coordenador veem todos os da sua visibilidade) e `novaSolicitacao` (`DisponibilidadeDeDerivacao`). `abrirSolicitacao` também traz `casoDeOrigem` e `CasoParaLeitura` traz `casoDeOrigemId`.
+- **Telas** (`telas/caso/VinculosDoCaso.tsx`): `VinculosDoCaso` (usado em `TelaCasoDaUbs`, `PainelDoCaso` e `TelaCasoDaConsulta`, com links específicos do Perfil e o botão "Nova solicitação a partir deste Caso" na UBS quando disponível) e `AvisoCasoDeOrigem` (referência e link para o Caso de origem em `TelaSolicitacao` e `TelaResumoDaSolicitacao`).
+- Dados de demonstração (`caso-derivado/dados-demo.ts`, ordem 85, versão 1): `caso-derivado-claudia` (`MAT-<ano>-0132`, `EM_ANALISE`, UBS Santa Esperança → CAPS Geral Norte), derivado de `caso-discutido-claudia` (`MAT-<ano>-0137`, `EM_ACOMPANHAMENTO` com `novoMatriciamento: 'A_DEFINIR'`). Atende à US 145 sem repetir protocolos.
 
 ## Componentes shadcn instalados
 

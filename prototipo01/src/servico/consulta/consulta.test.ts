@@ -181,6 +181,7 @@ describe('o Coordenador não altera nada', () => {
       (s, sessao) => s.caso.salvarEtapa(sessao, { casoId: RASCUNHO, etapa: 'avaliacao', dados: { sintese: 'Outra síntese.' } }),
     ],
     ['enviar a Solicitação', (s, sessao) => s.caso.enviarSolicitacao(sessao, { casoId: RASCUNHO, equipeId: 'equipe-caps-ad-norte' })],
+    ['criar um Caso derivado a partir de outro Caso', (s, sessao) => s.caso.criarCasoDerivado(sessao, 'caso-discutido-claudia')],
     [
       'anexar um arquivo',
       (s, sessao) =>

@@ -1,10 +1,11 @@
 import { ClipboardPlusIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useServico } from '@/contexto-servico'
 import { useSessaoAutenticada } from '@/contexto-sessao'
 import { ErroDoServico } from '@/navegacao/ErroDoServico'
 import type { Identificacao, OpcoesDaSolicitacao, SolicitacaoAberta } from '@/servico/caso/area'
+import { AvisoCasoDeOrigem } from '@/telas/caso/VinculosDoCaso'
 import { EtapaAvaliacao } from './EtapaAvaliacao'
 import { EtapaContextualizacao } from './EtapaContextualizacao'
 import { EtapaFamiliaETerritorio } from './EtapaFamiliaETerritorio'
@@ -25,7 +26,12 @@ export const NOVA = 'nova'
 export function TelaSolicitacao() {
   const { id = NOVA } = useParams()
   const [busca] = useSearchParams()
+  const { state } = useLocation()
   const navegar = useNavigate()
+  const avisoDerivacao =
+    state && typeof state === 'object' && 'avisoDerivacao' in state && typeof state.avisoDerivacao === 'string'
+      ? state.avisoDerivacao
+      : ''
   const { sessao } = useSessaoAutenticada()
   const servico = useServico()
   // O Caso criado nesta tela continua com o mesmo formulário (e o aviso "Rascunho salvo") ao trocar a URL.
@@ -89,6 +95,14 @@ export function TelaSolicitacao() {
           )}
         </div>
       </header>
+
+      {avisoDerivacao && (
+        <p role="status" className="rounded-lg bg-success-soft px-3 py-2 text-sm text-success-soft-foreground">
+          {avisoDerivacao}
+        </p>
+      )}
+
+      {solicitacao?.casoDeOrigem && <AvisoCasoDeOrigem casoDeOrigem={solicitacao.casoDeOrigem} />}
 
       <IndicadorDeEtapas etapas={etapas} atual={etapa} />
 

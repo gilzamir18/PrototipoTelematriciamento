@@ -1,6 +1,6 @@
 import { autorizar } from '../autenticacao/autorizar'
 import type { Sessao } from '../autenticacao/tipos'
-import { contas } from '../contas/repositorio'
+import { contas, type Conta } from '../contas/repositorio'
 import { definirArea } from '../nucleo/areas'
 import { agora, type Contexto } from '../nucleo/contexto'
 import { ehDataValida, hoje } from '../nucleo/datas'
@@ -23,6 +23,13 @@ import {
   type SituacaoDaEtapa,
 } from './etapas'
 import { aplicar } from './aplicar'
+import {
+  casoDeOrigemVisivel,
+  derivarCaso,
+  vinculosDoCasoParaConta,
+  type CasoVinculado,
+  type VinculosDoCaso,
+} from './derivado'
 import { faltaParaEnviar, proximoProtocolo } from './envio'
 import { casoDaUbsParaLista, casoParaLeitura, type CasoDaUbs, type CasoParaLeitura } from './leitura'
 import { CODIGOS_DO_CASO, perfisDaAcao, rotuloDoEstado, transicionar, type EstadoDoCaso } from './maquina-de-estados'
@@ -35,6 +42,7 @@ import {
   type NaturezaDoApoio,
   type Solicitacao,
 } from './repositorio'
+import { casoVisivel } from './visibilidade'
 
 export type {
   AvaliacaoDaEsf,
@@ -47,6 +55,7 @@ export type {
   ParticipacaoEEnvio,
   Solicitacao,
 } from './repositorio'
+export type { CasoVinculado, DisponibilidadeDeDerivacao, VinculosDoCaso } from './derivado'
 export type { EtapaDaSolicitacao, SituacaoDaEtapa } from './etapas'
 export type { CasoDaUbs, CasoParaLeitura } from './leitura'
 
@@ -61,6 +70,8 @@ export interface SolicitacaoAberta extends Solicitacao {
   estado: EstadoDoCaso
   rotuloDoEstado: string
   protocolo: string | null
+  /** Caso de origem, quando esta Solicitação foi aberta a partir de outro Caso (ADR 0008). */
+  casoDeOrigem: CasoVinculado | null
   ubs: { id: string; nome: string }
   etapas: SituacaoDaEtapa[]
   /** O Usuário(a) escolhido na etapa 1, com os dados do cadastro. */
@@ -116,6 +127,35 @@ const IDENTIFICACAO_VAZIA: Identificacao = {
 }
 
 const nomeDaConta = (ctx: Contexto, id: string) => contas.obter(ctx, id)?.nome ?? 'Conta removida'
+
+function montarSolicitacaoAberta(ctx: Contexto, conta: Conta, caso: Caso): SolicitacaoAberta {
+  const ubs = unidades.obter(ctx, caso.ubsId)
+  const solicitacao = completarSolicitacao(caso.solicitacao)
+  const { identificacao } = solicitacao
+  const usuario = identificacao.usuarioSusId ? usuariosSus.obter(ctx, identificacao.usuarioSusId) : undefined
+  return {
+    casoId: caso.id,
+    estado: caso.estado,
+    rotuloDoEstado: rotuloDoEstado(caso.estado, caso.motivoDaConclusao),
+    protocolo: caso.protocolo,
+    casoDeOrigem: casoDeOrigemVisivel(ctx, conta, caso),
+    ubs: { id: caso.ubsId, nome: ubs?.nome ?? '' },
+    ...solicitacao,
+    etapas: situacaoDasEtapas(solicitacao),
+    usuarioSus: usuario
+      ? {
+          id: usuario.id,
+          identificador: usuario.identificador,
+          nome: usuario.nome,
+          dataDeNascimento: usuario.dataDeNascimento,
+          municipio: usuario.municipio,
+          cpfCns: usuario.cpfCns,
+        }
+      : null,
+    alteradoEm: caso.alteradoEm,
+    alteradoPor: nomeDaConta(ctx, caso.alteradoPor),
+  }
+}
 
 /** O Profissional da UBS vê os Casos da sua UBS, de todas as eSF. */
 function casoDaUbs(ctx: Contexto, casoId: string, ubsId: string): Resultado<Caso> {
@@ -396,32 +436,39 @@ function criar(ctx: Contexto) {
       if (!autorizacao.ok) return autorizacao
       const acesso = casoDaUbs(ctx, casoId, autorizacao.dados.ubsId)
       if (!acesso.ok) return acesso
-      const caso = acesso.dados
-      const ubs = unidades.obter(ctx, caso.ubsId)
-      const solicitacao = completarSolicitacao(caso.solicitacao)
-      const { identificacao } = solicitacao
-      const usuario = identificacao.usuarioSusId ? usuariosSus.obter(ctx, identificacao.usuarioSusId) : undefined
-      return sucesso({
-        casoId: caso.id,
-        estado: caso.estado,
-        rotuloDoEstado: rotuloDoEstado(caso.estado, caso.motivoDaConclusao),
-        protocolo: caso.protocolo,
-        ubs: { id: caso.ubsId, nome: ubs?.nome ?? '' },
-        ...solicitacao,
-        etapas: situacaoDasEtapas(solicitacao),
-        usuarioSus: usuario
-          ? {
-              id: usuario.id,
-              identificador: usuario.identificador,
-              nome: usuario.nome,
-              dataDeNascimento: usuario.dataDeNascimento,
-              municipio: usuario.municipio,
-              cpfCns: usuario.cpfCns,
-            }
-          : null,
-        alteradoEm: caso.alteradoEm,
-        alteradoPor: nomeDaConta(ctx, caso.alteradoPor),
-      })
+      return sucesso(montarSolicitacaoAberta(ctx, autorizacao.dados, acesso.dados))
+    },
+
+    /**
+     * ADR 0008; US 134: "Nova solicitação a partir deste Caso". Cria um novo Caso em RASCUNHO com
+     * a Solicitação copiada (data de hoje, confirmação desmarcada, sem Anexos) e ligado ao Caso de
+     * origem, sem alterá-lo. Disponível para qualquer Profissional da UBS do Caso quando ele está
+     * em EM_ACOMPANHAMENTO ou CONCLUIDO e o encerramento do encontro indicou novo matriciamento
+     * "Sim" ou "A definir".
+     */
+    criarCasoDerivado(sessao: Sessao, casoDeOrigemId: string): Resultado<SolicitacaoAberta> {
+      const autorizacao = autorizar(ctx, sessao, ['PROFISSIONAL_UBS'])
+      if (!autorizacao.ok) return autorizacao
+      const criado = derivarCaso(ctx, autorizacao.dados, casoDeOrigemId)
+      if (!criado.ok) return criado
+      return sucesso(montarSolicitacaoAberta(ctx, autorizacao.dados, criado.dados))
+    },
+
+    /**
+     * ADR 0008; US 134, 135: links para o Caso de origem e para os Casos derivados visíveis à
+     * Conta (via `casoVisivel`), além da disponibilidade de "Nova solicitação a partir deste Caso".
+     */
+    vinculosDoCaso(sessao: Sessao, casoId: string): Resultado<VinculosDoCaso> {
+      const autorizacao = autorizar(ctx, sessao, [
+        'PROFISSIONAL_UBS',
+        'PROFISSIONAL_REFERENCIA',
+        'MATRICIADOR',
+        'COORDENADOR_RAPS',
+      ])
+      if (!autorizacao.ok) return autorizacao
+      const acesso = casoVisivel(ctx, autorizacao.dados, casoId)
+      if (!acesso.ok) return acesso
+      return sucesso(vinculosDoCasoParaConta(ctx, autorizacao.dados, acesso.dados))
     },
 
     /**
