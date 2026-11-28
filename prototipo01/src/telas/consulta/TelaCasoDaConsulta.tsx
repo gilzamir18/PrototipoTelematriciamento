@@ -9,6 +9,7 @@ import { AbasDaSolicitacao } from '@/telas/caso/AbasDaSolicitacao'
 import { CabecalhoDoCaso, TituloDoCaso } from '@/telas/caso/CabecalhoDoCaso'
 import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
 import { OrientacoesDaDevolucao } from '@/telas/caso/OrientacoesDaDevolucao'
+import { CartaoPtsNoCaso } from '@/telas/pts/CartaoPtsNoCaso'
 import { RegistroDoEncontro } from '@/telas/registro/RegistroDoEncontro'
 import { formatarInstante } from '@/telas/solicitacao/formato'
 
@@ -67,6 +68,8 @@ export function TelaCasoDaConsulta() {
       {caso.devolucao && <OrientacoesDaDevolucao devolucao={caso.devolucao} />}
 
       {registro.ok && registro.dados && <RegistroDoEncontro casoId={caso.casoId} />}
+
+      <CartaoPtsNoCaso casoId={caso.casoId} />
 
       <AbasDaSolicitacao
         caso={caso}
