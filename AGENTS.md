@@ -2,7 +2,16 @@
 
 ## Continuar a implementação da spec #1
 
-Antes de qualquer trabalho de implementação, leia `docs/agents/implementacao-spec-1.md`: tickets restantes, estado de cada um, ordem de execução e o processo de implementação e de merge. Atualize esse arquivo a cada merge na branch `integracao/spec-1`.
+Se você é um agente novo nesta base de código, **leia primeiro `docs/agents/implementacao-spec-1.md`**. É a memória do trabalho em andamento:
+- os tickets restantes e o estado de cada um, inclusive os que pararam em andamento;
+- a ordem de execução, com no máximo 2 tickets ao mesmo tempo;
+- o processo de implementação e de merge;
+- as decisões ainda a confirmar com os clientes.
+
+Regras de trabalho:
+- Trabalhe a partir da branch `integracao/spec-1`, não da `main`.
+- Atualize a memória no mesmo push de cada merge nessa branch.
+- Antes de parar, deixe registrado nela o estado de cada ticket em andamento.
 
 ## Agent skills
 
