@@ -15,6 +15,7 @@ import { AgendamentoNoCaso } from '@/telas/reuniao/AgendamentoNoCaso'
 import { CartaoPtsNoCaso } from '@/telas/pts/CartaoPtsNoCaso'
 import { OrientacoesDaDevolucao } from '@/telas/caso/OrientacoesDaDevolucao'
 import { PedidosDeInformacoes } from '@/telas/caso/PedidosDeInformacoes'
+import { VinculosDoCaso } from '@/telas/caso/VinculosDoCaso'
 import { formatarInstante } from '@/telas/solicitacao/formato'
 import { BlocoDeAcoes } from './BlocoDeAcoes'
 import { ClassificarSolicitacao } from './ClassificarSolicitacao'
@@ -117,6 +118,8 @@ export function PainelDoCaso({ casoId, abaAtual, aoAlterar, mudarAba }: Props) {
       <EncaminhamentosPactuados casoId={caso.casoId} nivel="h3" mostrarLinkDaReuniao />
 
       <CartaoPtsNoCaso casoId={caso.casoId} nivel="h3" />
+
+      <VinculosDoCaso casoId={caso.casoId} perfil="EQUIPE" nivel="h3" />
 
       <PedidosDeInformacoes
         nivel="h3"

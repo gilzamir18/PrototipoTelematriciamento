@@ -84,6 +84,8 @@ export const CODIGOS_DO_CASO = {
   SOLICITACAO_INCOMPLETA: 'SOLICITACAO_INCOMPLETA',
   /** Envio numa Região sem Equipe de matriciamento ativa (US 62). */
   SEM_EQUIPE_ATIVA: 'SEM_EQUIPE_ATIVA',
+  /** "Nova solicitação a partir deste Caso" fora de EM_ACOMPANHAMENTO/CONCLUIDO ou sem indicação de novo matriciamento (ADR 0008). */
+  DERIVACAO_NAO_PERMITIDA: 'DERIVACAO_NAO_PERMITIDA',
 } as const
 
 /** Rótulo do estado em linguagem simples, como a UBS o vê (US 65). */
