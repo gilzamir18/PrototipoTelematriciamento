@@ -5,7 +5,7 @@ import { definirArea } from '../nucleo/areas'
 import { agora, type Contexto } from '../nucleo/contexto'
 import { ehDataValida, hoje } from '../nucleo/datas'
 import { equipesDeMatriciamento } from '../equipe/repositorio'
-import { equipesDeSaudeDaFamilia, unidades } from '../organizacao/repositorio'
+import { equipesDeSaudeDaFamilia, unidades, type TipoDeCaps } from '../organizacao/repositorio'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
 import { usuariosSus } from '../usuario-sus/repositorio'
 import {
@@ -23,7 +23,8 @@ import {
   type SituacaoDaEtapa,
 } from './etapas'
 import { aplicar } from './aplicar'
-import { rotuloDoEstado, transicionar, type EstadoDoCaso } from './maquina-de-estados'
+import { faltaParaEnviar, proximoProtocolo } from './envio'
+import { CODIGOS_DO_CASO, rotuloDoEstado, transicionar, type EstadoDoCaso } from './maquina-de-estados'
 import {
   casos,
   type Caso,
@@ -94,8 +95,8 @@ export interface OpcoesDaSolicitacao {
   ubs: { id: string; nome: string }
   /** Equipe solicitante: as eSF da UBS da Conta. */
   esfs: { id: string; nome: string }[]
-  /** Serviço matriciador: as Equipes de matriciamento ativas da Região da UBS. */
-  servicosMatriciadores: { id: string; nome: string }[]
+  /** Serviço matriciador: as Equipes de matriciamento ativas da Região da UBS, pelo CAPS. */
+  servicosMatriciadores: { id: string; nome: string; tipoCaps: TipoDeCaps }[]
   sugestao: { esfId: string; dataDaSolicitacao: string }
   etapas: readonly string[]
   limites: typeof LIMITES_DA_SOLICITACAO
@@ -149,7 +150,9 @@ function servicosMatriciadores(ctx: Contexto, regiaoId: string) {
     .listar(ctx)
     .flatMap((equipe) => {
       const caps = unidades.obter(ctx, equipe.capsId)
-      return equipe.ativa && caps?.ativa && caps.regiaoId === regiaoId ? [{ id: equipe.id, nome: caps.nome }] : []
+      return equipe.ativa && caps?.ativa && caps.tipo === 'CAPS' && caps.regiaoId === regiaoId
+        ? [{ id: equipe.id, nome: caps.nome, tipoCaps: caps.tipoCaps }]
+        : []
     })
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
 }
@@ -275,6 +278,55 @@ function criar(ctx: Contexto) {
         pendencias: pendenciasDaEtapa(entrada.etapa, dados),
         alteradoEm: gravado.alteradoEm,
       })
+    },
+
+    /**
+     * US 59–64: "Confirmar envio". Manda a Solicitação à Equipe escolhida no modal, que passa a ser
+     * o "Serviço matriciador" da etapa 1 (US 60). Exige a Equipe ativa da Região e todos os
+     * obrigatórios das 6 etapas, com a confirmação; gera o protocolo, e a Solicitação fica só para
+     * leitura (a máquina de estados recusa editar depois do Envio).
+     */
+    enviarSolicitacao(
+      sessao: Sessao,
+      entrada: { casoId: string; equipeId: string },
+    ): Resultado<{ casoId: string; protocolo: string; equipe: { id: string; nome: string } }> {
+      const autorizacao = autorizar(ctx, sessao, ['PROFISSIONAL_UBS'])
+      if (!autorizacao.ok) return autorizacao
+      const conta = autorizacao.dados
+      const existente = casoDaUbs(ctx, entrada.casoId, conta.ubsId)
+      if (!existente.ok) return existente
+      const caso = existente.dados
+      const transicao = transicionar(caso.estado, 'ENVIAR')
+      if (!transicao.ok) return transicao
+      const regiaoId = unidades.obter(ctx, caso.ubsId)?.regiaoId ?? ''
+      const equipes = servicosMatriciadores(ctx, regiaoId)
+      if (equipes.length === 0) {
+        return falha(
+          CODIGOS_DO_CASO.SEM_EQUIPE_ATIVA,
+          'A sua Região não tem Equipe de matriciamento ativa, e a Solicitação não pode ser enviada agora. Ela continua salva como rascunho; procure o Coordenador da RAPS.',
+        )
+      }
+      const equipe = equipes.find((e) => e.id === entrada.equipeId)
+      if (!equipe) {
+        return falha(CODIGOS.CAMPOS_INVALIDOS, 'Escolha a Equipe de matriciamento que receberá a Solicitação.', {
+          equipeId: 'Escolha uma Equipe de matriciamento ativa da sua Região.',
+        })
+      }
+      const atual = completarSolicitacao(caso.solicitacao)
+      const solicitacao = { ...atual, identificacao: { ...atual.identificacao, equipeId: equipe.id } }
+      const falta = faltaParaEnviar(solicitacao)
+      if (Object.keys(falta).length > 0) {
+        return falha(
+          CODIGOS_DO_CASO.SOLICITACAO_INCOMPLETA,
+          'A Solicitação não foi enviada. Para enviar, complete:',
+          falta,
+        )
+      }
+      const enviado = aplicar(ctx, caso, 'ENVIAR', conta.id)
+      if (!enviado.ok) return enviado
+      const protocolo = proximoProtocolo(ctx)
+      casos.gravar(ctx, { ...enviado.dados, protocolo, solicitacao })
+      return sucesso({ casoId: caso.id, protocolo, equipe: { id: equipe.id, nome: equipe.nome } })
     },
 
     /** US 53: Solicitações da UBS da Conta, de todas as eSF, da alteração mais recente à mais antiga. */

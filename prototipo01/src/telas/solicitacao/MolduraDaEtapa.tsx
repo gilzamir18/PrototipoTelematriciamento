@@ -10,7 +10,7 @@ import type { Acao, Retorno } from './use-etapa'
 /**
  * Moldura das etapas 2 a 6 (págs. 12–16): cabeçalho "N. Título" e "Etapa N de 6", a orientação,
  * o resumo do que falta ou está inválido, os campos e os botões "Voltar", "Salvar rascunho" e
- * "Avançar" (a etapa 6 não tem "Avançar").
+ * "Avançar". Na etapa 6, `acaoFinal` ("Enviar solicitação") ocupa o lugar do "Avançar".
  */
 export function MolduraDaEtapa({
   numero,
@@ -22,6 +22,7 @@ export function MolduraDaEtapa({
   erroGrave,
   resumo,
   salvar,
+  acaoFinal,
   children,
 }: {
   numero: number
@@ -33,6 +34,8 @@ export function MolduraDaEtapa({
   erroGrave: Erro | null
   resumo: RefObject<HTMLDivElement | null>
   salvar: (acao: Acao) => void
+  /** Só na última etapa: o botão que substitui o "Avançar". */
+  acaoFinal?: ReactNode
   children: ReactNode
 }) {
   if (erroGrave) return <ErroDoServico erro={erroGrave} />
@@ -116,7 +119,9 @@ export function MolduraDaEtapa({
             <SaveIcon aria-hidden="true" />
             Salvar rascunho
           </Button>
-          {!ultima && (
+          {ultima ? (
+            acaoFinal
+          ) : (
             <Button type="button" size="lg" onClick={() => salvar({ tipo: 'avancar', destino: numero + 1 })}>
               Avançar
               <ArrowRightIcon aria-hidden="true" />
