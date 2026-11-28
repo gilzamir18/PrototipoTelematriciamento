@@ -7,6 +7,7 @@ import type { Sessao } from '../autenticacao/tipos'
 import { aplicar } from '../caso/aplicar'
 import { casoParaLeitura, type CasoParaLeitura } from '../caso/leitura'
 import { perfisDaAcao, transicionar, type EstadoDoCaso } from '../caso/maquina-de-estados'
+import { perguntar } from '../caso/pedido-de-informacoes'
 import { casos, type Caso, type ClassificacaoDaEquipe } from '../caso/repositorio'
 import { casoVisivel } from '../caso/visibilidade'
 import { contas, type Conta } from '../contas/repositorio'
@@ -188,7 +189,12 @@ const ACOES_DA_ANALISE: readonly AcaoDaAnalise[] = ['CLASSIFICAR', 'SOLICITAR_IN
 /** Pela máquina de estados: a ação vale no estado do Caso e para o Perfil da Conta? */
 function disponibilidade(caso: Caso, conta: ContaDaEquipe, acao: AcaoDaAnalise): Disponibilidade {
   const transicao = transicionar(caso.estado, acao)
-  if (!transicao.ok) return { disponivel: false, motivo: 'Disponível só com o Caso em análise.' }
+  if (!transicao.ok) {
+    if (caso.estado === 'AGUARDANDO_INFORMACOES') {
+      return { disponivel: false, motivo: 'O Caso aguarda a resposta da UBS ao pedido de informações.' }
+    }
+    return { disponivel: false, motivo: 'Disponível só com o Caso em análise.' }
+  }
   if (!transicao.dados.perfis.includes(conta.perfil)) return { disponivel: false, motivo: SO_O_PROFISSIONAL_DE_REFERENCIA[acao] }
   return { disponivel: true }
 }
@@ -287,6 +293,25 @@ function criar(ctx: Contexto) {
       const caso = { ...classificado.dados, classificacaoDaEquipe: entrada.classificacao }
       casos.gravar(ctx, caso)
       return sucesso(vistaDaEquipe(ctx, caso, conta))
+    },
+
+    /**
+     * US 79: "Solicitar informações adicionais". A Equipe (Profissional de Referência ou Matriciador)
+     * faz uma pergunta obrigatória à UBS, e o Caso em análise passa a AGUARDANDO_INFORMACOES até a
+     * UBS responder (`servico.caso.responderInformacoes`).
+     */
+    solicitarInformacoes(sessao: Sessao, entrada: { casoId: string; pergunta: string }): Resultado<CasoDaEquipe> {
+      const autorizacao = autorizar(ctx, sessao, perfisDaAcao('SOLICITAR_INFORMACOES'))
+      if (!autorizacao.ok) return autorizacao
+      const conta = autorizacao.dados as ContaDaEquipe
+      const acesso = casoVisivel(ctx, conta, entrada.casoId)
+      if (!acesso.ok) return acesso
+      const aplicado = aplicar(ctx, acesso.dados, 'SOLICITAR_INFORMACOES', conta.id)
+      if (!aplicado.ok) return aplicado
+      const caso = perguntar(ctx, aplicado.dados, entrada.pergunta, conta.id)
+      if (!caso.ok) return caso
+      casos.gravar(ctx, caso.dados)
+      return sucesso(vistaDaEquipe(ctx, caso.dados, conta))
     },
   }
 }

@@ -9,6 +9,7 @@ import { ListaDeAnexos } from '@/telas/anexo/ListaDeAnexos'
 import { AbasDaSolicitacao } from '@/telas/caso/AbasDaSolicitacao'
 import { CabecalhoDoCaso, TituloDoCaso } from '@/telas/caso/CabecalhoDoCaso'
 import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
+import { PedidosDeInformacoes } from '@/telas/caso/PedidosDeInformacoes'
 import { formatarInstante } from '@/telas/solicitacao/formato'
 import { BlocoDeAcoes } from './BlocoDeAcoes'
 import { ClassificarSolicitacao } from './ClassificarSolicitacao'
@@ -69,6 +70,9 @@ export function PainelDoCaso({ casoId, abaAtual, aoAlterar, mudarAba }: Props) {
     setResultado(relido)
     if (relido.ok && relido.dados.aba !== abaAtual) mudarAba({ aba: relido.dados.aba })
     aoAlterar()
+    // O botão da ação pode sumir com o novo estado: o foco volta ao Caso, que anuncia o estado.
+    if (relido.ok) setAviso(`Ação registrada. O Caso agora está "${relido.dados.rotuloDoEstado}".`)
+    painel.current?.focus()
   }
 
   return (
@@ -98,6 +102,19 @@ export function PainelDoCaso({ casoId, abaAtual, aoAlterar, mudarAba }: Props) {
           </span>
         )}
       </p>
+
+      <PedidosDeInformacoes
+        nivel="h3"
+        pedidos={caso.pedidosDeInformacoes}
+        semResposta={
+          <p className="text-sm">
+            <span className="rounded-full bg-warning-soft px-2 py-0.5 font-semibold text-warning-soft-foreground">
+              Aguardando a UBS
+            </span>{' '}
+            A UBS ainda não respondeu.
+          </p>
+        }
+      />
 
       <AbasDaSolicitacao
         caso={caso}
