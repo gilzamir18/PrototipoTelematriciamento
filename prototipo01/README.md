@@ -11,7 +11,7 @@ npm run build        # tsc -b && vite build -> dist/
 npm run test:e2e     # build + Playwright + axe contra o build (ponto de teste 2)
 ```
 
-Na primeira vez, instale o navegador do Playwright: `npx playwright install chromium`.
+Na primeira vez, instale o navegador do Playwright: `npx playwright install chromium`. Para rodar o Playwright em vários worktrees ao mesmo tempo, dê a cada um uma porta: `PORTA_E2E=4210 npm run test:e2e` (padrão 4173).
 
 A cada push na `main`, o workflow `.github/workflows/ci-pages.yml` testa e publica o `dist/` no GitHub Pages (fonte "GitHub Actions" nas configurações do repositório).
 
@@ -27,6 +27,8 @@ O serviço, os dados de demonstração, as rotas e o menu são **descobertos por
 | Testes do serviço | `src/servico/<area>/*.test.ts` | usam `criarServicoDeTeste()` e `entrarComo()` de `nucleo/servico-de-teste.ts` |
 | Telas, rotas e menu | `src/telas/<area>/rotas.tsx` | `rotas: RotaDeTela[]` e `menu: ItemDeMenu[]` |
 | Playwright | `e2e/<fatia>.spec.ts` | usa `entrarComo(page, CONTAS.x)` e `abrirMenu(page)` de `e2e/sessao.ts` |
+
+Quem cria Contas (Administrador, Coordenador da RAPS, Profissional de Referência) chama `cadastrarConta(ctx, dados, vinculo)` e, para inativar, `inativarConta(ctx, conta, motivo)`, de `servico/contas/cadastro.ts`: as regras comuns (nome, e-mail válido e único, categoria profissional da lista, senha inicial de demonstração) ficam só ali.
 
 Toda operação com sessão começa por `autorizar(ctx, sessao, ['PERFIL', …])` (`servico/autenticacao/autorizar.ts`) e devolve `Resultado<T>` (`sucesso` / `falha(codigo, mensagem, campos?)` de `servico/resultado.ts`). A tela que recebe erro mostra `<ErroDoServico erro={…} />` (sem permissão, sessão terminada ou a mensagem).
 

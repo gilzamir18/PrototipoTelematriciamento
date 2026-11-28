@@ -29,12 +29,12 @@ describe('Contas de demonstração', () => {
     expect(new Set(contas.map((conta) => conta.email)).size).toBe(contas.length)
   })
 
-  it('cada eSF tem um Profissional da UBS e cada Equipe, um Profissional de Referência e dois Matriciadores', () => {
+  it('cada eSF tem um Profissional da UBS, cada CAPS, um Profissional de Referência, e cada Equipe, dois Matriciadores', () => {
     const { contas } = painel()
     const ativas = contas.filter((conta) => conta.ativa)
 
     expect(ativas.filter((conta) => conta.perfil === 'PROFISSIONAL_UBS')).toHaveLength(8)
-    expect(ativas.filter((conta) => conta.perfil === 'PROFISSIONAL_REFERENCIA')).toHaveLength(6)
+    expect(ativas.filter((conta) => conta.perfil === 'PROFISSIONAL_REFERENCIA')).toHaveLength(7)
     expect(ativas.filter((conta) => conta.perfil === 'MATRICIADOR')).toHaveLength(12)
   })
 

@@ -1,4 +1,5 @@
-import { diasAtras } from '../nucleo/contexto'
+import { motivoDaRemocao } from '../equipe/repositorio'
+import { diasAtras, type Contexto } from '../nucleo/contexto'
 import { definirDadosDemo } from '../nucleo/dados-demo'
 import { contas, type CategoriaProfissional, type Conta } from './repositorio'
 
@@ -39,9 +40,12 @@ const PESSOAS: [Pessoa, Vinculo][] = [
   [['Beatriz Monteiro', 'Psicóloga(o)'], referencia('caps-geral-sul')],
   [['Rafael Cunha', 'Enfermeira(o)'], referencia('caps-ad-sul')],
   [['Lívia Moraes', 'Psicóloga(o)'], referencia('caps-i-sul')],
+  // CAPS i Vila Nova ainda não tem Equipe: a Profissional de Referência dele a cria (US 25).
+  [['Sofia Andrade', 'Psicóloga(o)'], referencia('caps-i-vila-nova')],
   // Matriciadores: dois por Equipe.
   [['Ana Lima', 'Psiquiatra'], matriciador('caps-geral-norte')],
   [['Tiago Rocha', 'Psicóloga(o)'], matriciador('caps-geral-norte')],
+  [['Mariana Costa', 'Assistente social'], matriciador('caps-geral-norte')],
   [['Fernanda Dias', 'Enfermeira(o)'], matriciador('caps-ad-norte')],
   [['Gustavo Pires', 'Psiquiatra'], matriciador('caps-ad-norte')],
   [['Isabela Castro', 'Psicóloga(o)'], matriciador('caps-i-norte')],
@@ -54,9 +58,10 @@ const PESSOAS: [Pessoa, Vinculo][] = [
   [['Eduardo Melo', 'Psiquiatra'], matriciador('caps-i-sul')],
 ]
 
-/** Conta inativada, para demonstrar o bloqueio no login (US 4). */
-const INATIVAS: Record<string, string> = {
+/** Contas inativadas: bloqueio no login (US 4) e Matriciadora removida da Equipe (US 28). */
+const INATIVAS: Record<string, string | ((ctx: Contexto) => string)> = {
   'conta-roberto-alves': 'Profissional transferido para outro município.',
+  'conta-mariana-costa': (ctx) => motivoDaRemocao('Equipe de matriciamento do CAPS Geral Norte', diasAtras(ctx, 20)),
 }
 
 /** Contas mostradas em destaque no painel "Contas de demonstração": uma por Perfil e a inativada. */
@@ -80,12 +85,13 @@ function semAcentos(nome: string): string {
 
 export const dadosDemo = definirDadosDemo({
   ordem: 30,
-  versao: 1,
+  versao: 2,
   carregar(ctx) {
     for (const [[nome, categoriaProfissional], vinculo] of PESSOAS) {
       const slug = semAcentos(nome)
       const id = `conta-${slug}`
-      const motivoInativacao = INATIVAS[id]
+      const inativa = INATIVAS[id]
+      const motivoInativacao = typeof inativa === 'function' ? inativa(ctx) : inativa
       const conta: Conta = {
         id,
         nome,
