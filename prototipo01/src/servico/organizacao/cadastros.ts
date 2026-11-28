@@ -156,7 +156,7 @@ export function criarCadastros(ctx: Contexto) {
     if (!entrada.regiaoId) campos.regiaoId = 'Escolha a Região.'
     else if (!regiao) campos.regiaoId = 'Escolha uma Região cadastrada.'
     else if (!regiao.ativa && regiao.id !== atual?.regiaoId) {
-      campos.regiaoId = `${regiao.nome} está inativa. Escolha uma Região ativa.`
+      campos.regiaoId = 'A Região escolhida está inativa. Escolha uma Região ativa.'
     }
     if (Object.keys(campos).length > 0) return camposInvalidos(campos)
     const base = { nome, regiaoId: entrada.regiaoId }
@@ -208,7 +208,7 @@ export function criarCadastros(ctx: Contexto) {
       if (!autorizacao.ok) return autorizacao
       const atual = regioes.obter(ctx, id)
       if (!atual) return REGIAO_NAO_ENCONTRADA
-      if (!atual.ativa) return falha(CODIGOS_DE_ORGANIZACAO.JA_INATIVA, `${atual.nome} já está inativa.`)
+      if (!atual.ativa) return falha(CODIGOS_DE_ORGANIZACAO.JA_INATIVA, 'Esta Região já está inativa.')
       const { unidadesAtivas } = regiaoCadastrada(atual)
       if (unidadesAtivas > 0) {
         const quantas = unidadesAtivas === 1 ? '1 Unidade de Saúde ativa' : `${unidadesAtivas} Unidades de Saúde ativas`
@@ -263,7 +263,7 @@ export function criarCadastros(ctx: Contexto) {
       if (!autorizacao.ok) return autorizacao
       const atual = unidades.obter(ctx, id)
       if (!atual) return UNIDADE_NAO_ENCONTRADA
-      if (!atual.ativa) return falha(CODIGOS_DE_ORGANIZACAO.JA_INATIVA, `${atual.nome} já está inativa.`)
+      if (!atual.ativa) return falha(CODIGOS_DE_ORGANIZACAO.JA_INATIVA, 'Esta Unidade de Saúde já está inativa.')
       const unidade: UnidadeDeSaude = { ...atual, ativa: false, ...carimbo(autorizacao.dados.id) }
       unidades.gravar(ctx, unidade)
       return sucesso(unidadeCadastrada(unidade))

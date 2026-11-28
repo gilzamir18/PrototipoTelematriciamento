@@ -123,7 +123,7 @@ describe('o cadastro de Unidade de Saúde diz exatamente qual campo falta ou est
       erro: {
         codigo: 'CAMPOS_INVALIDOS',
         mensagem: 'Confira o campo Região.',
-        campos: { regiaoId: 'Região Leste está inativa. Escolha uma Região ativa.' },
+        campos: { regiaoId: 'A Região escolhida está inativa. Escolha uma Região ativa.' },
       },
     })
   })
@@ -260,7 +260,7 @@ describe('inativar Unidade de Saúde (US 15, US 18, RN13)', () => {
 
     expect(servico.organizacao.inativarUnidadeDeSaude(sessao, 'ubs-centro')).toEqual({
       ok: false,
-      erro: { codigo: 'JA_INATIVA', mensagem: 'UBS Centro já está inativa.' },
+      erro: { codigo: 'JA_INATIVA', mensagem: 'Esta Unidade de Saúde já está inativa.' },
     })
   })
 

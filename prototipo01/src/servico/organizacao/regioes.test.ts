@@ -137,7 +137,7 @@ describe('inativar Região (US 14, RN13)', () => {
 
     expect(servico.organizacao.inativarRegiao(sessao, leste.dados.id)).toEqual({
       ok: false,
-      erro: { codigo: 'JA_INATIVA', mensagem: 'Região Leste já está inativa.' },
+      erro: { codigo: 'JA_INATIVA', mensagem: 'Esta Região já está inativa.' },
     })
   })
 })
