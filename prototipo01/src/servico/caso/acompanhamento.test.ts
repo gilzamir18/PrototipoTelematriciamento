@@ -24,7 +24,9 @@ describe('Casos da UBS (Minhas Solicitações e Acompanhar Casos)', () => {
     expect(ids).toContain('caso-rascunho-antonio')
     expect(ids).not.toContain('caso-rascunho-francisca') // UBS Centro
     expect(casosDaUbs(servico, RENATO).map((caso) => caso.casoId)).toEqual(ids)
-    expect(casosDaUbs(servico, LUANA).map((caso) => caso.casoId)).toEqual(['caso-rascunho-francisca'])
+    const daUbsCentro = casosDaUbs(servico, LUANA).map((caso) => caso.casoId)
+    expect(daUbsCentro).toContain('caso-rascunho-francisca')
+    expect(daUbsCentro.filter((id) => ids.includes(id))).toEqual([])
   })
 })
 

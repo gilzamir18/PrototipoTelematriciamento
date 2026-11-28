@@ -20,7 +20,7 @@ src/
 e2e/                  <fatia>.spec.ts, sessao.ts (entrarComo, abrirMenu, CONTAS), axe.ts
 ```
 
-Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`, `anexo`.
+Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`, `anexo`, `analise`.
 
 ## Área do serviço
 
@@ -68,11 +68,12 @@ Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACA
 | 10 | organizacao (Regiões, UBS, CAPS, eSF) | 3 |
 | 20 | equipe | 2 |
 | 30 | contas | 3 |
-| 40 | usuario-sus | 1 |
+| 40 | usuario-sus | 2 |
 | 50 | caso (Solicitação, Envio e Casos em todos os estados da UBS Santa Esperança) | 4 |
 | 55 | anexo (Anexos da Solicitação) | 1 |
+| 60 | analise (Casos da UBS Centro recebidos e em análise no CAPS Geral Norte) | 1 |
 
-Faixas reservadas: 60 Análise · 70 Reunião · 80 Registro do encontro, PTS e Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
+Faixas reservadas: 70 Reunião · 80 Registro do encontro, PTS e Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
 
 **Aumente a `versao` da sua área sempre que mudar os dados ou o formato.** A chave gravada no navegador junta `area@versao` de todas as áreas. Se qualquer uma mudar, os dados são recarregados. Num merge em que os dois lados mexeram nos dados da mesma área, junte os registros e use uma `versao` maior que as duas.
 
@@ -84,7 +85,7 @@ O item fica ativo só em `para`. Com `ativoNasSubrotas: true`, fica ativo també
 
 | `ordem` | Item | Estado |
 |---|---|---|
-| 0 | Início (`telas/inicio`) | em uso |
+| 0 | Início (`telas/inicio`; o da Equipe fica ativo também em `/equipe/casos/:casoId`) | em uso |
 | 10 | Solicitações (`telas/solicitacao`, Profissional da UBS) | em uso |
 | 20 | Agenda | reservada |
 | 30 | Equipe de matriciamento (`telas/equipe-de-matriciamento`) | em uso |
@@ -192,6 +193,15 @@ Use só os tokens de `src/index.css`, pelas classes do Tailwind (`bg-primary`, `
   Cada um tem o seu `-foreground`. Os estados e os riscos usam fundo pastel e texto escuro, e sempre vêm com rótulo, nunca só com a cor.
 - O contraste AA já foi verificado nos tokens. Combine cada fundo com o seu `-foreground`.
 - **Sem degradê atrás de texto.** Texto fica sempre sobre um fundo sólido, como o cabeçalho com `bg-conteudo-topo`. O axe não mede o contraste sobre degradê.
+
+## Análise: Gestão do matriciamento
+
+- A tela inicial da Equipe (`/equipe`) é a "Gestão do matriciamento – <CAPS>" (`telas/gestao-do-matriciamento/TelaGestaoDoMatriciamento`); com um Caso aberto ao lado, o endereço é `/equipe/casos/:casoId`. A aba, a busca e a classificação do filtro ficam na query string (`?aba=EM_ANALISE&busca=…&classificacao=ALTA`). Essa tela do Caso é só da Equipe; a da UBS é `TelaCasoDaUbs`. As duas reaproveitam `telas/caso/`.
+- `servico.analise.gestaoDoMatriciamento(sessao, { aba?, busca?, classificacao? })` devolve o CAPS, os contadores das 5 abas (sem o filtro) e os Casos da aba pedida, só os enviados à Equipe da Conta. Abas: RECEBIDAS (ENVIADO), EM_ANALISE (EM_ANALISE e AGUARDANDO_INFORMACOES), EM_AGENDAMENTO (REUNIAO_AGENDADA), EM_ACOMPANHAMENTO e CONCLUIDAS.
+- `servico.analise.abrirCaso(sessao, casoId)` confere a Equipe com `casoVisivel` e devolve um `CasoDaEquipe` (o `CasoParaLeitura`, sem o id do Usuário do SUS, com `aba`, `abertoPelaEquipe`, `classificacaoDaEquipe` e `acoes`). Na primeira abertura, faz ENVIADO → EM_ANALISE por `aplicar(…, 'ABRIR_PELA_EQUIPE', …)`, e `passouParaAnalise` vem `true`. Quem abriu e quando saem do histórico.
+- `servico.analise.classificar(sessao, { casoId, classificacao })` grava a Classificação da Equipe (`BAIXA`, `MEDIA`, `ALTA`) em `caso.classificacaoDaEquipe`, por `aplicar(…, 'CLASSIFICAR', …)`. A Classificação de risco da UBS não muda. A lista mostra a da Equipe quando existir; senão, a da UBS (`classificacao: { origem, grau, rotulo }`).
+- `acoes` diz, pela tabela `TRANSICOES`, se a Conta pode fazer cada ação agora (`{ disponivel: true }`) ou por que não (`{ disponivel: false, motivo }`). Os tickets de Solicitar informações (#14), Devolver (#15) e Agendar (#16) ligam o seu diálogo no `DIALOGOS` de `telas/gestao-do-matriciamento/BlocoDeAcoes.tsx`. O diálogo recebe `caso`, `rotulo` e `aoConcluir`; este último faz a tela reler o Caso e mudar de aba. Sem diálogo ligado, o botão aparece com `aria-disabled` e a explicação.
+- Dados de demonstração (`analise/dados-demo.ts`): na UBS Centro, `caso-recebido-ana-paiva` e `caso-recebido-mirela` (ENVIADO) e `caso-em-analise-fatima` e `caso-em-analise-jose` (EM_ANALISE), todos ao CAPS Geral Norte, com protocolos `0146` a `0149`. O da Fátima tem Classificação da Equipe Média e risco da UBS Baixo.
 
 ## Componentes shadcn instalados
 

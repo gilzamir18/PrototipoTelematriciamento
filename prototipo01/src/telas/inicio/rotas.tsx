@@ -30,18 +30,20 @@ export const rotas: RotaDeTela[] = [
   },
 ]
 
-const inicio = (para: string, perfis: ItemDeMenu['perfis']): ItemDeMenu => ({
+const inicio = (para: string, perfis: ItemDeMenu['perfis'], ativoNasSubrotas?: boolean): ItemDeMenu => ({
   rotulo: 'Início',
   para,
   icone: HouseIcon,
   ordem: 0,
   grupo: 'principal',
   perfis,
+  ativoNasSubrotas,
 })
 
 export const menu: ItemDeMenu[] = [
   inicio('/ubs', ['PROFISSIONAL_UBS']),
-  inicio('/equipe', ['PROFISSIONAL_REFERENCIA', 'MATRICIADOR']),
+  // A Gestão do matriciamento abre cada Caso em `/equipe/casos/:casoId`.
+  inicio('/equipe', ['PROFISSIONAL_REFERENCIA', 'MATRICIADOR'], true),
   inicio('/coordenacao', ['COORDENADOR_RAPS']),
   inicio('/administracao', ['ADMINISTRADOR']),
 ]
