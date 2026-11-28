@@ -131,6 +131,9 @@ test('percurso da sala simulada com privacidade por Caso: iniciar, abrir Caso, e
   await registroEquipe.getByRole('navigation', { name: 'Seções do Registro do encontro' }).getByRole('button', { name: /Encerramento do encontro/ }).click()
   await registroEquipe.getByRole('button', { name: 'Encerrar e registrar encontro' }).click()
   await page.getByRole('alertdialog', { name: 'Encerrar o Caso?' }).getByRole('button', { name: 'Encerrar Caso' }).click()
+  const modalPts = page.getByRole('alertdialog', { name: 'Caso encerrado na Reunião' })
+  await expect(modalPts).toBeVisible()
+  await modalPts.getByRole('button', { name: 'Preencher depois' }).click()
 
   await expect(page.getByRole('status').filter({ hasText: 'Os participantes da UBS deixaram a sala' })).toBeVisible()
   await expect(page.getByRole('region', { name: /Participantes na sala/ })).not.toContainText('Juliana Souza')

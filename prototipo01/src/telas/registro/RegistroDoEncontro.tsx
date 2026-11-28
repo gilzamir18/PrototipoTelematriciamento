@@ -9,6 +9,7 @@ import {
   SaveIcon,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
   AlertDialog,
@@ -26,6 +27,7 @@ import { ErroDoServico } from '@/navegacao/ErroDoServico'
 import type { Erro } from '@/servico'
 import type { RegistroParaLeitura, SecaoDoRegistro, SecoesDoRegistro } from '@/servico/registro/area'
 import { MensagemDeErro } from '@/telas/organizacao/componentes'
+import { DialogoPreencherPts } from '@/telas/pts/DialogoPreencherPts'
 import { formatarHora, formatarInstante } from '@/telas/solicitacao/formato'
 import { RegistroSoLeitura } from './RegistroSoLeitura'
 import { SecaoDoFormulario } from './SecoesDoFormulario'
@@ -49,7 +51,9 @@ export function RegistroDoEncontro({
 }) {
   const { sessao } = useSessaoAutenticada()
   const servico = useServico()
+  const navigate = useNavigate()
   const [, setVersao] = useState(0)
+  const [avisoParaPts, setAvisoParaPts] = useState<string | null>(null)
   const resultado = servico.registro.registroDoCaso(sessao, casoId)
   if (!resultado.ok) return <ErroDoServico erro={resultado.erro} />
   const registro = resultado.dados
@@ -67,7 +71,14 @@ export function RegistroDoEncontro({
       {!registro ? (
         <p className="p-4 sm:p-6">A discussão deste Caso ainda não foi aberta na Reunião.</p>
       ) : registro.editavel ? (
-        <Formulario registro={registro} aoSalvar={() => setVersao((v) => v + 1)} aoEncerrar={aoEncerrar} />
+        <Formulario
+          registro={registro}
+          aoSalvar={() => setVersao((v) => v + 1)}
+          aoEncerrar={(aviso, construirPts) => {
+            if (construirPts) setAvisoParaPts(aviso)
+            else aoEncerrar?.(aviso)
+          }}
+        />
       ) : (
         <div className="space-y-4 p-4 sm:p-6">
           <p className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2">
@@ -79,6 +90,19 @@ export function RegistroDoEncontro({
           <UltimaAlteracao registro={registro} />
           <RegistroSoLeitura secoes={registro.secoes} situacao={registro.situacaoDasSecoes} />
         </div>
+      )}
+      {avisoParaPts !== null && (
+        <DialogoPreencherPts
+          aoPreencherAgora={() => {
+            setAvisoParaPts(null)
+            navigate(`/pts/${casoId}`)
+          }}
+          aoPreencherDepois={() => {
+            const aviso = avisoParaPts
+            setAvisoParaPts(null)
+            aoEncerrar?.(aviso)
+          }}
+        />
       )}
     </section>
   )
@@ -105,7 +129,7 @@ function Formulario({
 }: {
   registro: RegistroParaLeitura
   aoSalvar: () => void
-  aoEncerrar?: (aviso: string) => void
+  aoEncerrar: (aviso: string, construirPts: boolean) => void
 }) {
   const { sessao } = useSessaoAutenticada()
   const servico = useServico()
@@ -320,10 +344,10 @@ function Formulario({
         <ConfirmarEncerramento
           registro={registro}
           aoCancelar={() => setConfirmar(false)}
-          aoEncerrar={(aviso) => {
+          aoEncerrar={(aviso, construirPts) => {
             setConfirmar(false)
             aoSalvar()
-            aoEncerrar?.(aviso)
+            aoEncerrar(aviso, construirPts)
           }}
         />
       )}
@@ -338,7 +362,7 @@ function ConfirmarEncerramento({
 }: {
   registro: RegistroParaLeitura
   aoCancelar: () => void
-  aoEncerrar: (aviso: string) => void
+  aoEncerrar: (aviso: string, construirPts: boolean) => void
 }) {
   const { sessao } = useSessaoAutenticada()
   const servico = useServico()
@@ -352,7 +376,10 @@ function ConfirmarEncerramento({
           // Depois de encerrar, o formulário some: quem chama relê a tela e cuida do foco.
           if (!encerrou.current) return aoCancelar()
           evento.preventDefault()
-          aoEncerrar('Caso encerrado. Ele agora está Em acompanhamento, e o Registro do encontro é só para leitura.')
+          aoEncerrar(
+            'Caso encerrado. Ele agora está Em acompanhamento, e o Registro do encontro é só para leitura.',
+            registro.secoes.encerramento.construirPts === 'SIM',
+          )
         }}
       >
         <AlertDialogHeader>

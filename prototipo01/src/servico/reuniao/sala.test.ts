@@ -389,7 +389,7 @@ describe('dados de demonstração da Reunião remota (US 145)', () => {
           casos: [
             { casoId: BEATRIZ, protocolo: 'MAT-2026-0134', ubs: 'UBS Santa Esperança', horario: '14:25', fim: '15:10' },
             { casoId: DIEGO, protocolo: 'MAT-2026-0135', ubs: 'UBS Centro', horario: '15:25', fim: '16:10' },
-            { casoId: ELIANE, protocolo: 'MAT-2026-0136', ubs: 'UBS Santa Esperança', horario: '16:25', fim: '17:10' },
+            { casoId: ELIANE, protocolo: 'MAT-2026-0133', ubs: 'UBS Santa Esperança', horario: '16:25', fim: '17:10' },
           ],
         },
       },

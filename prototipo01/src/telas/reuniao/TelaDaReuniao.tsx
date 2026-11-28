@@ -7,10 +7,16 @@ import { useServico } from '@/contexto-servico'
 import { useSessaoAutenticada } from '@/contexto-sessao'
 import { ErroDoServico } from '@/navegacao/ErroDoServico'
 import type { AndamentoDaReuniao } from '@/servico/reuniao/andamento'
-import type { CasoDaReuniao } from '@/servico/reuniao/area'
+import type { AvisoDeConflito, CasoDaReuniao, ReuniaoParaLeitura } from '@/servico/reuniao/area'
 import { MensagemDeErro } from '@/telas/organizacao/componentes'
 import { RegistroDoEncontro } from '@/telas/registro/RegistroDoEncontro'
 import { formatarHora } from '@/telas/solicitacao/formato'
+import {
+  AcoesDaReuniaoAgendada,
+  AcoesDoCasoNaReuniaoAgendada,
+  AvisosDeConflitoDaAlteracao,
+  type AlteracaoConcluida,
+} from './AcoesDeAlteracaoDaReuniao'
 import { AtaDaReuniao } from './AtaDaReuniao'
 import { DialogoMarcarNaoDiscutido } from './DialogoEncerrarReuniao'
 import { dataComDiaDaSemana, minutos, ROTULO_DA_MODALIDADE } from './formato'
@@ -37,6 +43,7 @@ export function TelaDaReuniao() {
   const [selecionado, setSelecionado] = useState<string | null>(null)
   const [casoNaoDiscutido, setCasoNaoDiscutido] = useState<CasoDaReuniao | null>(null)
   const [aviso, setAviso] = useState('')
+  const [avisosDeConflito, setAvisosDeConflito] = useState<AvisoDeConflito[]>([])
   const [erro, setErro] = useState<string | null>(null)
   const registro = useRef<HTMLDivElement>(null)
   const resultado = servico.reuniao.andamentoDaReuniao(sessao, reuniaoId)
@@ -52,9 +59,19 @@ export function TelaDaReuniao() {
       return
     }
     setErro(null)
+    setAvisosDeConflito([])
     setAviso(mensagem)
     setVersao((v) => v + 1)
     depois?.()
+  }
+
+  function aoAlterarReuniao(alteracao: AlteracaoConcluida) {
+    setErro(null)
+    setAviso(alteracao.mensagem)
+    setAvisosDeConflito(alteracao.avisos ?? [])
+    setVersao((v) => v + 1)
+    if (alteracao.focar === 'reuniao') requestAnimationFrame(() => document.getElementById('titulo-reuniao')?.focus())
+    if (alteracao.focar === 'pauta') requestAnimationFrame(() => document.getElementById('titulo-pauta')?.focus())
   }
 
   function focarRegistro() {
@@ -75,7 +92,13 @@ export function TelaDaReuniao() {
             Reunião de matriciamento
           </h1>
           <div className="flex flex-wrap gap-2">
-            <Badge className="h-auto bg-success-soft text-sm whitespace-normal text-success-soft-foreground">{reuniao.rotuloDoEstado}</Badge>
+            <Badge
+              className={`h-auto text-sm whitespace-normal ${
+                reuniao.estado === 'CANCELADA' ? 'bg-muted text-foreground' : 'bg-success-soft text-success-soft-foreground'
+              }`}
+            >
+              {reuniao.rotuloDoEstado}
+            </Badge>
             <Badge variant="outline" className="h-auto bg-background text-sm whitespace-normal">
               {ROTULO_DA_MODALIDADE[reuniao.modalidade]}
             </Badge>
@@ -124,26 +147,29 @@ export function TelaDaReuniao() {
           </div>
         </dl>
         {reuniao.estado === 'AGENDADA' && (
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              size="lg"
-              aria-disabled={!andamento.iniciar.disponivel || undefined}
-              aria-describedby={!andamento.iniciar.disponivel ? 'explicacao-iniciar' : undefined}
-              className="aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:border-input aria-disabled:bg-muted aria-disabled:text-muted-foreground"
-              onClick={() =>
-                andamento.iniciar.disponivel &&
-                concluir(
-                  () => servico.reuniao.iniciar(sessao, reuniao.reuniaoId),
-                  reuniao.modalidade === 'REMOTO'
-                    ? 'Reunião iniciada. Acesse a sala do telematriciamento ou abra a discussão do primeiro Caso na pauta.'
-                    : 'Reunião iniciada. Abra a discussão do primeiro Caso na pauta.',
-                )
-              }
-            >
-              <PlayIcon aria-hidden="true" />
-              Iniciar reunião
-            </Button>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                size="lg"
+                aria-disabled={!andamento.iniciar.disponivel || undefined}
+                aria-describedby={!andamento.iniciar.disponivel ? 'explicacao-iniciar' : undefined}
+                className="aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:border-input aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+                onClick={() =>
+                  andamento.iniciar.disponivel &&
+                  concluir(
+                    () => servico.reuniao.iniciar(sessao, reuniao.reuniaoId),
+                    reuniao.modalidade === 'REMOTO'
+                      ? 'Reunião iniciada. Acesse a sala do telematriciamento ou abra a discussão do primeiro Caso na pauta.'
+                      : 'Reunião iniciada. Abra a discussão do primeiro Caso na pauta.',
+                  )
+                }
+              >
+                <PlayIcon aria-hidden="true" />
+                Iniciar reunião
+              </Button>
+              <AcoesDaReuniaoAgendada reuniao={reuniao} aoConcluir={aoAlterarReuniao} />
+            </div>
             {!andamento.iniciar.disponivel && (
               <p id="explicacao-iniciar" className="text-sm">
                 {andamento.iniciar.motivo}
@@ -166,37 +192,48 @@ export function TelaDaReuniao() {
       <p role="status" className={aviso ? 'rounded-lg bg-success-soft px-4 py-2 font-medium text-success-soft-foreground' : 'sr-only'}>
         {aviso}
       </p>
+      <AvisosDeConflitoDaAlteracao avisos={avisosDeConflito} />
       {erro && <MensagemDeErro mensagem={erro} />}
 
       <section aria-labelledby="titulo-pauta" className="space-y-3 rounded-xl border bg-card p-4">
         <h2 id="titulo-pauta" tabIndex={-1} className="text-xl font-bold outline-none">
           Pauta da Reunião
         </h2>
-        <ol className="divide-y rounded-lg border">
-          {reuniao.casos.map((caso) => (
-            <ItemDaPauta
-              key={caso.casoId}
-              caso={caso}
-              andamento={andamento}
-              selecionado={caso.casoId === casoDoRegistro}
-              aoAbrir={() =>
-                concluir(
-                  () => servico.reuniao.abrirDiscussao(sessao, { reuniaoId: reuniao.reuniaoId, casoId: caso.casoId }),
-                  `Discussão do Caso ${caso.usuarioSus} aberta. Preencha o Registro do encontro.`,
-                  () => {
-                    setSelecionado(null)
-                    focarRegistro()
-                  },
-                )
-              }
-              aoVerRegistro={() => {
-                setSelecionado(caso.casoId)
-                focarRegistro()
-              }}
-              aoMarcarNaoDiscutido={() => setCasoNaoDiscutido(caso)}
-            />
-          ))}
-        </ol>
+        {reuniao.casos.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {reuniao.estado === 'CANCELADA'
+              ? 'Esta Reunião foi cancelada. Todos os Casos voltaram para Em análise.'
+              : 'Nenhum Caso na pauta desta Reunião.'}
+          </p>
+        ) : (
+          <ol className="divide-y rounded-lg border">
+            {reuniao.casos.map((caso) => (
+              <ItemDaPauta
+                key={caso.casoId}
+                reuniao={reuniao}
+                caso={caso}
+                andamento={andamento}
+                selecionado={caso.casoId === casoDoRegistro}
+                aoAlterar={aoAlterarReuniao}
+                aoAbrir={() =>
+                  concluir(
+                    () => servico.reuniao.abrirDiscussao(sessao, { reuniaoId: reuniao.reuniaoId, casoId: caso.casoId }),
+                    `Discussão do Caso ${caso.usuarioSus} aberta. Preencha o Registro do encontro.`,
+                    () => {
+                      setSelecionado(null)
+                      focarRegistro()
+                    },
+                  )
+                }
+                aoVerRegistro={() => {
+                  setSelecionado(caso.casoId)
+                  focarRegistro()
+                }}
+                aoMarcarNaoDiscutido={() => setCasoNaoDiscutido(caso)}
+              />
+            ))}
+          </ol>
+        )}
       </section>
 
       <div ref={registro}>
@@ -251,16 +288,20 @@ export function TelaDaReuniao() {
 }
 
 function ItemDaPauta({
+  reuniao,
   caso,
   andamento,
   selecionado,
+  aoAlterar,
   aoAbrir,
   aoVerRegistro,
   aoMarcarNaoDiscutido,
 }: {
+  reuniao: ReuniaoParaLeitura
   caso: CasoDaReuniao
   andamento: AndamentoDaReuniao
   selecionado: boolean
+  aoAlterar: (alteracao: AlteracaoConcluida) => void
   aoAbrir: () => void
   aoVerRegistro: () => void
   aoMarcarNaoDiscutido: () => void
@@ -290,6 +331,7 @@ function ItemDaPauta({
           <p className="text-sm text-muted-foreground">Voltou para Em análise e pode ser agendado em outra Reunião.</p>
         )}
       </div>
+      <AcoesDoCasoNaReuniaoAgendada reuniao={reuniao} caso={caso} aoConcluir={aoAlterar} />
       {emAndamento && caso.situacao === 'AGUARDANDO' && abrir && (
         <div className="flex flex-wrap items-start gap-2">
           <div className="max-w-xs space-y-1">

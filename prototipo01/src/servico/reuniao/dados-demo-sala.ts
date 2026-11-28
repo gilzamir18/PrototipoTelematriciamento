@@ -17,10 +17,10 @@ import { errosDaReuniao, errosDoCasoNaReuniao } from './validacao'
  *     14:25–15:10), com um Anexo (`genograma-bns.pdf`) para o painel "Informações";
  *   - `caso-sala-diego` (UBS Centro, eSF Aroeira, Luana Prado, `MAT-<ano>-0135`, `US-000087`,
  *     15:25–16:10);
- *   - `caso-sala-eliane` (UBS Santa Esperança, eSF Jacarandá, Renato Farias, `MAT-<ano>-0136`,
- *     `US-000088`, 16:25–17:10).
+ *   - `caso-sala-eliane` (UBS Santa Esperança, eSF Jacarandá, Renato Farias, `MAT-<ano>-0133`,
+ *     `US-000085`, 16:25–17:10).
  *
- * Protocolos (`0134`–`0136`) e identificadores (`US-000086`–`US-000088`) ficam abaixo dos das outras
+ * Protocolos (`0133`–`0135`) e identificadores (`US-000085`–`US-000087`) ficam abaixo dos das outras
  * áreas para manter a sequência do próximo Envio e do próximo cadastro.
  */
 const CARLOS = 'conta-carlos-gomes'
@@ -30,7 +30,7 @@ const REUNIAO_ID = 'reuniao-remota-beatriz'
 const USUARIOS: [id: string, nome: string, nascimento: string, municipio: string, identificador: string][] = [
   ['usuario-beatriz-nogueira', 'Beatriz Nogueira Silva', '1991-07-22', 'Fortaleza', 'US-000086'],
   ['usuario-diego-santana', 'Diego Santana Rocha', '1984-02-14', 'Fortaleza', 'US-000087'],
-  ['usuario-eliane-alves', 'Eliane Alves Castro', '1978-11-03', 'Fortaleza', 'US-000088'],
+  ['usuario-eliane-alves', 'Eliane Alves Castro', '1978-11-03', 'Fortaleza', 'US-000085'],
 ]
 
 interface CasoDaSala {
@@ -173,7 +173,7 @@ const CASOS: CasoDaSala[] = [
       motivo: 'Usuária em luto prolongado após perda do pai, com queixas somáticas recorrentes e busca frequente por atendimento.',
     },
     criadoHa: 8,
-    envio: { dias: 7, sequencial: 136 },
+    envio: { dias: 7, sequencial: 133 },
     abertura: { contaId: ANA, dias: 6 },
     agendadoHa: 2,
     naReuniao: {
