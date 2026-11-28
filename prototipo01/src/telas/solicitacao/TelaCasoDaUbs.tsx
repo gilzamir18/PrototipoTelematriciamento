@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useServico } from '@/contexto-servico'
 import { useSessaoAutenticada } from '@/contexto-sessao'
 import { ErroDoServico } from '@/navegacao/ErroDoServico'
+import { ListaDeAnexos } from '@/telas/anexo/ListaDeAnexos'
 import { AbasDaSolicitacao } from '@/telas/caso/AbasDaSolicitacao'
 import { CabecalhoDoCaso, TituloDoCaso } from '@/telas/caso/CabecalhoDoCaso'
 import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
@@ -16,10 +17,13 @@ import { formatarInstante } from './formato'
 export function TelaCasoDaUbs() {
   const { id = '' } = useParams()
   const { sessao } = useSessaoAutenticada()
-  const resultado = useServico().caso.abrirCasoDaUbs(sessao, id)
+  const servico = useServico()
+  const resultado = servico.caso.abrirCasoDaUbs(sessao, id)
   if (!resultado.ok) return <ErroDoServico erro={resultado.erro} />
   const caso = resultado.dados
   if (caso.estado === 'RASCUNHO') return <Navigate to={`/solicitacoes/${caso.casoId}`} replace />
+  const anexos = servico.anexo.anexosDoCaso(sessao, caso.casoId)
+  if (!anexos.ok) return <ErroDoServico erro={anexos.erro} />
 
   return (
     <section aria-labelledby="titulo-caso" className="space-y-4">
@@ -59,8 +63,8 @@ export function TelaCasoDaUbs() {
       <AbasDaSolicitacao
         caso={caso}
         anexos={{
-          quantidade: null,
-          conteudo: <p>Os Anexos da Solicitação aparecem aqui quando houver.</p>,
+          quantidade: anexos.dados.length,
+          conteudo: <ListaDeAnexos anexos={anexos.dados} mostrarCategoria />,
         }}
       />
 

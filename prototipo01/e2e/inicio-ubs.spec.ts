@@ -64,6 +64,8 @@ test('Profissional da UBS vê a tela inicial, acompanha os Casos da UBS e abre u
   await page.keyboard.press('ArrowRight')
   await expect(abas.getByRole('tab', { name: 'Família e território' })).toBeFocused()
   await expect(page.getByRole('tabpanel')).toContainText('Mãe (38 anos), padrasto (42 anos) e o adolescente.')
+  await abas.getByRole('tab', { name: 'Anexos (0)' }).click()
+  await expect(page.getByRole('tabpanel')).toContainText('Nenhum arquivo inserido.')
   await esperarSemViolacoesGraves(page)
   await esperarSemRolagemHorizontal(page)
 })
