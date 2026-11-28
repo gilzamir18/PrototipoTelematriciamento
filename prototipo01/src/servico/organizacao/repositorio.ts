@@ -1,7 +1,15 @@
 import { colecao } from '../nucleo/colecao'
 
-/** Território que agrupa UBS e CAPS. */
-export interface Regiao {
+/** Carimbo da última alteração feita pelo Administrador do sistema (RNF06). */
+interface Carimbo {
+  /** ISO 8601. Ausente nos registros dos dados de demonstração. */
+  alteradaEm?: string
+  /** ID da Conta que alterou. */
+  alteradaPor?: string
+}
+
+/** Território que agrupa UBS e CAPS. Usada, só é inativada, nunca excluída (RN13). */
+export interface Regiao extends Carimbo {
   id: string
   nome: string
   ativa: boolean
@@ -16,7 +24,7 @@ export const ROTULO_DO_TIPO_DE_CAPS: Record<TipoDeCaps, string> = {
 }
 
 /** UBS ou CAPS de uma Região (RN01). */
-export type UnidadeDeSaude = { id: string; nome: string; regiaoId: string; ativa: boolean } & (
+export type UnidadeDeSaude = Carimbo & { id: string; nome: string; regiaoId: string; ativa: boolean } & (
   | { tipo: 'UBS' }
   | { tipo: 'CAPS'; tipoCaps: TipoDeCaps }
 )
