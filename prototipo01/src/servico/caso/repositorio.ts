@@ -121,6 +121,19 @@ export interface EventoDoCaso {
   em: string
 }
 
+/**
+ * Pedido de informações (GLOSSARY): a pergunta da Equipe à UBS durante a Análise e a resposta da UBS.
+ * Os pedidos ficam no Caso, um após o outro, e nunca são apagados.
+ */
+export interface PedidoDeInformacoes {
+  pergunta: string
+  /** Conta da Equipe que perguntou. */
+  perguntadoPor: string
+  perguntadoEm: string
+  /** `null` enquanto a UBS não responder. */
+  resposta: { texto: string; contaId: string; em: string } | null
+}
+
 /** Devolução (área `analise`): as orientações escritas que a Equipe deixa à UBS ao concluir sem Reunião. */
 export interface Devolucao {
   orientacoes: string
@@ -143,6 +156,8 @@ export interface Caso {
   solicitacao: Solicitacao
   /** Classificação da Equipe (área `analise`); ausente ou nula enquanto a Equipe não classificar. */
   classificacaoDaEquipe?: ClassificacaoDaEquipe | null
+  /** Pedidos de informações da Análise, do mais antigo ao mais recente; ausente enquanto não houver. */
+  pedidosDeInformacoes?: PedidoDeInformacoes[]
   /** Devolução (área `analise`); ausente ou nula enquanto o Caso não for devolvido. */
   devolucao?: Devolucao | null
   historico: EventoDoCaso[]

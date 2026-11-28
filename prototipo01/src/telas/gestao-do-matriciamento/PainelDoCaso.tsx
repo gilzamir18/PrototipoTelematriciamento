@@ -10,6 +10,7 @@ import { AbasDaSolicitacao } from '@/telas/caso/AbasDaSolicitacao'
 import { CabecalhoDoCaso, TituloDoCaso } from '@/telas/caso/CabecalhoDoCaso'
 import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
 import { OrientacoesDaDevolucao } from '@/telas/caso/OrientacoesDaDevolucao'
+import { PedidosDeInformacoes } from '@/telas/caso/PedidosDeInformacoes'
 import { formatarInstante } from '@/telas/solicitacao/formato'
 import { BlocoDeAcoes } from './BlocoDeAcoes'
 import { ClassificarSolicitacao } from './ClassificarSolicitacao'
@@ -104,6 +105,19 @@ export function PainelDoCaso({ casoId, abaAtual, aoAlterar, mudarAba }: Props) {
           </span>
         )}
       </p>
+
+      <PedidosDeInformacoes
+        nivel="h3"
+        pedidos={caso.pedidosDeInformacoes}
+        semResposta={
+          <p className="text-sm">
+            <span className="rounded-full bg-warning-soft px-2 py-0.5 font-semibold text-warning-soft-foreground">
+              Aguardando a UBS
+            </span>{' '}
+            A UBS ainda não respondeu.
+          </p>
+        }
+      />
 
       {caso.devolucao && <OrientacoesDaDevolucao devolucao={caso.devolucao} nivel="h3" />}
 

@@ -3,6 +3,7 @@ import type { ComponentType } from 'react'
 import { Button } from '@/components/ui/button'
 import type { AcaoDaAnalise, CasoDaEquipe } from '@/servico/analise/area'
 import { DialogoDevolucao } from './DialogoDevolucao'
+import { SolicitarInformacoes } from './DialogoSolicitarInformacoes'
 
 type AcaoDoBloco = Exclude<AcaoDaAnalise, 'CLASSIFICAR'>
 
@@ -23,6 +24,7 @@ const ACOES: readonly { acao: AcaoDoBloco; rotulo: string; icone: LucideIcon }[]
  * Devolver (#15). Enquanto a ação não tem diálogo, o botão aparece indisponível.
  */
 const DIALOGOS: Partial<Record<AcaoDoBloco, DialogoDaAcao>> = {
+  SOLICITAR_INFORMACOES: SolicitarInformacoes,
   DEVOLVER: DialogoDevolucao,
 }
 

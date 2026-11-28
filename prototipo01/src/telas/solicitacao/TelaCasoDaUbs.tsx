@@ -1,4 +1,5 @@
 import { ArrowLeftIcon, ArrowRightIcon, EyeIcon } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useServico } from '@/contexto-servico'
@@ -9,17 +10,22 @@ import { AbasDaSolicitacao } from '@/telas/caso/AbasDaSolicitacao'
 import { CabecalhoDoCaso, TituloDoCaso } from '@/telas/caso/CabecalhoDoCaso'
 import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
 import { OrientacoesDaDevolucao } from '@/telas/caso/OrientacoesDaDevolucao'
+import { PedidosDeInformacoes } from '@/telas/caso/PedidosDeInformacoes'
 import { formatarInstante } from './formato'
+import { RespostaAoPedido } from './RespostaAoPedido'
 
 /**
- * O Caso visto pela UBS (US 65, 66, 68): o estado em linguagem simples, a próxima ação, as
- * orientações da Equipe quando ela fez a Devolução e a Solicitação nas abas da tela da Equipe
- * (pág. 18), só para leitura. Um rascunho abre no assistente.
+ * O Caso visto pela UBS (US 65, 66, 67, 68): o estado em linguagem simples, a próxima ação, as
+ * orientações da Equipe quando ela fez a Devolução, os pedidos de informações da Equipe com o campo
+ * de resposta e a Solicitação nas abas da tela da Equipe (pág. 18), só para leitura. Um rascunho
+ * abre no assistente.
  */
 export function TelaCasoDaUbs() {
   const { id = '' } = useParams()
   const { sessao } = useSessaoAutenticada()
   const servico = useServico()
+  const [aviso, setAviso] = useState('')
+  const pedidos = useRef<HTMLElement>(null)
   const resultado = servico.caso.abrirCasoDaUbs(sessao, id)
   if (!resultado.ok) return <ErroDoServico erro={resultado.erro} />
   const caso = resultado.dados
@@ -63,6 +69,23 @@ export function TelaCasoDaUbs() {
       </section>
 
       {caso.devolucao && <OrientacoesDaDevolucao devolucao={caso.devolucao} />}
+
+      <PedidosDeInformacoes
+        ref={pedidos}
+        pedidos={caso.pedidosDeInformacoes}
+        aviso={aviso}
+        semResposta={
+          caso.estado === 'AGUARDANDO_INFORMACOES' && (
+            <RespostaAoPedido
+              casoId={caso.casoId}
+              aoResponder={(rotulo) => {
+                setAviso(`Resposta enviada à Equipe. O Caso agora está "${rotulo}".`)
+                requestAnimationFrame(() => pedidos.current?.focus())
+              }}
+            />
+          )
+        }
+      />
 
       <AbasDaSolicitacao
         caso={caso}
