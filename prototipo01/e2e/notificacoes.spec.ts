@@ -69,7 +69,7 @@ test('sino mostra contador, lista notificações, marca como lida e navega ao Ca
   await conferir(page)
 
   // Clica na notificação da Reunião: leva diretamente para `/agenda/reuniao-presencial-mateus`.
-  await listaEquipe.getByRole('button', { name: /Você foi incluído\(a\) na composição da Reunião/ }).click()
+  await listaEquipe.getByRole('button', { name: /^Você foi incluído\(a\) na composição da Reunião/ }).click()
   await expect(listaEquipe).toHaveCount(0)
   await expect(page).toHaveURL(/#\/agenda\/reuniao-presencial-mateus$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Reunião de matriciamento' })).toBeVisible()
