@@ -1,10 +1,11 @@
 name: CI e Pages
 
 # Em PR: Vitest, typecheck/build e Playwright + axe contra o build.
-# Em push na main: o mesmo, e o dist/ que passou nos testes é publicado no GitHub Pages.
+# Em push na main ou na branch de integração: o mesmo, e o dist/ que passou nos testes é publicado no GitHub Pages.
+# Publicar a branch de integração permite ver os tickets já mergeados antes do PR final.
 on:
   push:
-    branches: [main]
+    branches: [main, integracao/spec-1]
   pull_request:
   workflow_dispatch:
 
@@ -41,15 +42,15 @@ jobs:
           name: playwright-report
           path: prototipo01/playwright-report
           retention-days: 7
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integracao/spec-1')
         uses: actions/configure-pages@v6
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integracao/spec-1')
         uses: actions/upload-pages-artifact@v5
         with:
           path: prototipo01/dist
 
   publicar:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/integracao/spec-1')
     needs: testar
     runs-on: ubuntu-latest
     permissions:
