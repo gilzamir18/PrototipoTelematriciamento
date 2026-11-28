@@ -40,7 +40,7 @@ export interface EventoDoCaso {
 /** Situação de um Usuário do SUS levada por uma UBS a uma Equipe de matriciamento (GLOSSARY). */
 export interface Caso {
   id: string
-  /** Só muda por `transicionar` (`maquina-de-estados.ts`). */
+  /** Só muda por `aplicar` (`aplicar.ts`), que consulta `TRANSICOES` (`maquina-de-estados.ts`). */
   estado: EstadoDoCaso
   /** Preenchido quando o estado é CONCLUIDO. */
   motivoDaConclusao: MotivoDaConclusao | null

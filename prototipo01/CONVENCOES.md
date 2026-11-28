@@ -11,7 +11,7 @@ src/
     resultado.ts      Resultado<T>, sucesso, falha, CODIGOS
     armazenamento/    localStorage ou memória
     nucleo/           areas, colecao, contexto (relógio, ids), datas, dados-demo, carga-dados-demo, servico-de-teste
-    <area>/           area.ts · repositorio.ts · dados-demo.ts · *.test.ts (ex.: caso/maquina-de-estados.ts)
+    <area>/           area.ts · repositorio.ts · dados-demo.ts · *.test.ts (ex.: caso/maquina-de-estados.ts, caso/aplicar.ts)
   telas/<area>/       rotas.tsx (rotas + menu) e as telas Tela*.tsx, Dialogo*.tsx
   navegacao/          roteador, rotas (descoberta), guardas, perfis, ErroDoServico, TelaSemPermissao
   layout/             Layout, BarraLateral, FaixaPrototipo, lado (azul UBS, roxo Equipe)
@@ -97,10 +97,10 @@ Faixas reservadas: 60 Análise · 70 Reunião · 80 Registro do encontro, PTS e 
 A tabela fica em `servico/caso/maquina-de-estados.ts`: `TRANSICOES` (de, ação, para, Perfis, motivo da conclusão). Os estados são RASCUNHO, ENVIADO, EM_ANALISE, AGUARDANDO_INFORMACOES, REUNIAO_AGENDADA, EM_ACOMPANHAMENTO e CONCLUIDO, este último com `motivoDaConclusao` igual a DEVOLVIDO ou CONCLUIDO.
 
 - `transicionar(de, acao)` consulta a tabela e devolve a linha ou `TRANSICAO_INVALIDA`.
-- `aplicar(ctx, caso, acao, contaId)`, em `caso/area.ts`, é o **ponto único** que muda um Caso existente: ela chama `transicionar`, grava `estado`, `motivoDaConclusao`, o histórico (só quando o estado muda) e o carimbo `alteradoEm`/`alteradoPor`. O Caso novo nasce em `criarCaso`, pela ação `CRIAR_SOLICITACAO`.
+- `aplicar(ctx, caso, acao, contaId)`, em `caso/aplicar.ts`, é o **ponto único** que muda um Caso existente, de qualquer área (Solicitação, Análise, Reunião, Acompanhamento): ela chama `transicionar`, grava `estado`, `motivoDaConclusao`, o histórico (só quando o estado muda) e o carimbo `alteradoEm`/`alteradoPor`, e devolve o Caso alterado **sem gravar**. Quem chama junta os seus dados ao Caso devolvido e grava com `casos.gravar`. O Caso novo nasce em `criarCaso` (`caso/area.ts`), pela ação `CRIAR_SOLICITACAO`.
 - Nunca escreva `caso.estado = …` fora de `aplicar`. Para uma ação nova, inclua uma linha em `TRANSICOES`. As ações que não mudam o estado (como editar ou classificar) também entram na tabela, com `para` igual a `de`. As condições de cada ação, como campos obrigatórios ou vínculo, são conferidas pela operação antes de chamar `aplicar`.
 - `perfisDaAcao(acao)` devolve os Perfis para o `autorizar`. `rotuloDoEstado` dá o texto mostrado à UBS.
-- Hoje `aplicar` não é exportada. Se outra área precisar mudar o estado, como Análise ou Reunião, exporte essa função ou mova-a para um módulo do `caso`. Não reimplemente a transição.
+- Outra área importa `aplicar` de `../caso/aplicar` e nunca reimplementa a transição.
 
 ## Contas: regras comuns
 

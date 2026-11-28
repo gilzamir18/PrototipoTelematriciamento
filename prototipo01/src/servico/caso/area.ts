@@ -15,7 +15,8 @@ import {
   situacaoDasEtapas,
   type SituacaoDaEtapa,
 } from './etapas'
-import { rotuloDoEstado, transicionar, type AcaoDoCaso, type EstadoDoCaso } from './maquina-de-estados'
+import { aplicar } from './aplicar'
+import { rotuloDoEstado, transicionar, type EstadoDoCaso } from './maquina-de-estados'
 import {
   casos,
   type Caso,
@@ -88,25 +89,6 @@ const IDENTIFICACAO_VAZIA: Identificacao = {
 }
 
 const nomeDaConta = (ctx: Contexto, id: string) => contas.obter(ctx, id)?.nome ?? 'Conta removida'
-
-/** Aplica a ação da máquina de estados ao Caso, com histórico e carimbo de alteração. */
-function aplicar(ctx: Contexto, caso: Caso, acao: AcaoDoCaso, contaId: string): Resultado<Caso> {
-  const transicao = transicionar(caso.estado, acao)
-  if (!transicao.ok) return transicao
-  const em = agora(ctx)
-  return sucesso({
-    ...caso,
-    estado: transicao.dados.para,
-    motivoDaConclusao: transicao.dados.motivo ?? caso.motivoDaConclusao,
-    // O histórico guarda só as mudanças de estado; edições ficam no carimbo de alteração.
-    historico:
-      transicao.dados.para === caso.estado
-        ? caso.historico
-        : [...caso.historico, { acao, de: caso.estado, para: transicao.dados.para, contaId, em }],
-    alteradoEm: em,
-    alteradoPor: contaId,
-  })
-}
 
 /** O Profissional da UBS vê os Casos da sua UBS, de todas as eSF. */
 function casoDaUbs(ctx: Contexto, casoId: string, ubsId: string): Resultado<Caso> {
