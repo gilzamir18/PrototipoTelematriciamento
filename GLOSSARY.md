@@ -57,7 +57,7 @@ Formulário em seis etapas no qual a UBS descreve o Caso e o apoio que pede; é 
 _Evitar_: documento de matriciamento, relato, encaminhamento
 
 **Anexo**:
-Arquivo (PDF, PNG ou JPG de até 10 MB) juntado à Solicitação, como o genograma, o ecomapa ou um relatório; o protótipo guarda só o nome, o tipo, o tamanho, quem enviou e quando.
+Arquivo juntado à Solicitação, como o genograma, o ecomapa ou um relatório.
 _Evitar_: documento (sozinho), arquivo do caso
 
 **Pré-matriciamento**:
