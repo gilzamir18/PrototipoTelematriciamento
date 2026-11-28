@@ -9,6 +9,7 @@ import { ListaDeAnexos } from '@/telas/anexo/ListaDeAnexos'
 import { AbasDaSolicitacao } from '@/telas/caso/AbasDaSolicitacao'
 import { CabecalhoDoCaso, TituloDoCaso } from '@/telas/caso/CabecalhoDoCaso'
 import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
+import { AgendamentoNoCaso } from '@/telas/reuniao/AgendamentoNoCaso'
 import { formatarInstante } from '@/telas/solicitacao/formato'
 import { BlocoDeAcoes } from './BlocoDeAcoes'
 import { ClassificarSolicitacao } from './ClassificarSolicitacao'
@@ -98,6 +99,8 @@ export function PainelDoCaso({ casoId, abaAtual, aoAlterar, mudarAba }: Props) {
           </span>
         )}
       </p>
+
+      <AgendamentoNoCaso casoId={caso.casoId} nivel="h3" />
 
       <AbasDaSolicitacao
         caso={caso}

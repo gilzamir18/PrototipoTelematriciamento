@@ -8,6 +8,7 @@ import { ListaDeAnexos } from '@/telas/anexo/ListaDeAnexos'
 import { AbasDaSolicitacao } from '@/telas/caso/AbasDaSolicitacao'
 import { CabecalhoDoCaso, TituloDoCaso } from '@/telas/caso/CabecalhoDoCaso'
 import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
+import { AgendamentoNoCaso } from '@/telas/reuniao/AgendamentoNoCaso'
 import { formatarInstante } from './formato'
 
 /**
@@ -59,6 +60,8 @@ export function TelaCasoDaUbs() {
           Solicitação enviada: só para leitura.
         </p>
       </section>
+
+      <AgendamentoNoCaso casoId={caso.casoId} />
 
       <AbasDaSolicitacao
         caso={caso}

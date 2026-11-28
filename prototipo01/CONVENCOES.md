@@ -20,7 +20,7 @@ src/
 e2e/                  <fatia>.spec.ts, sessao.ts (entrarComo, abrirMenu, CONTAS), axe.ts
 ```
 
-Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`, `anexo`, `analise`.
+Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`, `anexo`, `analise`, `reuniao`.
 
 ## Área do serviço
 
@@ -55,7 +55,7 @@ Códigos comuns (`CODIGOS` em `resultado.ts`):
 - `NAO_ENCONTRADO`;
 - `CAMPOS_INVALIDOS`: vem com `erro.campos`.
 
-Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACAO`, `CODIGOS_DE_ORGANIZACAO`, `CODIGOS_DE_EQUIPE`, `CODIGOS_DE_CONTA`, `CODIGOS_DE_CONTAS`, `CODIGOS_DO_USUARIO_SUS`, `CODIGOS_DO_CASO` e `CODIGOS_DE_ANEXO`.
+Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACAO`, `CODIGOS_DE_ORGANIZACAO`, `CODIGOS_DE_EQUIPE`, `CODIGOS_DE_CONTA`, `CODIGOS_DE_CONTAS`, `CODIGOS_DO_USUARIO_SUS`, `CODIGOS_DO_CASO`, `CODIGOS_DE_ANEXO` e `CODIGOS_DA_REUNIAO`.
 
 **Nunca excluir (RN13).** Um cadastro em uso é inativado com `ativa: false` e o motivo, nunca removido. As listas de escolha (panorama, opções de formulário, Serviço matriciador) filtram por `ativa`.
 
@@ -72,8 +72,9 @@ Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACA
 | 50 | caso (Solicitação, Envio e Casos em todos os estados da UBS Santa Esperança) | 4 |
 | 55 | anexo (Anexos da Solicitação) | 1 |
 | 60 | analise (Casos da UBS Centro recebidos e em análise no CAPS Geral Norte) | 1 |
+| 70 | reuniao (Reuniões de matriciamento) | 1 |
 
-Faixas reservadas: 70 Reunião · 80 Registro do encontro, PTS e Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
+Faixas reservadas: 80 Registro do encontro, PTS e Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
 
 **Aumente a `versao` da sua área sempre que mudar os dados ou o formato.** A chave gravada no navegador junta `area@versao` de todas as áreas. Se qualquer uma mudar, os dados são recarregados. Num merge em que os dois lados mexeram nos dados da mesma área, junte os registros e use uma `versao` maior que as duas.
 
@@ -87,7 +88,7 @@ O item fica ativo só em `para`. Com `ativoNasSubrotas: true`, fica ativo també
 |---|---|---|
 | 0 | Início (`telas/inicio`; o da Equipe fica ativo também em `/equipe/casos/:casoId`) | em uso |
 | 10 | Solicitações (`telas/solicitacao`, Profissional da UBS) | em uso |
-| 20 | Agenda | reservada |
+| 20 | Agenda (`telas/reuniao`, Profissional da UBS, Profissional de Referência e Matriciador) | em uso |
 | 30 | Equipe de matriciamento (`telas/equipe-de-matriciamento`) | em uso |
 | 40 · 50 · 60 | Casos em acompanhamento · PTS · Casos (Coordenador da RAPS) | reservadas |
 | 70 · 71 | Regiões · Unidades de Saúde (`telas/organizacao`, Administrador) | em uso |
@@ -139,7 +140,7 @@ As regras das 6 etapas ficam em `servico/caso/etapas.ts`. A etapa 1 tem `pendenc
 - `servico.caso.abrirCasoDaUbs(sessao, casoId)` devolve um `CasoParaLeitura` e não muda o Caso: só a Equipe o leva a EM_ANALISE.
 - `caso/leitura.ts` monta o `CasoParaLeitura` (`casoParaLeitura(ctx, caso)`) sem conferir sessão. A operação da Equipe confere o vínculo e reaproveita a mesma função, para as duas telas usarem as mesmas abas.
 - Telas compartilhadas em `telas/caso/`: `TituloDoCaso` e `CabecalhoDoCaso` (faixa da pág. 18), `AbasDaSolicitacao` (Resumo do caso, História e intervenções, Família e território, Avaliação da equipe e Anexos, só leitura; os Anexos entram prontos pela prop `anexos`) e `EtiquetaDoEstado`. A tela do Caso da UBS é `solicitacoes/:id/caso` (`TelaCasoDaUbs`); a da Equipe fica na área da Equipe.
-- Dados de demonstração: na UBS Santa Esperança, um Caso em cada estado depois do Envio (`caso-em-analise-maria`, `caso-aguardando-francisca`, `caso-reuniao-antonio`, `caso-acompanhamento-joao`, `caso-concluido-raimunda`, `caso-devolvido-maria`), com protocolos `0150` a `0155`. O histórico passa por `transicionar`, ação por ação. A pergunta, a Reunião, os Encaminhamentos e as orientações desses Casos ficam para os tickets da Análise, da Reunião e do Acompanhamento.
+- Dados de demonstração: na UBS Santa Esperança, um Caso em cada estado depois do Envio (`caso-em-analise-maria`, `caso-aguardando-francisca`, `caso-reuniao-antonio`, `caso-acompanhamento-joao`, `caso-concluido-raimunda`, `caso-devolvido-maria`), com protocolos `0150` a `0155`. O histórico passa por `transicionar`, ação por ação. A Reunião do `caso-reuniao-antonio` está nos dados da área `reuniao`; a pergunta, os Encaminhamentos e as orientações desses Casos ficam para os tickets da Análise e do Acompanhamento.
 - O login volta ao endereço pedido com a query string (`?etapa=N`).
 
 ## Contas: regras comuns
@@ -200,8 +201,25 @@ Use só os tokens de `src/index.css`, pelas classes do Tailwind (`bg-primary`, `
 - `servico.analise.gestaoDoMatriciamento(sessao, { aba?, busca?, classificacao? })` devolve o CAPS, os contadores das 5 abas (sem o filtro) e os Casos da aba pedida, só os enviados à Equipe da Conta. Abas: RECEBIDAS (ENVIADO), EM_ANALISE (EM_ANALISE e AGUARDANDO_INFORMACOES), EM_AGENDAMENTO (REUNIAO_AGENDADA), EM_ACOMPANHAMENTO e CONCLUIDAS.
 - `servico.analise.abrirCaso(sessao, casoId)` confere a Equipe com `casoVisivel` e devolve um `CasoDaEquipe` (o `CasoParaLeitura`, sem o id do Usuário do SUS, com `aba`, `abertoPelaEquipe`, `classificacaoDaEquipe` e `acoes`). Na primeira abertura, faz ENVIADO → EM_ANALISE por `aplicar(…, 'ABRIR_PELA_EQUIPE', …)`, e `passouParaAnalise` vem `true`. Quem abriu e quando saem do histórico.
 - `servico.analise.classificar(sessao, { casoId, classificacao })` grava a Classificação da Equipe (`BAIXA`, `MEDIA`, `ALTA`) em `caso.classificacaoDaEquipe`, por `aplicar(…, 'CLASSIFICAR', …)`. A Classificação de risco da UBS não muda. A lista mostra a da Equipe quando existir; senão, a da UBS (`classificacao: { origem, grau, rotulo }`).
-- `acoes` diz, pela tabela `TRANSICOES`, se a Conta pode fazer cada ação agora (`{ disponivel: true }`) ou por que não (`{ disponivel: false, motivo }`). Os tickets de Solicitar informações (#14), Devolver (#15) e Agendar (#16) ligam o seu diálogo no `DIALOGOS` de `telas/gestao-do-matriciamento/BlocoDeAcoes.tsx`. O diálogo recebe `caso`, `rotulo` e `aoConcluir`; este último faz a tela reler o Caso e mudar de aba. Sem diálogo ligado, o botão aparece com `aria-disabled` e a explicação.
+- `acoes` diz, pela tabela `TRANSICOES`, se a Conta pode fazer cada ação agora (`{ disponivel: true }`) ou por que não (`{ disponivel: false, motivo }`). Os tickets de Solicitar informações (#14), Devolver (#15) e Agendar (#16, já ligado: `telas/reuniao/DialogoAgendar`) ligam o seu diálogo no `DIALOGOS` de `telas/gestao-do-matriciamento/BlocoDeAcoes.tsx`. O diálogo recebe `caso`, `rotulo` e `aoConcluir`; este último faz a tela reler o Caso e mudar de aba. Sem diálogo ligado, o botão aparece com `aria-disabled` e a explicação.
 - Dados de demonstração (`analise/dados-demo.ts`): na UBS Centro, `caso-recebido-ana-paiva` e `caso-recebido-mirela` (ENVIADO) e `caso-em-analise-fatima` e `caso-em-analise-jose` (EM_ANALISE), todos ao CAPS Geral Norte, com protocolos `0146` a `0149`. O da Fátima tem Classificação da Equipe Média e risco da UBS Baixo.
+
+## Reunião de matriciamento
+
+- **Ponto único.** A tabela `TRANSICOES_DA_REUNIAO` (de, ação, para, Perfis) e a da situação de cada Caso na Reunião (`TRANSICOES_DA_SITUACAO`: AGUARDANDO → EM_DISCUSSAO → ENCERRADO, ou AGUARDANDO → NAO_DISCUTIDO) ficam em `servico/reuniao/maquina-de-estados.ts`. Os estados da Reunião são AGENDADA, EM_ANDAMENTO, REALIZADA e CANCELADA.
+  - `criarReuniao` (Agendar com um Caso), `aplicarNaReuniao(ctx, reuniao, acao, contaId, casoId?)` e `aplicarNaSituacao(ctx, reuniao, casoId, acao, contaId)`, em `reuniao/aplicar.ts`, são as **únicas** que criam ou mudam uma Reunião: conferem a tabela, gravam o estado (e a situação, com o início e o fim reais da discussão), o histórico e o carimbo, e devolvem a Reunião **sem gravar**. Nunca escreva `reuniao.estado = …` nem `situacao = …` fora dali.
+  - Para uma ação nova, use a linha que já está na tabela (todas as da spec estão lá) ou inclua uma. A operação confere antes as condições (horários, composição, "Equipe da Reunião") e chama também `aplicar` do Caso quando ele muda de estado; depois grava os dois.
+  - Recusa: `TRANSICAO_INVALIDA_DA_REUNIAO` (`CODIGOS_DA_REUNIAO`). A do Caso continua `TRANSICAO_INVALIDA`.
+- **Modelo** (`reuniao/repositorio.ts`): `data` (`AAAA-MM-DD`) e os horários (`inicio`, `casos[].horario`, `HH:MM`) ficam em Brasília, como o usuário digita: reagendar muda só a `data`. `composicao` guarda os ids dos Matriciadores; o Profissional de Referência da Equipe é sempre da Reunião. Cada Caso tem `duracaoEmMinutos`, `participantes` (`equipeDaUbs`, `usuario`, `familia`, `outros: string | null`) e `objetivos`. Conversões e comparações de horário em `reuniao/horarios.ts`.
+- **Validações** em `reuniao/validacao.ts`: `errosDaReuniao` (modalidade, local no presencial, data e início sem momento passado, composição) e `errosDoCasoNaReuniao` (horário não anterior ao início, duração de 1 a 240 minutos sem passar da meia-noite, "Outros" especificado, objetivos até 500). Devolvem todos os campos de uma vez, com as chaves `data`, `inicio`, `composicao`, `caso.horario`, `caso.duracaoEmMinutos`, `caso.objetivos`… Os tickets de incluir Caso e de alterar a Reunião reaproveitam as duas.
+- **Operações** (`servico.reuniao`):
+  - `opcoesDoAgendamento(sessao, casoId)`: hoje, duração padrão (60) e os Matriciadores ativos da Equipe;
+  - `agendarNovaReuniao(sessao, NovaReuniao)`: só o Profissional de Referência da Equipe do Caso; Reunião AGENDADA com o Caso AGUARDANDO, e o Caso vai a REUNIAO_AGENDADA por `aplicar(…, 'AGENDAR', …)`;
+  - `agenda(sessao)`: as Reuniões não canceladas em que a Conta está envolvida (Profissional de Referência: as da Equipe; Matriciador: as da composição; Profissional da UBS: as com Casos da sua UBS);
+  - `agendamentoDoCaso(sessao, casoId)`: a Reunião AGENDADA ou EM_ANDAMENTO do Caso, só com ele, ou `null`.
+- **Privacidade entre Casos.** Tudo sai em `ReuniaoParaLeitura`. Para o Profissional da UBS, `casos` traz só os da UBS dele e `fimPrevisto` vem `null` (o fim do último Caso revelaria que há outros). Use `vistaPara`/`paraLeitura` de `reuniao/area.ts` em toda leitura nova.
+- **Telas** (`telas/reuniao/`): `DialogoAgendar` (ligado em `DIALOGOS` do `BlocoDeAcoes`), `VerDetalhesDoAgendamento` (botão + modal da pág. 22, a partir do `casoId`), `AgendamentoNoCaso` (faixa verde na tela do Caso da UBS e no painel da Equipe), `FaixaTelematriciamentoAgendado` (tela inicial da UBS; quem fecha a faixa fica no `sessionStorage`, por ser preferência de quem vê) e `TelaAgenda` (`/agenda`).
+- Dados de demonstração (`reuniao/dados-demo.ts`): `reuniao-presencial-antonio`, presencial, do CAPS AD Norte, daqui a 4 dias às 9h, com o `caso-reuniao-antonio` (UBS Santa Esperança). A carga passa pelas tabelas e pelas validações.
 
 ## Componentes shadcn instalados
 

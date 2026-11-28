@@ -2,6 +2,7 @@ import { CalendarDaysIcon, MessageCircleIcon, Undo2Icon, type LucideIcon } from 
 import type { ComponentType } from 'react'
 import { Button } from '@/components/ui/button'
 import type { AcaoDaAnalise, CasoDaEquipe } from '@/servico/analise/area'
+import { DialogoAgendar } from '@/telas/reuniao/DialogoAgendar'
 
 type AcaoDoBloco = Exclude<AcaoDaAnalise, 'CLASSIFICAR'>
 
@@ -18,7 +19,9 @@ const ACOES: readonly { acao: AcaoDoBloco; rotulo: string; icone: LucideIcon }[]
  * Onde cada ticket liga o diálogo da sua ação: Agendar (#16), Solicitar informações (#14) e
  * Devolver (#15). Enquanto a ação não tem diálogo, o botão aparece indisponível.
  */
-const DIALOGOS: Partial<Record<AcaoDoBloco, DialogoDaAcao>> = {}
+const DIALOGOS: Partial<Record<AcaoDoBloco, DialogoDaAcao>> = {
+  AGENDAR: DialogoAgendar,
+}
 
 const AINDA_NAO_DISPONIVEL = 'Esta ação ainda não está disponível no protótipo.'
 

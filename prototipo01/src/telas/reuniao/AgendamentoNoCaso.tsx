@@ -1,0 +1,38 @@
+import { CalendarCheckIcon } from 'lucide-react'
+import { useServico } from '@/contexto-servico'
+import { useSessaoAutenticada } from '@/contexto-sessao'
+import { VerDetalhesDoAgendamento } from './DetalhesDoAgendamento'
+import { dataComDiaDaSemana, minutos, ROTULO_DA_MODALIDADE } from './formato'
+
+/**
+ * A Reunião de matriciamento de um Caso, na tela do Caso (US 69): data, horário do Caso,
+ * modalidade e local, com "Ver detalhes do agendamento". Some quando o Caso não tem Reunião
+ * agendada ou em andamento.
+ */
+export function AgendamentoNoCaso({ casoId, nivel: Titulo = 'h2' }: { casoId: string; nivel?: 'h2' | 'h3' }) {
+  const { sessao } = useSessaoAutenticada()
+  const servico = useServico()
+  const resultado = servico.reuniao.agendamentoDoCaso(sessao, casoId)
+  if (!resultado.ok || !resultado.dados) return null
+  const reuniao = resultado.dados
+  const caso = reuniao.casos[0]
+  return (
+    <section
+      aria-labelledby="titulo-agendamento-no-caso"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success bg-success-soft p-4 text-success-soft-foreground"
+    >
+      <div className="min-w-0 space-y-1">
+        <Titulo id="titulo-agendamento-no-caso" className="flex items-center gap-2 text-lg font-bold">
+          <CalendarCheckIcon aria-hidden="true" className="size-6 shrink-0" />
+          Reunião de matriciamento {reuniao.rotuloDoEstado.toLowerCase()}
+        </Titulo>
+        <p>
+          {dataComDiaDaSemana(reuniao.data)}, das {caso.horario} às {caso.fim} ({minutos(caso.duracaoEmMinutos)}) ·{' '}
+          {ROTULO_DA_MODALIDADE[reuniao.modalidade]}
+          {reuniao.local && ` · ${reuniao.local}`}
+        </p>
+      </div>
+      <VerDetalhesDoAgendamento casoId={casoId} />
+    </section>
+  )
+}
