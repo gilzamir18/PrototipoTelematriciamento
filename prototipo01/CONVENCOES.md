@@ -20,7 +20,7 @@ src/
 e2e/                  <fatia>.spec.ts, sessao.ts (entrarComo, abrirMenu, CONTAS), axe.ts
 ```
 
-Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`.
+Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`, `anexo`.
 
 ## Área do serviço
 
@@ -55,7 +55,7 @@ Códigos comuns (`CODIGOS` em `resultado.ts`):
 - `NAO_ENCONTRADO`;
 - `CAMPOS_INVALIDOS`: vem com `erro.campos`.
 
-Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACAO`, `CODIGOS_DE_ORGANIZACAO`, `CODIGOS_DE_EQUIPE`, `CODIGOS_DE_CONTA`, `CODIGOS_DE_CONTAS`, `CODIGOS_DO_USUARIO_SUS` e `CODIGOS_DO_CASO`.
+Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACAO`, `CODIGOS_DE_ORGANIZACAO`, `CODIGOS_DE_EQUIPE`, `CODIGOS_DE_CONTA`, `CODIGOS_DE_CONTAS`, `CODIGOS_DO_USUARIO_SUS`, `CODIGOS_DO_CASO` e `CODIGOS_DE_ANEXO`.
 
 **Nunca excluir (RN13).** Um cadastro em uso é inativado com `ativa: false` e o motivo, nunca removido. As listas de escolha (panorama, opções de formulário, Serviço matriciador) filtram por `ativa`.
 
@@ -70,6 +70,7 @@ Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACA
 | 30 | contas | 3 |
 | 40 | usuario-sus | 1 |
 | 50 | caso (Solicitação e Envio) | 3 |
+| 55 | anexo (Anexos da Solicitação) | 1 |
 
 Faixas reservadas: 60 Análise · 70 Reunião · 80 Registro do encontro, PTS e Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
 
@@ -103,6 +104,16 @@ A tabela fica em `servico/caso/maquina-de-estados.ts`: `TRANSICOES` (de, ação,
 - Nunca escreva `caso.estado = …` fora de `aplicar`. Para uma ação nova, inclua uma linha em `TRANSICOES`. As ações que não mudam o estado (como editar ou classificar) também entram na tabela, com `para` igual a `de`. As condições de cada ação, como campos obrigatórios ou vínculo, são conferidas pela operação antes de chamar `aplicar`.
 - `perfisDaAcao(acao)` devolve os Perfis para o `autorizar`. `rotuloDoEstado` dá o texto mostrado à UBS.
 - Outra área importa `aplicar` de `../caso/aplicar` e nunca reimplementa a transição.
+
+## Visibilidade do Caso
+
+`casoVisivel(ctx, conta, casoId)`, em `servico/caso/visibilidade.ts`, aplica a regra de quem vê um Caso: Profissional da UBS da UBS do Caso, Profissional de Referência e Matriciador da Equipe escolhida depois do Envio, e Coordenador da RAPS. O Administrador do sistema não vê. Use-a, depois do `autorizar`, em toda operação que mostra algo do Caso a mais de um Perfil (Anexos, Análise, Reunião…), em vez de repetir a regra.
+
+## Anexos
+
+- A área `anexo` guarda só os metadados (nome, tipo, tamanho, quem enviou e quando) e recusa formato ou tamanho inválidos com `FORMATO_NAO_ACEITO`, `TAMANHO_EXCEDIDO` ou `ARQUIVO_VAZIO` (`anexo/validacao.ts`).
+- Anexar à Solicitação passa por `aplicar(…, 'EDITAR_SOLICITACAO', …)`: depois do Envio é recusado, e o Caso ganha o carimbo de alteração.
+- Na tela, use `AnexosDaSolicitacao` (o cartão com o botão, os formatos e a lista) e `ListaDeAnexos` ("Arquivos anexados" e o aviso ao abrir), de `telas/anexo/`. As telas da Equipe reaproveitam `ListaDeAnexos`.
 
 ## Solicitação: etapas
 
