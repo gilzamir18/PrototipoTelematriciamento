@@ -28,7 +28,7 @@ O serviço, os dados de demonstração, as rotas e o menu são **descobertos por
 | Telas, rotas e menu | `src/telas/<area>/rotas.tsx` | `rotas: RotaDeTela[]` e `menu: ItemDeMenu[]` |
 | Playwright | `e2e/<fatia>.spec.ts` | usa `entrarComo(page, CONTAS.x)` e `abrirMenu(page)` de `e2e/sessao.ts` |
 
-Quem cria Contas (Administrador, Coordenador da RAPS, Profissional de Referência) chama `cadastrarConta(ctx, dados, vinculo)` e, para inativar, `inativarConta(ctx, conta, motivo)`, de `servico/contas/cadastro.ts`: as regras comuns (nome, e-mail válido e único, categoria profissional da lista, senha inicial de demonstração) ficam só ali.
+Quem cria Contas (Administrador, Coordenador da RAPS, Profissional de Referência) chama `cadastrarConta(ctx, dados, vinculo)` para alterar, `alterarConta(ctx, conta, dados, vinculo)` e, para inativar, `inativarConta(ctx, conta, motivo)`, de `servico/contas/cadastro.ts` (o último argumento opcional `{ por, camposDoVinculo }` grava o carimbo e junta os erros de vínculo na mesma mensagem): as regras comuns (nome, e-mail válido e único, categoria profissional da lista, senha inicial de demonstração) ficam só ali.
 
 Toda operação com sessão começa por `autorizar(ctx, sessao, ['PERFIL', …])` (`servico/autenticacao/autorizar.ts`) e devolve `Resultado<T>` (`sucesso` / `falha(codigo, mensagem, campos?)` de `servico/resultado.ts`). A tela que recebe erro mostra `<ErroDoServico erro={…} />` (sem permissão, sessão terminada ou a mensagem).
 

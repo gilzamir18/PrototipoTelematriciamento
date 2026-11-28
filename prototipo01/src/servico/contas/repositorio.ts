@@ -52,6 +52,10 @@ interface DadosDaConta {
   /** Obrigatório quando `ativa` é falso: é mostrado a quem tenta entrar. */
   motivoInativacao?: string
   criadaEm: string
+  /** Carimbos de criação e alteração (RNF06): Conta que cadastrou e a última que alterou. */
+  criadaPor?: string
+  alteradaEm?: string
+  alteradaPor?: string
 }
 
 /** Conta com o vínculo que o seu Perfil exige (tabela "Perfil | Vínculo" da spec #1). */

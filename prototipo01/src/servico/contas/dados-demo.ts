@@ -56,12 +56,17 @@ const PESSOAS: [Pessoa, Vinculo][] = [
   [['Vítor Campos', 'Psiquiatra'], matriciador('caps-ad-sul')],
   [['Yasmin Barros', 'Terapeuta ocupacional'], matriciador('caps-i-sul')],
   [['Eduardo Melo', 'Psiquiatra'], matriciador('caps-i-sul')],
+  // Inativadas pelo cadastro de Contas (ticket #6): continuam listadas, não entram.
+  [['Sandra Queiroz', 'Gestor(a)'], { perfil: 'COORDENADOR_RAPS' }],
+  [['Jorge Antunes', 'Psicóloga(o)'], referencia('caps-geral-sul')],
 ]
 
 /** Contas inativadas: bloqueio no login (US 4) e Matriciadora removida da Equipe (US 28). */
 const INATIVAS: Record<string, string | ((ctx: Contexto) => string)> = {
   'conta-roberto-alves': 'Profissional transferido para outro município.',
   'conta-mariana-costa': (ctx) => motivoDaRemocao('Equipe de matriciamento do CAPS Geral Norte', diasAtras(ctx, 20)),
+  'conta-sandra-queiroz': 'Deixou a coordenação da RAPS.',
+  'conta-jorge-antunes': 'Passou a coordenação do CAPS Geral Sul para Beatriz Monteiro.',
 }
 
 /** Contas mostradas em destaque no painel "Contas de demonstração": uma por Perfil e a inativada. */
@@ -85,7 +90,7 @@ function semAcentos(nome: string): string {
 
 export const dadosDemo = definirDadosDemo({
   ordem: 30,
-  versao: 2,
+  versao: 3,
   carregar(ctx) {
     for (const [[nome, categoriaProfissional], vinculo] of PESSOAS) {
       const slug = semAcentos(nome)
