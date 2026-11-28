@@ -1,0 +1,163 @@
+# Convenções do protótipo
+
+Resumo para quem implementa uma fatia. Complementa o `README.md`. Em caso de dúvida, vale o código citado.
+
+## Estrutura de pastas
+
+```
+src/
+  servico/            backend simulado: TypeScript puro, sem React nem DOM; único lugar com regras de negócio
+    index.ts          criarServico: monta as áreas encontradas (não editar para criar área)
+    resultado.ts      Resultado<T>, sucesso, falha, CODIGOS
+    armazenamento/    localStorage ou memória
+    nucleo/           areas, colecao, contexto (relógio, ids), datas, dados-demo, carga-dados-demo, servico-de-teste
+    <area>/           area.ts · repositorio.ts · dados-demo.ts · *.test.ts (ex.: caso/maquina-de-estados.ts)
+  telas/<area>/       rotas.tsx (rotas + menu) e as telas Tela*.tsx, Dialogo*.tsx
+  navegacao/          roteador, rotas (descoberta), guardas, perfis, ErroDoServico, TelaSemPermissao
+  layout/             Layout, BarraLateral, FaixaPrototipo, lado (azul UBS, roxo Equipe)
+  components/ui/      componentes shadcn (gerados pela CLI; mexer só no texto em pt-BR)
+  contexto-servico.tsx, contexto-sessao.tsx   useServico(), useSessao(), useSessaoAutenticada()
+e2e/                  <fatia>.spec.ts, sessao.ts (entrarComo, abrirMenu, CONTAS), axe.ts
+```
+
+Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`.
+
+## Área do serviço
+
+**Registro automático.** `src/servico/index.ts` encontra todo `src/servico/*/area.ts` com `import.meta.glob`. A área se registra sozinha:
+
+```ts
+function criar(ctx: Contexto) {
+  return { operacao(sessao: Sessao, …): Resultado<…> { … } }
+}
+export const area = definirArea('minhaArea', criar)
+declare module '../nucleo/areas' {
+  interface Areas { minhaArea: ReturnType<typeof criar> }
+}
+```
+
+**Tipagens no repositório.** Os tipos do domínio e as coleções ficam em `<area>/repositorio.ts` (`export const casos = colecao<Caso>('casos')`). Outras áreas podem ler essas coleções, mas só a área dona grava nelas (os dados de demonstração são a exceção). O `area.ts` exporta só os tipos que a tela consome (`ContaGerenciada`, `SolicitacaoAberta`…). Datas e ids saem do `Contexto`: `agora(ctx)`, `diasAtras(ctx, n)`, `hoje(ctx)`, `ctx.gerarId()`. Nunca use `new Date()` direto.
+
+**`autorizar` primeiro.** Toda operação que recebe sessão começa assim:
+
+```ts
+const autorizacao = autorizar(ctx, sessao, ['PROFISSIONAL_UBS'])
+if (!autorizacao.ok) return autorizacao
+const conta = autorizacao.dados // depois, confira o vínculo (UBS, eSF, CAPS, Equipe)
+```
+
+**Envelope.** Toda operação devolve `Resultado<T>`, que é `{ ok: true, dados }` ou `{ ok: false, erro: { codigo, mensagem, campos? } }`, criado com `sucesso(…)` ou `falha(codigo, mensagem, campos?)`. A `mensagem` vai em pt-BR, pronta para a tela. Os testes comparam o `codigo`. A tela mostra `<ErroDoServico erro={…} />`.
+
+Códigos comuns (`CODIGOS` em `resultado.ts`):
+
+- `SESSAO_INVALIDA`: sessão inexistente ou encerrada, ou Conta inativada;
+- `SEM_PERMISSAO`: o Perfil ou o vínculo não permite;
+- `NAO_ENCONTRADO`;
+- `CAMPOS_INVALIDOS`: vem com `erro.campos`.
+
+Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACAO`, `CODIGOS_DE_ORGANIZACAO`, `CODIGOS_DE_EQUIPE`, `CODIGOS_DE_CONTA`, `CODIGOS_DE_CONTAS`, `CODIGOS_DO_USUARIO_SUS` e `CODIGOS_DO_CASO`.
+
+**Nunca excluir (RN13).** Um cadastro em uso é inativado com `ativa: false` e o motivo, nunca removido. As listas de escolha (panorama, opções de formulário, Serviço matriciador) filtram por `ativa`.
+
+## Dados de demonstração
+
+`<area>/dados-demo.ts` exporta `dadosDemo = definirDadosDemo({ ordem, versao, carregar })`. O `nucleo/carga-dados-demo.ts` os encontra sozinho e carrega em ordem crescente de `ordem`. As datas são sempre relativas a `ctx.relogio()`.
+
+| `ordem` | Área | `versao` atual |
+|---|---|---|
+| 10 | organizacao (Regiões, UBS, CAPS, eSF) | 3 |
+| 20 | equipe | 2 |
+| 30 | contas | 3 |
+| 40 | usuario-sus | 1 |
+| 50 | caso (Solicitação) | 1 |
+
+Faixas reservadas: 60 Análise · 70 Reunião · 80 Registro do encontro, PTS e Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
+
+**Aumente a `versao` da sua área sempre que mudar os dados ou o formato.** A chave gravada no navegador junta `area@versao` de todas as áreas. Se qualquer uma mudar, os dados são recarregados. Num merge em que os dois lados mexeram nos dados da mesma área, junte os registros e use uma `versao` maior que as duas.
+
+## Rotas e menu
+
+`src/telas/<area>/rotas.tsx` exporta `rotas: RotaDeTela[]` (`caminho` sem a barra inicial, `perfis`, `tela`) e `menu: ItemDeMenu[]` (`rotulo`, `para`, `icone` lucide, `ordem`, `grupo: 'principal' | 'secundario'`, `perfis` ou `'todos'`). O `navegacao/rotas.ts` encontra tudo sozinho e ordena por `ordem`. Esconder a rota é só conveniência: a operação do serviço também recusa o Perfil errado.
+
+| `ordem` | Item | Estado |
+|---|---|---|
+| 0 | Início (`telas/inicio`) | em uso |
+| 10 | Solicitações (`telas/solicitacao`, Profissional da UBS) | em uso |
+| 20 | Agenda | reservada |
+| 30 | Equipe de matriciamento (`telas/equipe-de-matriciamento`) | em uso |
+| 40 · 50 · 60 | Casos em acompanhamento · PTS · Casos (Coordenador da RAPS) | reservadas |
+| 70 · 71 | Regiões · Unidades de Saúde (`telas/organizacao`, Administrador) | em uso |
+| 76 | Contas (`telas/contas`, Administrador e Coordenador da RAPS) | em uso |
+| 72–75, 77–79 | outros cadastros administrativos | livres |
+| 80 · 85 · 90 | Educação Permanente · Relatórios · Configurações (`telas/fora-do-escopo`) | em uso |
+| 100 · 110 | Suporte · Fale conosco (grupo `secundario`) | em uso |
+
+## Máquina de estados do Caso
+
+A tabela fica em `servico/caso/maquina-de-estados.ts`: `TRANSICOES` (de, ação, para, Perfis, motivo da conclusão). Os estados são RASCUNHO, ENVIADO, EM_ANALISE, AGUARDANDO_INFORMACOES, REUNIAO_AGENDADA, EM_ACOMPANHAMENTO e CONCLUIDO, este último com `motivoDaConclusao` igual a DEVOLVIDO ou CONCLUIDO.
+
+- `transicionar(de, acao)` consulta a tabela e devolve a linha ou `TRANSICAO_INVALIDA`.
+- `aplicar(ctx, caso, acao, contaId)`, em `caso/area.ts`, é o **ponto único** que muda um Caso existente: ela chama `transicionar`, grava `estado`, `motivoDaConclusao`, o histórico (só quando o estado muda) e o carimbo `alteradoEm`/`alteradoPor`. O Caso novo nasce em `criarCaso`, pela ação `CRIAR_SOLICITACAO`.
+- Nunca escreva `caso.estado = …` fora de `aplicar`. Para uma ação nova, inclua uma linha em `TRANSICOES`. As ações que não mudam o estado (como editar ou classificar) também entram na tabela, com `para` igual a `de`. As condições de cada ação, como campos obrigatórios ou vínculo, são conferidas pela operação antes de chamar `aplicar`.
+- `perfisDaAcao(acao)` devolve os Perfis para o `autorizar`. `rotuloDoEstado` dá o texto mostrado à UBS.
+- Hoje `aplicar` não é exportada. Se outra área precisar mudar o estado, como Análise ou Reunião, exporte essa função ou mova-a para um módulo do `caso`. Não reimplemente a transição.
+
+## Contas: regras comuns
+
+Toda criação, alteração e inativação de Conta, qualquer que seja o Perfil que a faz, passa por `servico/contas/cadastro.ts`:
+
+- `cadastrarConta(ctx, dados, vinculo, { por, camposDoVinculo })`: nome, e-mail válido e único (o `EMAIL_EM_USO` conta também as Contas inativas), categoria profissional de `CATEGORIAS_PROFISSIONAIS` e senha inicial de demonstração;
+- `alterarConta(ctx, conta, dados, vinculo, { por, camposDoVinculo })`;
+- `inativarConta(ctx, conta, motivo, { por })`, que nunca exclui e faz as sessões abertas deixarem de valer;
+- `camposInvalidos(campos)`, que monta o `CAMPOS_INVALIDOS` com os rótulos dos campos na mensagem.
+
+O `por` grava o carimbo de quem fez a mudança. O `camposDoVinculo` junta os erros de UBS, eSF ou CAPS na mesma mensagem. Quem cria cada Perfil (`QUEM_CRIA`) e a conferência do vínculo ficam em `contas/area.ts`.
+
+## Apoio aos testes
+
+- **Serviço (Vitest)**: `criarServicoDeTeste({ agora?, armazenamento? })` e `entrarComo(servico, email)`, de `@/servico/nucleo/servico-de-teste`. O serviço de teste usa memória, relógio fixo em `AGORA_DOS_TESTES` (16/04/2026, 10h) e ids `id-1`, `id-2`… Os dados de demonstração já vêm carregados. Para simular um recarregamento, passe o mesmo `armazenamento`. Teste pela interface pública (`servico.<area>.<operacao>`) e compare `erro.codigo`.
+- **Telas (Playwright)**: `entrarComo(page, CONTAS.x, destino?)` e `abrirMenu(page)`, de `e2e/sessao.ts`. `abrirMenu` abre a barra lateral no celular. `esperarSemViolacoesGraves` e `esperarSemRolagemHorizontal` vêm de `e2e/axe.ts`. Os testes rodam nos projetos `desktop` e `celular-360`.
+- Os testes que contam registros de demonstração (Regiões, Unidades, Contas) precisam ser ajustados quando os dados mudam. Ajuste a contagem e não enfraqueça a asserção.
+
+## `PORTA_E2E`
+
+O Playwright roda contra o `dist/` servido pelo `vite preview` na porta `PORTA_E2E`, que é 4173 por padrão, com `--strictPort`. Cada worktree usa uma porta própria (`PORTA_E2E=4290 npm run test:e2e`), para não reusar o servidor de outro worktree.
+
+## Comandos (em `prototipo01/`)
+
+```bash
+npm ci                        # quando o package-lock.json mudar
+npm run dev
+npm run lint                  # oxlint
+npm test                      # Vitest
+npm run typecheck             # tsc -b
+npm run build                 # tsc -b && vite build
+PORTA_E2E=4290 npm run test:e2e   # build + Playwright + axe
+npx playwright install chromium   # na primeira vez
+```
+
+Antes de dar push, rode lint, testes, typecheck, build e e2e.
+
+## Cores
+
+Use só os tokens de `src/index.css`, pelas classes do Tailwind (`bg-primary`, `text-muted-foreground`…). Nunca use hex solto na tela.
+
+- **Lado**: `:root` é o lado da UBS (azul). `[data-lado="equipe"]` é o lado da Equipe (roxo). O `Layout` define o lado pelo Perfil (`LADO_DO_PERFIL`). Um painel isolado pode usar `data-lado="equipe"` para marcar algo do matriciamento.
+- **Tokens próprios**:
+  - `primary-strong`;
+  - `conteudo-topo`, o fundo do cabeçalho das telas;
+  - `success`, `success-soft`, `info-soft` e `warning-soft`;
+  - `risco-alto`, `risco-medio` e `risco-baixo`;
+  - `notificacao`.
+
+  Cada um tem o seu `-foreground`. Os estados e os riscos usam fundo pastel e texto escuro, e sempre vêm com rótulo, nunca só com a cor.
+- O contraste AA já foi verificado nos tokens. Combine cada fundo com o seu `-foreground`.
+- **Sem degradê atrás de texto.** Texto fica sempre sobre um fundo sólido, como o cabeçalho com `bg-conteudo-topo`. O axe não mede o contraste sobre degradê.
+
+## Componentes shadcn instalados
+
+Em `src/components/ui/`: `alert`, `alert-dialog`, `avatar`, `badge`, `button`, `card`, `checkbox`, `dialog`, `input`, `label`, `native-select`, `popover`, `radio-group`, `select`, `separator`, `sheet`, `sidebar`, `skeleton`, `textarea` e `tooltip`. O estilo é `radix-nova` e os ícones são lucide.
+
+Instale com `npx shadcn add <nome>` (a CLI já está nas dependências) e traduza para pt-BR os textos fixos, como o "Close" do `dialog`, que vira "Fechar". Se dois tickets instalarem o mesmo componente, fique com uma versão só.
+
+Os apoios de formulário (`Obrigatorio`, `ErroDoCampo`, foco no primeiro erro) estão em `telas/organizacao/formulario.ts`, `telas/organizacao/componentes.tsx` e `telas/solicitacao/campos.tsx`. Reaproveite esses apoios em vez de criar outros.
