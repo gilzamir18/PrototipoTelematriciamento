@@ -4,6 +4,7 @@ import { equipesDeMatriciamento } from '../equipe/repositorio'
 import { definirArea } from '../nucleo/areas'
 import type { Contexto } from '../nucleo/contexto'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
+import { criarCadastros } from './cadastros'
 import { equipesDeSaudeDaFamilia, regioes, ROTULO_DO_TIPO_DE_CAPS, unidades } from './repositorio'
 
 interface Referencia {
@@ -30,6 +31,8 @@ const ref = ({ id, nome }: Referencia): Referencia => ({ id, nome })
 
 function criar(ctx: Contexto) {
   return {
+    ...criarCadastros(ctx),
+
     /** Vínculo do Profissional da UBS, para a tela inicial dele. */
     minhaUbs(sessao: Sessao): Resultado<MinhaUbs> {
       const autorizacao = autorizar(ctx, sessao, ['PROFISSIONAL_UBS'])
@@ -42,15 +45,16 @@ function criar(ctx: Contexto) {
       return sucesso({ ubs: ref(ubs), esf: ref(esf), regiao: ref(regiao) })
     },
 
-    /** Regiões com as suas UBS (e eSF) e CAPS (e Equipe ativa), só para leitura. */
+    /** Regiões ativas com as suas UBS (e eSF) e CAPS (e Equipe) ativos, só para leitura. */
     panorama(sessao: Sessao): Resultado<PanoramaDaRede> {
       const autorizacao = autorizar(ctx, sessao, ['ADMINISTRADOR', 'COORDENADOR_RAPS'])
       if (!autorizacao.ok) return autorizacao
-      const todasAsUnidades = unidades.listar(ctx)
+      const regioesAtivas = regioes.listar(ctx).filter((regiao) => regiao.ativa)
+      const todasAsUnidades = unidades.listar(ctx).filter((unidade) => unidade.ativa)
       const esfs = equipesDeSaudeDaFamilia.listar(ctx)
       const equipes = equipesDeMatriciamento.listar(ctx).filter((equipe) => equipe.ativa)
       return sucesso({
-        regioes: regioes.listar(ctx).map((regiao) => {
+        regioes: regioesAtivas.map((regiao) => {
           const daRegiao = todasAsUnidades.filter((unidade) => unidade.regiaoId === regiao.id)
           return {
             ...ref(regiao),

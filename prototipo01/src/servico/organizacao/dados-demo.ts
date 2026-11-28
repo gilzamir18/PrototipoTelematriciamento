@@ -1,3 +1,4 @@
+import { diasAtras } from '../nucleo/contexto'
 import { definirDadosDemo } from '../nucleo/dados-demo'
 import { equipesDeSaudeDaFamilia, regioes, unidades, type TipoDeCaps } from './repositorio'
 
@@ -77,9 +78,16 @@ export function idDoCaps(tipo: TipoDeCaps, regiaoId: string): string {
   return `${caps.prefixoId}-${regiaoId.replace('regiao-', '')}`
 }
 
+/**
+ * Região inativada há 30 dias pela Administradora, com a sua única UBS também inativada: mostra que
+ * os cadastros são inativados, nunca excluídos (RN13). Não entra no panorama nem nas escolhas de Região.
+ */
+const REGIAO_INATIVADA = { id: 'regiao-oeste', nome: 'Região Oeste' }
+const UBS_INATIVADA = { id: 'ubs-vila-antiga', nome: 'UBS Vila Antiga' }
+
 export const dadosDemo = definirDadosDemo({
   ordem: 10,
-  versao: 2,
+  versao: 3,
   carregar(ctx) {
     for (const regiao of REGIOES) {
       regioes.gravar(ctx, { id: regiao.id, nome: regiao.nome, ativa: true })
@@ -98,6 +106,9 @@ export const dadosDemo = definirDadosDemo({
         })
       }
     }
+    const inativacao = { ativa: false, alteradaEm: diasAtras(ctx, 30), alteradaPor: 'conta-marta-ribeiro' }
+    regioes.gravar(ctx, { ...REGIAO_INATIVADA, ...inativacao })
+    unidades.gravar(ctx, { ...UBS_INATIVADA, tipo: 'UBS', regiaoId: REGIAO_INATIVADA.id, ...inativacao })
     unidades.gravar(ctx, { ...CAPS_SEM_EQUIPE, tipo: 'CAPS', ativa: true })
   },
 })
