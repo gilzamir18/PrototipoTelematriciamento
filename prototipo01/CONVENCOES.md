@@ -69,7 +69,7 @@ Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACA
 | 20 | equipe | 2 |
 | 30 | contas | 3 |
 | 40 | usuario-sus | 1 |
-| 50 | caso (Solicitação e Envio) | 3 |
+| 50 | caso (Solicitação, Envio e Casos em todos os estados da UBS Santa Esperança) | 4 |
 | 55 | anexo (Anexos da Solicitação) | 1 |
 
 Faixas reservadas: 60 Análise · 70 Reunião · 80 Registro do encontro, PTS e Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
@@ -132,6 +132,15 @@ As regras das 6 etapas ficam em `servico/caso/etapas.ts`. A etapa 1 tem `pendenc
 - Na tela, `solicitacoes/:id` de um Caso que não está em RASCUNHO redireciona para `solicitacoes/:id/resumo`, que fica só para leitura. Na etapa 6, o botão "Enviar solicitação" (`DialogoEnvio.tsx`) entra na `MolduraDaEtapa` pela prop `acaoFinal`, no lugar do "Avançar".
 - Dados de demonstração: `caso-enviado-raimunda` (`…-0157`) e `caso-enviado-joao` (`…-0156`), ambos da UBS Santa Esperança. O próximo Envio recebe o `0158`.
 
+## Caso: leitura e acompanhamento pela UBS
+
+- `servico.caso.casosDaUbs(sessao)` lista os Casos da UBS da Conta, de todas as eSF, com `rotuloDoEstado`, `proximaAcao` (da UBS), `tema` (a síntese da etapa 5 ou, se vazia, o Motivo) e o Usuário(a) por iniciais e idade. É a fonte de "Minhas Solicitações" (tela inicial) e de "Acompanhar Casos" (`/solicitacoes`).
+- `servico.caso.abrirCasoDaUbs(sessao, casoId)` devolve um `CasoParaLeitura` e não muda o Caso: só a Equipe o leva a EM_ANALISE.
+- `caso/leitura.ts` monta o `CasoParaLeitura` (`casoParaLeitura(ctx, caso)`) sem conferir sessão. A operação da Equipe confere o vínculo e reaproveita a mesma função, para as duas telas usarem as mesmas abas.
+- Telas compartilhadas em `telas/caso/`: `TituloDoCaso` e `CabecalhoDoCaso` (faixa da pág. 18), `AbasDaSolicitacao` (Resumo do caso, História e intervenções, Família e território, Avaliação da equipe e Anexos, só leitura; os Anexos entram prontos pela prop `anexos`) e `EtiquetaDoEstado`. A tela do Caso da UBS é `solicitacoes/:id/caso` (`TelaCasoDaUbs`); a da Equipe fica na área da Equipe.
+- Dados de demonstração: na UBS Santa Esperança, um Caso em cada estado depois do Envio (`caso-em-analise-maria`, `caso-aguardando-francisca`, `caso-reuniao-antonio`, `caso-acompanhamento-joao`, `caso-concluido-raimunda`, `caso-devolvido-maria`), com protocolos `0150` a `0155`. O histórico passa por `transicionar`, ação por ação. A pergunta, a Reunião, os Encaminhamentos e as orientações desses Casos ficam para os tickets da Análise, da Reunião e do Acompanhamento.
+- O login volta ao endereço pedido com a query string (`?etapa=N`).
+
 ## Contas: regras comuns
 
 Toda criação, alteração e inativação de Conta, qualquer que seja o Perfil que a faz, passa por `servico/contas/cadastro.ts`:
@@ -186,7 +195,7 @@ Use só os tokens de `src/index.css`, pelas classes do Tailwind (`bg-primary`, `
 
 ## Componentes shadcn instalados
 
-Em `src/components/ui/`: `alert`, `alert-dialog`, `avatar`, `badge`, `button`, `card`, `checkbox`, `dialog`, `input`, `label`, `native-select`, `popover`, `radio-group`, `select`, `separator`, `sheet`, `sidebar`, `skeleton`, `textarea` e `tooltip`. O estilo é `radix-nova` e os ícones são lucide.
+Em `src/components/ui/`: `alert`, `alert-dialog`, `avatar`, `badge`, `button`, `card`, `checkbox`, `dialog`, `input`, `label`, `native-select`, `popover`, `radio-group`, `select`, `separator`, `sheet`, `sidebar`, `skeleton`, `tabs`, `textarea` e `tooltip`. O estilo é `radix-nova` e os ícones são lucide.
 
 Instale com `npx shadcn add <nome>` (a CLI já está nas dependências) e traduza para pt-BR os textos fixos, como o "Close" do `dialog`, que vira "Fechar". Se dois tickets instalarem o mesmo componente, fique com uma versão só.
 

@@ -24,6 +24,7 @@ import {
 } from './etapas'
 import { aplicar } from './aplicar'
 import { faltaParaEnviar, proximoProtocolo } from './envio'
+import { casoDaUbsParaLista, casoParaLeitura, type CasoDaUbs, type CasoParaLeitura } from './leitura'
 import { CODIGOS_DO_CASO, rotuloDoEstado, transicionar, type EstadoDoCaso } from './maquina-de-estados'
 import {
   casos,
@@ -46,6 +47,7 @@ export type {
   Solicitacao,
 } from './repositorio'
 export type { EtapaDaSolicitacao, SituacaoDaEtapa } from './etapas'
+export type { CasoDaUbs, CasoParaLeitura } from './leitura'
 
 /** "Salvar rascunho" ou "Avançar" de uma das etapas 2 a 6: só os campos daquela etapa. */
 export type EntradaDaEtapa = {
@@ -356,6 +358,35 @@ function criar(ctx: Contexto) {
             }
           }),
       )
+    },
+
+    /**
+     * US 30, 65: os Casos da UBS da Conta, de todas as eSF, da alteração mais recente à mais antiga,
+     * com o estado em linguagem simples e a próxima ação da UBS ("Minhas Solicitações").
+     */
+    casosDaUbs(sessao: Sessao): Resultado<CasoDaUbs[]> {
+      const autorizacao = autorizar(ctx, sessao, ['PROFISSIONAL_UBS'])
+      if (!autorizacao.ok) return autorizacao
+      const { ubsId } = autorizacao.dados
+      return sucesso(
+        casos
+          .listar(ctx)
+          .filter((caso) => caso.ubsId === ubsId)
+          .sort((a, b) => b.alteradoEm.localeCompare(a.alteradoEm))
+          .map((caso) => casoDaUbsParaLista(ctx, caso)),
+      )
+    },
+
+    /**
+     * US 66: abre um Caso da UBS da Conta, de qualquer eSF, só para leitura: o cabeçalho e a
+     * Solicitação para as abas. Não muda o Caso (só a Equipe o leva a "Em análise" ao abri-lo).
+     */
+    abrirCasoDaUbs(sessao: Sessao, casoId: string): Resultado<CasoParaLeitura> {
+      const autorizacao = autorizar(ctx, sessao, ['PROFISSIONAL_UBS'])
+      if (!autorizacao.ok) return autorizacao
+      const acesso = casoDaUbs(ctx, casoId, autorizacao.dados.ubsId)
+      if (!acesso.ok) return acesso
+      return sucesso(casoParaLeitura(ctx, acesso.dados))
     },
 
     /** US 53: abre a Solicitação de um Caso da UBS da Conta. */
