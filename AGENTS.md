@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## Continuar a implementação da spec #1
+
+Antes de qualquer trabalho de implementação, leia `docs/agents/implementacao-spec-1.md`: tickets restantes, estado de cada um, ordem de execução e o processo de implementação e de merge. Atualize esse arquivo a cada merge na branch `integracao/spec-1`.
+
 ## Agent skills
 
 ### Issue tracker
