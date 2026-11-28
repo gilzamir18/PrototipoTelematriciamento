@@ -2,7 +2,7 @@
 
 Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a implementação, de qualquer empresa ou ferramenta. **Mantenha-o atualizado:** a cada merge na branch de integração, atualize a tabela de tickets e a data abaixo no mesmo push.
 
-Última atualização: 2026-11-28 (após o #20). Em andamento: #23 (concluir o Caso) e #24 (Caso derivado).
+Última atualização: 2026-11-28 (após o #23). Em andamento: #24 (Caso derivado) e #25 (Notificações).
 
 ## Onde está cada coisa
 
@@ -43,9 +43,9 @@ Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a im
 | #20 | Sala simulada com privacidade por Caso | #17, #19 | mergeado |
 | #21 | Casos não discutidos, Ata da Reunião e encerramento | #19 | mergeado |
 | #22 | PTS | #19 | mergeado |
-| #23 | Concluir o Caso | #19 | em andamento (`ticket/23-concluir-caso`) |
+| #23 | Concluir o Caso | #19 | mergeado |
 | #24 | Caso derivado | #19 | em andamento (`ticket/24-caso-derivado`) |
-| #25 | Notificações | #14, #15, #18, #21, #23 | a fazer |
+| #25 | Notificações | #14, #15, #18, #21, #23 | em andamento (`ticket/25-notificacoes`) |
 | #27 | Dados de demonstração completos | #10, #20, #21, #22, #24 | a fazer |
 
 "Em andamento" significa que a branch do ticket existe, mas pode estar incompleta ou nem ter sido enviada. Antes de retomar, confira `git log origin/<branch>` e o worktree local. Se não houver nada útil, recomece o ticket a partir da integração.
@@ -54,9 +54,9 @@ Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a im
 
 Um ticket pode começar quando todos os que o bloqueiam estão **mergeados na integração**. Rode no máximo **2 tickets ao mesmo tempo**: é um limite de custo combinado com o tutor. Ordem sugerida, que respeita os bloqueios:
 
-1. ~~#16, #17, #18, #19, #20, #21 e #22~~ (feitos).
-2. **Em andamento:** #23 e #24, em paralelo.
-3. #25 (depois de #23) e #27 (depois de #24).
+1. ~~#16, #17, #18, #19, #20, #21, #22 e #23~~ (feitos).
+2. **Em andamento:** #24 e #25, em paralelo.
+3. #27 (depois de #24).
 4. Revisão de código de toda a integração, correções, roteiros faltantes (#3 a #8) e tirar o PR #28 de draft.
 
 ## Como implementar um ticket
@@ -115,6 +115,7 @@ Foram tomadas durante a implementação, porque a spec e os mockups não as defi
 - Alterar Reunião agendada (#18): ações de reagendar, alterar composição, cancelar, alterar horário e retirar Caso ficam na tela da Reunião (`/agenda/:reuniaoId`); reagendar exige que a nova data mantenha o início e todos os Casos no futuro; cancelar ou retirar o único Caso esvazia `reuniao.casos` preservando o histórico; alterar horário de Caso exige horário não anterior ao início da Reunião.
 - PTS (#22): bloco "PTS aguardando preenchimento" no topo do menu "PTS" para Casos `EM_ACOMPANHAMENTO` com `construirPts = 'SIM'` sem PTS; edição contínua (rascunho ou definitivo) permitida enquanto `EM_ACOMPANHAMENTO`, sem versionamento, preservando `criadoPor`/`criadoEm` e atualizando `alteradoPor`/`alteradoEm`; qualquer Caso em `EM_ACOMPANHAMENTO` pode receber PTS mesmo sem `construirPts = 'SIM'` prévio; menu "PTS" visível também ao Coordenador da RAPS em modo somente leitura.
 - Sala simulada (#20): cronômetro conta desde o início real da Reunião para a Equipe e desde o início real da discussão do Caso para a UBS (preservando privacidade sobre Casos anteriores); objetivos do agendamento são divididos por quebra de linha ou `;` em itens marcáveis na pauta da sala (estado local); botão "Acessar sala do telematriciamento" aparece para a UBS participante também enquanto a Reunião remota está `AGENDADA` ou o Caso `AGUARDANDO`, levando à tela de espera.
+- Concluir o Caso (#23): no bloco "Ações" da Gestão do matriciamento, Casos em `EM_ACOMPANHAMENTO` ou `CONCLUIDO` (motivo `CONCLUIDO`) exibem "Concluir Caso" em vez das ações da Análise; a conclusão exige confirmação explícita (sem texto obrigatório); Encaminhamentos pactuados aparecem em cartões ordenados com responsável, ação e prazo para manter legibilidade em 360 px e zoom de 200%.
 - O Coordenador da RAPS também vê Casos em RASCUNHO (regra `casoVisivel`).
 - Regras de cadastro do #5:
   - uma Região só é inativada sem Unidades de Saúde ativas;
