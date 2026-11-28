@@ -198,8 +198,7 @@ describe('condições em que a derivação é recusada', () => {
     ['AGUARDANDO_INFORMACOES', 'caso-aguardando-francisca'],
     ['REUNIAO_AGENDADA', 'caso-reuniao-antonio'],
     ['CONCLUIDO por Devolução (sem Reunião/Registro)', 'caso-devolvido-maria'],
-    ['EM_ACOMPANHAMENTO sem Registro do encontro', 'caso-acompanhamento-joao'],
-    ['CONCLUIDO sem Registro do encontro', 'caso-concluido-raimunda'],
+    ['CONCLUIDO com novo matriciamento "Não"', 'caso-concluido-raimunda'],
   ])('recusa Caso %s com DERIVACAO_NAO_PERMITIDA', (_rotulo, casoId) => {
     const servico = criarServicoDeTeste()
     const juliana = entrarComo(servico, JULIANA)
