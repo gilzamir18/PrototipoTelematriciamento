@@ -223,6 +223,17 @@ describe('o Coordenador não altera nada', () => {
         }),
     ],
     ['iniciar uma Reunião', (s, sessao) => s.reuniao.iniciar(sessao, REUNIAO)],
+    ['reagendar uma Reunião agendada', (s, sessao) => s.reuniao.reagendar(sessao, { reuniaoId: REUNIAO, data: '2026-04-24' })],
+    [
+      'mudar o horário de um Caso na Reunião',
+      (s, sessao) => s.reuniao.alterarHorarioDoCaso(sessao, { reuniaoId: REUNIAO, casoId: NA_REUNIAO, horario: '14:00', duracaoEmMinutos: 45 }),
+    ],
+    [
+      'alterar a composição de uma Reunião',
+      (s, sessao) => s.reuniao.alterarComposicao(sessao, { reuniaoId: REUNIAO, composicao: ['conta-ana-lima'] }),
+    ],
+    ['retirar um Caso de uma Reunião agendada', (s, sessao) => s.reuniao.retirarCaso(sessao, { reuniaoId: REUNIAO, casoId: NA_REUNIAO })],
+    ['cancelar uma Reunião agendada', (s, sessao) => s.reuniao.cancelar(sessao, REUNIAO)],
     ['abrir a discussão de um Caso na Reunião', (s, sessao) => s.reuniao.abrirDiscussao(sessao, { reuniaoId: REUNIAO, casoId: NA_REUNIAO })],
     [
       'salvar o rascunho do Registro do encontro',
@@ -286,7 +297,7 @@ describe('o Coordenador da RAPS consulta Reuniões e Atas de todas as Regiões (
     const filtrada = servico.consulta.reunioes(paulo, { regiaoId: 'regiao-norte', equipeId: 'equipe-caps-ad-norte' })
     expect(filtrada.ok).toBe(true)
     if (!filtrada.ok) return
-    expect(filtrada.dados.reunioes.map((r) => r.reuniaoId)).toEqual(['reuniao-presencial-antonio'])
+    expect(filtrada.dados.reunioes.map((r) => r.reuniaoId)).toEqual(['reuniao-presencial-antonio', 'reuniao-remota-valter'])
 
     expect(servico.consulta.abrirReuniao(paulo, 'reuniao-presencial-mateus')).toMatchObject({
       ok: true,

@@ -71,4 +71,20 @@ describe('dados de demonstração da Reunião', () => {
       dados: [{ reuniaoId: 'reuniao-presencial-antonio', fimPrevisto: '10:45' }],
     })
   })
+
+  it('há uma Reunião cancelada de demonstração fora da Agenda e com o Caso de volta em Análise', () => {
+    const servico = criarServicoDeTeste()
+    const helena = entrarComo(servico, 'helena.vasconcelos@exemplo.org')
+
+    expect(servico.reuniao.andamentoDaReuniao(helena, 'reuniao-remota-valter')).toMatchObject({
+      ok: true,
+      dados: { reuniao: { estado: 'CANCELADA', rotuloDoEstado: 'Cancelada', fimPrevisto: null, casos: [] } },
+    })
+    const agenda = servico.reuniao.agenda(helena)
+    expect(agenda.ok && agenda.dados.map((r) => r.reuniaoId)).not.toContain('reuniao-remota-valter')
+    expect(servico.analise.abrirCaso(helena, 'caso-em-analise-valter')).toMatchObject({
+      ok: true,
+      dados: { estado: 'EM_ANALISE', protocolo: 'MAT-2026-0136' },
+    })
+  })
 })

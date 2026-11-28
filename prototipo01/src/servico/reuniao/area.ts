@@ -19,6 +19,7 @@ import type { Contexto } from '../nucleo/contexto'
 import { hoje } from '../nucleo/datas'
 import { unidades } from '../organizacao/repositorio'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
+import { operacoesDeAlteracao } from './alteracao'
 import { operacoesDoAndamento } from './andamento'
 import { criarReuniao, incluirNaReuniao } from './aplicar'
 import { operacoesDaAta } from './ata'
@@ -44,6 +45,7 @@ import { reunioes, type CasoNaReuniao, type Modalidade, type ParticipantesDoCaso
 export type { Modalidade, ParticipantesDoCaso } from './repositorio'
 export type { EstadoDaReuniao, SituacaoDoCaso } from './maquina-de-estados'
 export type { AvisoDeConflito } from './conflitos'
+export type { AlteracaoDeComposicao, AlteracaoDeHorarioDoCaso, OpcoesDeAlteracao, Reagendamento } from './alteracao'
 export type { AtaParaLeitura, CasoDiscutidoNaAta, CasoNaAta, RascunhoDaAta } from './ata'
 
 /** O que o modal "Agendar reunião de matriciamento" envia ao criar uma nova Reunião (págs. 19–20). */
@@ -191,8 +193,9 @@ function casoDaReuniao(ctx: Contexto, item: CasoNaReuniao): CasoDaReuniao {
   }
 }
 
-/** O fim do último Caso da Reunião (US 92). */
-function fimPrevisto(reuniao: Reuniao): string {
+/** O fim do último Caso da Reunião (US 92), ou `null` se não houver Casos. */
+function fimPrevisto(reuniao: Reuniao): string | null {
+  if (reuniao.casos.length === 0) return null
   const fim = Math.max(...reuniao.casos.map((item) => emMinutos(item.horario) + item.duracaoEmMinutos))
   return somarMinutos('00:00', fim)
 }
@@ -261,6 +264,8 @@ function criar(ctx: Contexto) {
   return {
     /** Andamento presencial (US 104–106, 122, 124, 126): pauta, iniciar, abrir, encerrar Caso, não discutido e encerrar Reunião. */
     ...operacoesDoAndamento(ctx, leituraCompleta),
+    /** Alteração de Reunião agendada (US 96–100): reagendar, horário de Caso, composição, retirar e cancelar (`alteracao.ts`). */
+    ...operacoesDeAlteracao(ctx, leituraCompleta),
     /** Ata da Reunião (US 23, 125, 127, 129): leitura e rascunho da Ata (`ata.ts`). */
     ...operacoesDaAta(ctx, leituraCompleta),
 
