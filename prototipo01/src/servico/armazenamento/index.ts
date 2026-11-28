@@ -6,6 +6,8 @@ export interface Armazenamento {
   ler<T>(chave: string): T | undefined
   gravar<T>(chave: string, valor: T): void
   remover(chave: string): void
+  /** Apaga tudo o que este armazenamento guardou (restauração dos dados de demonstração). */
+  limpar(): void
 }
 
 export function criarArmazenamentoEmMemoria(): Armazenamento {
@@ -17,6 +19,7 @@ export function criarArmazenamentoEmMemoria(): Armazenamento {
     },
     gravar: (chave, valor) => void dados.set(chave, JSON.stringify(valor)),
     remover: (chave) => void dados.delete(chave),
+    limpar: () => dados.clear(),
   }
 }
 
@@ -28,5 +31,9 @@ export function criarArmazenamentoLocal(prefixo = 'telematriciamento:'): Armazen
     },
     gravar: (chave, valor) => localStorage.setItem(prefixo + chave, JSON.stringify(valor)),
     remover: (chave) => localStorage.removeItem(prefixo + chave),
+    limpar: () => {
+      const chaves = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
+      for (const chave of chaves) if (chave?.startsWith(prefixo)) localStorage.removeItem(chave)
+    },
   }
 }
