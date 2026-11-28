@@ -7,6 +7,8 @@ import { ErroDoServico } from '@/navegacao/ErroDoServico'
 import { ListaDeAnexos } from '@/telas/anexo/ListaDeAnexos'
 import { AbasDaSolicitacao } from '@/telas/caso/AbasDaSolicitacao'
 import { CabecalhoDoCaso, TituloDoCaso } from '@/telas/caso/CabecalhoDoCaso'
+import { ConclusaoDoCaso } from '@/telas/caso/ConclusaoDoCaso'
+import { EncaminhamentosPactuados } from '@/telas/caso/EncaminhamentosPactuados'
 import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
 import { OrientacoesDaDevolucao } from '@/telas/caso/OrientacoesDaDevolucao'
 import { CartaoPtsNoCaso } from '@/telas/pts/CartaoPtsNoCaso'
@@ -65,7 +67,11 @@ export function TelaCasoDaConsulta() {
         </p>
       </section>
 
+      {caso.conclusao && <ConclusaoDoCaso conclusao={caso.conclusao} />}
+
       {caso.devolucao && <OrientacoesDaDevolucao devolucao={caso.devolucao} />}
+
+      <EncaminhamentosPactuados casoId={caso.casoId} />
 
       {registro.ok && registro.dados && <RegistroDoEncontro casoId={caso.casoId} />}
 
