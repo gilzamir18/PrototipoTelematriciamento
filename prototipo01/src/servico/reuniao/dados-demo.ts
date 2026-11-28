@@ -5,7 +5,7 @@ import { diasAtras, type Contexto } from '../nucleo/contexto'
 import { hoje } from '../nucleo/datas'
 import { definirDadosDemo } from '../nucleo/dados-demo'
 import { usuariosSus } from '../usuario-sus/repositorio'
-import { incluirNaReuniao } from './aplicar'
+import { aplicarNaReuniao, incluirNaReuniao } from './aplicar'
 import { transicionarReuniao, transicionarSituacao } from './maquina-de-estados'
 import { reunioes, type Reuniao } from './repositorio'
 import { errosDaReuniao, errosDoCasoNaReuniao, errosDoCasoNaReuniaoAgendada } from './validacao'
@@ -78,6 +78,7 @@ const HELENA = 'conta-helena-vasconcelos'
 const USUARIOS: [id: string, nome: string, nascimento: string, identificador: string][] = [
   ['usuario-cicero-bezerra', 'Cícero Bezerra Lima', '1973-05-12', 'US-000089'],
   ['usuario-irene-matos', 'Irene Matos Farias', '1987-10-30', 'US-000090'],
+  ['usuario-valter-lima', 'Valter Lima Souza', '1967-08-19', 'US-000088'],
 ]
 
 interface CasoDaUbsCentro {
@@ -195,6 +196,108 @@ const IRENE: CasoDaUbsCentro = {
   }),
 }
 
+const VALTER: CasoDaUbsCentro = {
+  id: 'caso-em-analise-valter',
+  contaId: 'conta-luana-prado',
+  identificacao: {
+    esfId: 'esf-aroeira',
+    usuarioSusId: 'usuario-valter-lima',
+    equipeId: 'equipe-caps-ad-norte',
+    classificacaoDeRisco: 'MEDIO',
+    naturezaDoApoio: ['TECNICO_PEDAGOGICO', 'ASSISTENCIAL'],
+    motivo: 'Usuário com recaída recente no uso de álcool após perda do emprego; voltou à Análise após cancelamento da Reunião.',
+  },
+  passos: [
+    { acao: 'CRIAR_SOLICITACAO', dias: 12, contaId: 'conta-luana-prado' },
+    { acao: 'ENVIAR', dias: 11, contaId: 'conta-luana-prado' },
+    { acao: 'ABRIR_PELA_EQUIPE', dias: 9, contaId: 'conta-fernanda-dias' },
+    { acao: 'AGENDAR', dias: 7, contaId: HELENA },
+    { acao: 'RETIRAR_DA_REUNIAO', dias: 3, contaId: HELENA },
+  ],
+  sequencial: 138,
+  etapas: (ctx) => ({
+    contextualizacao: {
+      pessoa: 'Homem de 58 anos, motorista, desempregado há 3 meses.',
+      familia: 'Mora com a irmã mais velha.',
+      ambiente: 'Casa alugada no centro; passa o dia isolado.',
+      problemaNasPalavrasDaPessoa: '"Voltei a beber quando perdi o serviço."',
+      problemaNaVisaoFamiliar: 'A irmã relata tristeza e faltas às consultas na UBS.',
+      problemaNaOpiniaoDaEsf: 'Recaída no uso de álcool associada a sintomas depressivos.',
+    },
+    historia: {
+      inicioDoProblema: hoje(ctx, 1825),
+      fatorDesencadeante: 'Demissão recente.',
+      manifestacoesSintomaticas: 'Uso diário de álcool à noite, insônia e desânimo.',
+      evolucao: 'Ficou dois anos em abstinência e recaiu há dois meses.',
+      intervencoesRealizadas: 'Escuta na UBS e retomada de visitas da ACS.',
+      compartilhamento: 'Discutido na reunião semanal da eSF.',
+    },
+    familiaETerritorio: {
+      configuracaoFamiliar: 'Irmã (62 anos), principal rede de apoio.',
+      redeDeApoio: 'Irmã, ACS e grupo de convivência do bairro.',
+      condicoesDoTerritorio: 'Região central com fácil acesso a bebidas.',
+      fatoresDeProtecaoERisco: 'Proteção: vínculo com a irmã e desejo de retomar o cuidado. Risco: isolamento.',
+    },
+    avaliacao: {
+      visaoDaEsf: 'A equipe precisa de apoio para retomar o cuidado compartilhado após a recaída.',
+      necessidadesDeApoio: ['DISCUSSAO_CLINICA', 'PLANO_DE_CUIDADO'],
+      outraNecessidade: '',
+      objetivos: 'Reconstruir o plano de cuidado e definir o acompanhamento conjunto com o CAPS AD.',
+      impactos: '',
+      sintese: 'Recaída no uso de álcool após demissão; aguarda novo agendamento.',
+    },
+    participacao: { participacaoDaPessoa: 'SIM', participacaoDaFamilia: 'SIM', observacoes: '', confirmacao: true },
+  }),
+}
+
+/** Reunião remota do CAPS AD Norte cancelada há 3 dias: o Caso do Valter voltou a EM_ANALISE (US 100). */
+function reuniaoCanceladaDoValter(ctx: Contexto): Reuniao {
+  const agendadaEm = diasAtras(ctx, 7)
+  const canceladaEm = diasAtras(ctx, 3)
+  const reuniao = {
+    equipeId: 'equipe-caps-ad-norte',
+    modalidade: 'REMOTO' as const,
+    data: hoje(ctx, -2),
+    inicio: '15:00',
+    local: null,
+    composicao: ['conta-fernanda-dias'],
+  }
+  const doCaso = {
+    horario: '15:00',
+    duracaoEmMinutos: 60,
+    participantes: { equipeDaUbs: true, usuario: true, familia: false, outros: null },
+    objetivos: 'Reconstruir o plano de cuidado após recaída.',
+  }
+  const naDataDoAgendamento = { ...ctx, relogio: () => new Date(agendadaEm) }
+  const erros = {
+    ...errosDaReuniao(naDataDoAgendamento, reuniao.equipeId, { ...reuniao, local: '' }),
+    ...errosDoCasoNaReuniao(reuniao, doCaso),
+  }
+  const transicao = transicionarReuniao(null, 'AGENDAR_COM_CASO')
+  const situacao = transicionarSituacao(null, 'AGENDAR_COM_CASO')
+  if (Object.keys(erros).length > 0 || !transicao.ok || !situacao.ok) {
+    throw new Error(`Dados de demonstração da Reunião cancelada: ${JSON.stringify(erros)}`)
+  }
+  const agendada: Reuniao = {
+    id: 'reuniao-remota-valter',
+    ...reuniao,
+    estado: transicao.dados.para,
+    inicioReal: null,
+    fimReal: null,
+    casos: [
+      { casoId: VALTER.id, ...doCaso, situacao: situacao.dados, inicioReal: null, fimReal: null, incluidoEm: agendadaEm, incluidoPor: HELENA },
+    ],
+    historico: [{ acao: 'AGENDAR_COM_CASO', de: null, para: transicao.dados.para, contaId: HELENA, em: agendadaEm, casoId: VALTER.id }],
+    criadoEm: agendadaEm,
+    criadoPor: HELENA,
+    alteradoEm: agendadaEm,
+    alteradoPor: HELENA,
+  }
+  const cancelada = aplicarNaReuniao({ ...ctx, relogio: () => new Date(canceladaEm) }, agendada, 'CANCELAR', HELENA)
+  if (!cancelada.ok) throw new Error(`Dados de demonstração da Reunião cancelada: ${cancelada.erro.mensagem}`)
+  return { ...cancelada.dados, casos: [] }
+}
+
 function carregarCaso(ctx: Contexto, dados: CasoDaUbsCentro) {
   const historico: EventoDoCaso[] = []
   for (const passo of dados.passos) {
@@ -244,7 +347,7 @@ function incluirCicero(ctx: Contexto, reuniao: Reuniao): Reuniao {
 
 export const dadosDemo = definirDadosDemo({
   ordem: 70,
-  versao: 2,
+  versao: 3,
   carregar(ctx) {
     const criadoEm = diasAtras(ctx, 30)
     for (const [id, nome, dataDeNascimento, identificador] of USUARIOS) {
@@ -261,7 +364,8 @@ export const dadosDemo = definirDadosDemo({
         alteradoPor: 'conta-fabio-nogueira',
       })
     }
-    for (const caso of [CICERO, IRENE]) carregarCaso(ctx, caso)
+    for (const caso of [CICERO, IRENE, VALTER]) carregarCaso(ctx, caso)
     reunioes.gravar(ctx, incluirCicero(ctx, reuniaoPresencialDoAntonio(ctx)))
+    reunioes.gravar(ctx, reuniaoCanceladaDoValter(ctx))
   },
 })
