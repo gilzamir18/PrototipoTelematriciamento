@@ -15,7 +15,7 @@ import { TelaSemPermissao } from './TelaSemPermissao'
  * ```
  */
 export function ErroDoServico({ erro }: { erro: Erro }) {
-  if (erro.codigo === CODIGOS.SEM_PERMISSAO) return <TelaSemPermissao />
+  if (erro.codigo === CODIGOS.SEM_PERMISSAO) return <TelaSemPermissao mensagem={erro.mensagem} />
   if (erro.codigo === CODIGOS.SESSAO_INVALIDA) return <SessaoTerminada mensagem={erro.mensagem} />
   return (
     <Alert variant="destructive">
