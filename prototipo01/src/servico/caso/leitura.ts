@@ -64,6 +64,8 @@ export interface CasoParaLeitura {
   pedidosDeInformacoes: PedidoDeInformacoesParaLeitura[]
   /** As orientações da Equipe, quando o Caso foi devolvido (US 68), com quem devolveu e quando. */
   devolucao: { orientacoes: string; por: string; em: string } | null
+  /** Quem concluiu o Caso em Acompanhamento e quando (US 136, 137); `null` na Devolução ou antes de concluir. */
+  conclusao: { por: string; em: string } | null
 }
 
 /** Próxima ação da UBS em cada estado (US 30), na coluna "Próxima ação". */
@@ -106,6 +108,13 @@ function nomeDaEquipe(ctx: Contexto, equipeId: string | null) {
 
 function enviadoEm(caso: Caso): string | null {
   return caso.historico.find((evento) => evento.acao === 'ENVIAR')?.em ?? null
+}
+
+function conclusaoDoCaso(ctx: Contexto, caso: Caso): { por: string; em: string } | null {
+  if (caso.estado !== 'CONCLUIDO' || caso.motivoDaConclusao !== 'CONCLUIDO') return null
+  const evento = [...caso.historico].reverse().find((item) => item.acao === 'CONCLUIR')
+  if (!evento) return null
+  return { por: contas.obter(ctx, evento.contaId)?.nome ?? 'Conta removida', em: evento.em }
 }
 
 export function casoDaUbsParaLista(ctx: Contexto, caso: Caso): CasoDaUbs {
@@ -156,5 +165,6 @@ export function casoParaLeitura(ctx: Contexto, caso: Caso): CasoParaLeitura {
           em: caso.devolucao.em,
         }
       : null,
+    conclusao: conclusaoDoCaso(ctx, caso),
   }
 }

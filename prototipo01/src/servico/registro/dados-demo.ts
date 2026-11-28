@@ -5,6 +5,7 @@ import { diasAtras, type Contexto } from '../nucleo/contexto'
 import { hoje } from '../nucleo/datas'
 import { definirDadosDemo } from '../nucleo/dados-demo'
 import { transicionarReuniao, transicionarSituacao, type AcaoNaSituacao } from '../reuniao/maquina-de-estados'
+import { carregarDadosDemoDaConclusao } from '../analise/dados-demo-conclusao'
 import { carregarDadosDemoDaAta } from '../reuniao/dados-demo-ata'
 import { carregarDadosDemoDaSala } from '../reuniao/dados-demo-sala'
 import { reunioes, type CasoNaReuniao, type EventoDaReuniao, type Reuniao } from '../reuniao/repositorio'
@@ -244,7 +245,7 @@ function reuniaoDeHoje(ctx: Contexto, agendados: Caso[]): Reuniao {
 
 export const dadosDemo = definirDadosDemo({
   ordem: 80,
-  versao: 3,
+  versao: 4,
   carregar(ctx) {
     const criadoEm = diasAtras(ctx, 30)
     for (const [id, nome, dataDeNascimento, municipio, identificador] of USUARIOS) {
@@ -265,5 +266,6 @@ export const dadosDemo = definirDadosDemo({
     reunioes.gravar(ctx, reuniaoDeHoje(ctx, agendados))
     carregarDadosDemoDaAta(ctx)
     carregarDadosDemoDaSala(ctx)
+    carregarDadosDemoDaConclusao(ctx)
   },
 })

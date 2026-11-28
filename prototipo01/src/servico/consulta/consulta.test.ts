@@ -194,6 +194,7 @@ describe('o Coordenador não altera nada', () => {
     ['abrir o Caso como a Equipe, levando-o a Em análise', (s, sessao) => s.analise.abrirCaso(sessao, ENVIADO)],
     ['registrar a Classificação da Equipe', (s, sessao) => s.analise.classificar(sessao, { casoId: EM_ANALISE, classificacao: 'ALTA' })],
     ['fazer a Devolução', (s, sessao) => s.analise.devolver(sessao, { casoId: EM_ANALISE, orientacoes: 'Orientações.' })],
+    ['concluir o Caso', (s, sessao) => s.analise.concluir(sessao, 'caso-discutido-claudia')],
     [
       'incluir o Caso numa Reunião agendada',
       (s, sessao) =>

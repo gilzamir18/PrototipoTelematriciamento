@@ -16,6 +16,7 @@ import { definirArea } from '../nucleo/areas'
 import { agora, type Contexto } from '../nucleo/contexto'
 import { unidades } from '../organizacao/repositorio'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
+import { concluirCaso } from './conclusao'
 
 export type { ClassificacaoDaEquipe } from '../caso/repositorio'
 
@@ -74,8 +75,8 @@ export interface GestaoDoMatriciamento {
   casos: CasoNaGestao[]
 }
 
-/** Ações da Equipe na Análise; o bloco "Ações" (US 82) mostra as três últimas. */
-export type AcaoDaAnalise = 'CLASSIFICAR' | 'SOLICITAR_INFORMACOES' | 'AGENDAR' | 'DEVOLVER'
+/** Ações da Equipe sobre o Caso: Análise (classificar, pedir informações, agendar, devolver) e Acompanhamento (concluir). */
+export type AcaoDaAnalise = 'CLASSIFICAR' | 'SOLICITAR_INFORMACOES' | 'AGENDAR' | 'DEVOLVER' | 'CONCLUIR'
 
 /** Se a Conta pode fazer a ação agora; se não, por quê, em linguagem simples (US 81). */
 export type Disponibilidade = { disponivel: true } | { disponivel: false; motivo: string }
@@ -182,17 +183,24 @@ const SO_O_PROFISSIONAL_DE_REFERENCIA: Record<AcaoDaAnalise, string> = {
   SOLICITAR_INFORMACOES: 'Solicitar informações cabe à Equipe de matriciamento.',
   AGENDAR: 'Agendar a Reunião de matriciamento cabe ao Profissional de Referência.',
   DEVOLVER: 'Devolver à UBS cabe ao Profissional de Referência.',
+  CONCLUIR: 'Só o Profissional de Referência da Equipe pode concluir o Caso.',
 }
 
 /** Limite das orientações da Devolução: o mesmo dos textos da Solicitação (1.000 caracteres). */
 export const LIMITE_DAS_ORIENTACOES = 1000
 
-const ACOES_DA_ANALISE: readonly AcaoDaAnalise[] = ['CLASSIFICAR', 'SOLICITAR_INFORMACOES', 'AGENDAR', 'DEVOLVER']
+const ACOES_DA_ANALISE: readonly AcaoDaAnalise[] = ['CLASSIFICAR', 'SOLICITAR_INFORMACOES', 'AGENDAR', 'DEVOLVER', 'CONCLUIR']
 
 /** Pela máquina de estados: a ação vale no estado do Caso e para o Perfil da Conta? */
 function disponibilidade(caso: Caso, conta: ContaDaEquipe, acao: AcaoDaAnalise): Disponibilidade {
   const transicao = transicionar(caso.estado, acao)
   if (!transicao.ok) {
+    if (acao === 'CONCLUIR') {
+      if (caso.estado === 'CONCLUIDO') {
+        return { disponivel: false, motivo: 'Este Caso já foi concluído e agora é só para leitura.' }
+      }
+      return { disponivel: false, motivo: 'Disponível só com o Caso em acompanhamento.' }
+    }
     if (caso.estado === 'AGUARDANDO_INFORMACOES') {
       return { disponivel: false, motivo: 'O Caso aguarda a resposta da UBS ao pedido de informações.' }
     }
@@ -345,6 +353,14 @@ function criar(ctx: Contexto) {
       }
       casos.gravar(ctx, caso)
       return sucesso(vistaDaEquipe(ctx, caso, conta))
+    },
+
+    /**
+     * US 136: o Profissional de Referência conclui um Caso em Acompanhamento (EM_ACOMPANHAMENTO →
+     * CONCLUIDO, motivo CONCLUIDO). Depois de concluído, o Caso e o PTS ficam só para leitura (RF24).
+     */
+    concluir(sessao: Sessao, casoId: string): Resultado<CasoDaEquipe> {
+      return concluirCaso(ctx, sessao, casoId, vistaDaEquipe)
     },
   }
 }
