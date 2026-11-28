@@ -2,7 +2,7 @@
 
 Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a implementação, de qualquer empresa ou ferramenta. **Mantenha-o atualizado:** a cada merge na branch de integração, atualize a tabela de tickets e a data abaixo no mesmo push.
 
-Última atualização: 2026-11-28.
+Última atualização: 2026-11-28 (após o #16).
 
 ## Onde está cada coisa
 
@@ -35,10 +35,10 @@ Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a im
 | #13 | Gestão do matriciamento e Classificação da Equipe | #11 | mergeado |
 | #14 | Pedido de informações e resposta da UBS | #12, #13 | mergeado |
 | #15 | Devolução com orientações | #12, #13 | mergeado |
-| #16 | Agendar nova Reunião com um Caso | #12, #13 | em andamento (branch `ticket/16-agendar`) |
+| #16 | Agendar nova Reunião com um Caso | #12, #13 | mergeado |
 | #26 | Consulta do Coordenador da RAPS | #13 | mergeado |
-| #17 | Incluir Casos numa Reunião agendada | #16 | a fazer |
-| #19 | Andamento presencial e Registro do encontro | #16 | a fazer |
+| #17 | Incluir Casos numa Reunião agendada | #16 | em andamento (branch `ticket/17-incluir-casos`) |
+| #19 | Andamento presencial e Registro do encontro | #16 | em andamento (branch `ticket/19-andamento-registro`) |
 | #18 | Alterar Reunião agendada | #17 | a fazer |
 | #20 | Sala simulada com privacidade por Caso | #17, #19 | a fazer |
 | #21 | Casos não discutidos, Ata da Reunião e encerramento | #19 | a fazer |
@@ -54,8 +54,8 @@ Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a im
 
 Um ticket pode começar quando todos os que o bloqueiam estão **mergeados na integração**. Rode no máximo **2 tickets ao mesmo tempo**: é um limite de custo combinado com o tutor. Ordem sugerida, que respeita os bloqueios:
 
-1. Terminar #16.
-2. #17 e #19, depois de #16.
+1. ~~#16~~ (feito).
+2. #17 e #19 (em andamento).
 3. #18 (depois de #17) e #21 (depois de #19).
 4. #20 (depois de #17 e #19) e #22.
 5. #23 e #24.
@@ -71,7 +71,7 @@ Um ticket pode começar quando todos os que o bloqueiam estão **mergeados na in
    - Regras de negócio ficam só no backend simulado (`src/servico/<area>/`) e são testadas pela interface pública do serviço, com Vitest.
    - Cada ticket tem pelo menos um teste Playwright do caminho feliz com axe.
    - Não escreva testes de componente.
-   - A mudança de estado do Caso passa só por `servico/caso/aplicar.ts`; a da Reunião, pelo ponto único que o #16 criar.
+   - A mudança de estado do Caso passa só por `servico/caso/aplicar.ts`; a da Reunião, só por `servico/reuniao/aplicar.ts` (máquina em `reuniao/maquina-de-estados.ts`).
 4. Ao mexer em dados de demonstração, suba a `versao` da área.
 5. Rode em `prototipo01`, todos passando: `npm run lint`, `npm test`, `npm run typecheck`, `npm run build` e `PORTA_E2E=42NN npm run test:e2e`.
 6. Commits em pt-BR.
@@ -104,6 +104,9 @@ Foram tomadas durante a implementação, porque a spec e os mockups não as defi
 - Os Anexos aparecem numa aba, e não num cartão lateral como no mockup.
 - Não é possível remover um Anexo do rascunho.
 - A pergunta do Pedido de informações e a resposta da UBS aceitam até 1.000 caracteres.
+- O modal de agendamento tem "Horário do Caso" (horário e duração), que o mockup não mostra.
+- A duração de um Caso vai de 1 a 240 minutos, sem passar da meia-noite.
+- A Agenda da UBS mostra Reuniões com Casos de qualquer eSF da UBS; a UBS não vê o fim previsto da Reunião.
 - O Coordenador da RAPS também vê Casos em RASCUNHO (regra `casoVisivel`).
 - Regras de cadastro do #5:
   - uma Região só é inativada sem Unidades de Saúde ativas;
