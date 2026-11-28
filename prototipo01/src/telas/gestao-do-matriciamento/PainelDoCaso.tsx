@@ -9,6 +9,7 @@ import { ListaDeAnexos } from '@/telas/anexo/ListaDeAnexos'
 import { AbasDaSolicitacao } from '@/telas/caso/AbasDaSolicitacao'
 import { CabecalhoDoCaso, TituloDoCaso } from '@/telas/caso/CabecalhoDoCaso'
 import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
+import { OrientacoesDaDevolucao } from '@/telas/caso/OrientacoesDaDevolucao'
 import { PedidosDeInformacoes } from '@/telas/caso/PedidosDeInformacoes'
 import { formatarInstante } from '@/telas/solicitacao/formato'
 import { BlocoDeAcoes } from './BlocoDeAcoes'
@@ -64,15 +65,17 @@ export function PainelDoCaso({ casoId, abaAtual, aoAlterar, mudarAba }: Props) {
     aoAlterar()
   }
 
-  /** Depois de uma ação do bloco "Ações": relê o Caso, e a lista vai para a aba em que ele está agora. */
-  const reler = () => {
+  /**
+   * Depois de uma ação do bloco "Ações": relê o Caso, anuncia o `aviso` e devolve o foco ao Caso (o
+   * botão da ação pode ter sumido), e a lista vai para a aba em que ele está agora.
+   */
+  const reler = (novoAviso?: string) => {
     const relido = servico.analise.abrirCaso(sessao, casoId)
     setResultado(relido)
+    setAviso(novoAviso ?? '')
+    requestAnimationFrame(() => painel.current?.focus())
     if (relido.ok && relido.dados.aba !== abaAtual) mudarAba({ aba: relido.dados.aba })
     aoAlterar()
-    // O botão da ação pode sumir com o novo estado: o foco volta ao Caso, que anuncia o estado.
-    if (relido.ok) setAviso(`Ação registrada. O Caso agora está "${relido.dados.rotuloDoEstado}".`)
-    painel.current?.focus()
   }
 
   return (
@@ -115,6 +118,8 @@ export function PainelDoCaso({ casoId, abaAtual, aoAlterar, mudarAba }: Props) {
           </p>
         }
       />
+
+      {caso.devolucao && <OrientacoesDaDevolucao devolucao={caso.devolucao} nivel="h3" />}
 
       <AbasDaSolicitacao
         caso={caso}

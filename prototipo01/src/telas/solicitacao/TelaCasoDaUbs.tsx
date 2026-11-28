@@ -9,14 +9,16 @@ import { ListaDeAnexos } from '@/telas/anexo/ListaDeAnexos'
 import { AbasDaSolicitacao } from '@/telas/caso/AbasDaSolicitacao'
 import { CabecalhoDoCaso, TituloDoCaso } from '@/telas/caso/CabecalhoDoCaso'
 import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
+import { OrientacoesDaDevolucao } from '@/telas/caso/OrientacoesDaDevolucao'
 import { PedidosDeInformacoes } from '@/telas/caso/PedidosDeInformacoes'
 import { formatarInstante } from './formato'
 import { RespostaAoPedido } from './RespostaAoPedido'
 
 /**
- * O Caso visto pela UBS (US 65, 66): o estado em linguagem simples, a próxima ação e a Solicitação
- * nas abas da tela da Equipe (pág. 18), só para leitura. Um rascunho abre no assistente. Quando a
- * Equipe pede informações, a pergunta e o campo de resposta aparecem antes das abas (US 67).
+ * O Caso visto pela UBS (US 65, 66, 67, 68): o estado em linguagem simples, a próxima ação, as
+ * orientações da Equipe quando ela fez a Devolução, os pedidos de informações da Equipe com o campo
+ * de resposta e a Solicitação nas abas da tela da Equipe (pág. 18), só para leitura. Um rascunho
+ * abre no assistente.
  */
 export function TelaCasoDaUbs() {
   const { id = '' } = useParams()
@@ -65,6 +67,8 @@ export function TelaCasoDaUbs() {
           Solicitação enviada: só para leitura.
         </p>
       </section>
+
+      {caso.devolucao && <OrientacoesDaDevolucao devolucao={caso.devolucao} />}
 
       <PedidosDeInformacoes
         ref={pedidos}

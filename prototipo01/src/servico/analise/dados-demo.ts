@@ -13,6 +13,9 @@ import { casos, type Caso, type ClassificacaoDaEquipe } from '../caso/repositori
  *   Classificação da Equipe (Média) diferente da Classificação de risco da UBS (Baixo);
  * - a pergunta do pedido de informações do `caso-aguardando-francisca` da área `caso`.
  *
+ * Também completa a Devolução do `caso-devolvido-maria` (área `caso`): as orientações que a Profissional
+ * de Referência do CAPS AD Norte deixou à UBS Santa Esperança, com quem e quando, tirados do histórico.
+ *
  * Os protocolos (`0146` a `0149`) ficam abaixo dos da área `caso` (`0150` a `0157`), para o próximo Envio
  * continuar recebendo o `0158`; a ordem deles não segue a data do Envio (os números são ilustrativos). Os Envios
  * ficam todos antes do dia corrente, para o primeiro Envio do ano novo receber o `0001`.
@@ -292,11 +295,31 @@ function completarPedidosDeInformacoes(ctx: Contexto) {
   }
 }
 
+/** Orientações dos Casos devolvidos da área `caso`; quem devolveu e quando vêm do histórico do Caso. */
+const DEVOLUCOES: { casoId: string; orientacoes: string }[] = [
+  {
+    casoId: 'caso-devolvido-maria',
+    orientacoes:
+      'A eSF pode conduzir o Caso. Use o AUDIT-C nas consultas de rotina para rastrear o uso de álcool e faça a ' +
+      'intervenção breve: devolva o resultado sem julgamento, combine uma meta com a usuária e reavalie em 30 dias. ' +
+      'Envolva a mãe no cuidado dos netos e ofereça o grupo de apoio da UBS. Se surgirem sinais de dependência, ' +
+      'abstinência ou risco, envie uma nova Solicitação ao CAPS AD.',
+  },
+]
+
+function completarDevolucao(ctx: Contexto, { casoId, orientacoes }: (typeof DEVOLUCOES)[number]) {
+  const caso = casos.obter(ctx, casoId)
+  const devolucao = caso?.historico.find((evento) => evento.acao === 'DEVOLVER')
+  if (!caso || !devolucao) throw new Error(`Dados de demonstração da Análise: ${casoId} não foi devolvido.`)
+  casos.gravar(ctx, { ...caso, devolucao: { orientacoes, contaId: devolucao.contaId, em: devolucao.em } })
+}
+
 export const dadosDemo = definirDadosDemo({
   ordem: 60,
-  versao: 2,
+  versao: 3,
   carregar(ctx) {
     for (const dados of CASOS) carregar(ctx, dados)
+    for (const devolucao of DEVOLUCOES) completarDevolucao(ctx, devolucao)
     completarPedidosDeInformacoes(ctx)
   },
 })

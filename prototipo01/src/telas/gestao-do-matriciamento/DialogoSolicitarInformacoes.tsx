@@ -32,7 +32,7 @@ export function SolicitarInformacoes({
 }: {
   caso: CasoDaEquipe
   rotulo: string
-  aoConcluir: () => void
+  aoConcluir: (aviso?: string) => void
 }) {
   const { sessao } = useSessaoAutenticada()
   const servico = useServico()
@@ -79,7 +79,7 @@ export function SolicitarInformacoes({
           if (!concluiu.current) return
           concluiu.current = false
           evento.preventDefault()
-          aoConcluir()
+          aoConcluir('Pergunta enviada à UBS. O Caso agora aguarda a resposta dela.')
         }}
       >
         <form ref={formulario} noValidate onSubmit={enviar} className="grid gap-4">

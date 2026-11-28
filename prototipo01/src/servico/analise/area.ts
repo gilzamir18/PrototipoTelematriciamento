@@ -13,7 +13,7 @@ import { casoVisivel } from '../caso/visibilidade'
 import { contas, type Conta } from '../contas/repositorio'
 import { equipesDeMatriciamento } from '../equipe/repositorio'
 import { definirArea } from '../nucleo/areas'
-import type { Contexto } from '../nucleo/contexto'
+import { agora, type Contexto } from '../nucleo/contexto'
 import { unidades } from '../organizacao/repositorio'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
 
@@ -184,6 +184,9 @@ const SO_O_PROFISSIONAL_DE_REFERENCIA: Record<AcaoDaAnalise, string> = {
   DEVOLVER: 'Devolver à UBS cabe ao Profissional de Referência.',
 }
 
+/** Limite das orientações da Devolução: o mesmo dos textos da Solicitação (1.000 caracteres). */
+export const LIMITE_DAS_ORIENTACOES = 1000
+
 const ACOES_DA_ANALISE: readonly AcaoDaAnalise[] = ['CLASSIFICAR', 'SOLICITAR_INFORMACOES', 'AGENDAR', 'DEVOLVER']
 
 /** Pela máquina de estados: a ação vale no estado do Caso e para o Perfil da Conta? */
@@ -312,6 +315,36 @@ function criar(ctx: Contexto) {
       if (!caso.ok) return caso
       casos.gravar(ctx, caso.dados)
       return sucesso(vistaDaEquipe(ctx, caso.dados, conta))
+    },
+
+    /**
+     * US 80: o Profissional de Referência faz a Devolução: conclui sem Reunião o Caso em análise que a
+     * UBS pode conduzir sozinha, com orientações escritas, que a UBS lê no Caso (US 68).
+     */
+    devolver(sessao: Sessao, entrada: { casoId: string; orientacoes: string }): Resultado<CasoDaEquipe> {
+      const autorizacao = autorizar(ctx, sessao, perfisDaAcao('DEVOLVER'))
+      if (!autorizacao.ok) return autorizacao
+      const conta = autorizacao.dados as ContaDaEquipe
+      const acesso = casoVisivel(ctx, conta, entrada.casoId)
+      if (!acesso.ok) return acesso
+      const devolvido = aplicar(ctx, acesso.dados, 'DEVOLVER', conta.id)
+      if (!devolvido.ok) return devolvido
+      const orientacoes = entrada.orientacoes.trim()
+      if (!orientacoes) {
+        return falha(CODIGOS.CAMPOS_INVALIDOS, 'Escreva as orientações à UBS para devolver o Caso.', {
+          orientacoes: 'Escreva as orientações à UBS.',
+        })
+      }
+      if (orientacoes.length > LIMITE_DAS_ORIENTACOES) {
+        const mensagem = `As orientações podem ter até ${LIMITE_DAS_ORIENTACOES.toLocaleString('pt-BR')} caracteres.`
+        return falha(CODIGOS.CAMPOS_INVALIDOS, mensagem, { orientacoes: mensagem })
+      }
+      const caso = {
+        ...devolvido.dados,
+        devolucao: { orientacoes, contaId: conta.id, em: agora(ctx) },
+      }
+      casos.gravar(ctx, caso)
+      return sucesso(vistaDaEquipe(ctx, caso, conta))
     },
   }
 }

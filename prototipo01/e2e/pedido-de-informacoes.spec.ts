@@ -26,7 +26,7 @@ test('a Equipe pede informações, a UBS responde, e o Caso volta à Análise', 
   await dialogo.getByRole('button', { name: 'Enviar pergunta' }).click()
 
   await expect(dialogo).toHaveCount(0)
-  await expect(caso.getByText('Ação registrada. O Caso agora está "Aguardando a UBS".')).toBeVisible()
+  await expect(caso.getByText('Pergunta enviada à UBS. O Caso agora aguarda a resposta dela.')).toBeVisible()
   await expect(caso).toBeFocused()
   const pedidos = caso.getByRole('region', { name: 'Pedidos de informações' })
   await expect(pedidos).toContainText(PERGUNTA)
