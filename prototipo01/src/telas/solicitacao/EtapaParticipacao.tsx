@@ -1,9 +1,10 @@
-import { ClipboardCheckIcon, EyeIcon, MessageCircleIcon, UsersRoundIcon } from 'lucide-react'
+import { ClipboardCheckIcon, EyeIcon, MessageCircleIcon, PaperclipIcon, UsersRoundIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import type { Participacao, ParticipacaoEEnvio } from '@/servico/caso/area'
+import { AnexosDaSolicitacao } from '@/telas/anexo/AnexosDaSolicitacao'
 import { CartaoDeTexto, descritoPor, ErroDoCampo, Obrigatorio } from './campos'
 import { MolduraDaEtapa } from './MolduraDaEtapa'
 import { PARTICIPACOES } from './rotulos'
@@ -11,8 +12,8 @@ import type { PropsDaEtapa } from './tipos'
 import { useEtapa } from './use-etapa'
 
 /**
- * Etapa 6 "Participação e envio" (pág. 16; US 47, 52), sem os Anexos e sem o Envio, que chegam em
- * outros tickets. "Visualizar resumo da solicitação" grava a etapa e abre o resumo.
+ * Etapa 6 "Participação e envio" (pág. 16; US 47, 52), com os Anexos (US 55–58) e sem o Envio, que
+ * chega em outro ticket. "Visualizar resumo da solicitação" grava a etapa e abre o resumo.
  */
 export function EtapaParticipacao({ casoId, inicial, numero, total, titulo, limites, aoSalvar, irPara }: PropsDaEtapa<'participacao'>) {
   const etapa = useEtapa({ casoId, etapa: 'participacao', inicial, aoSalvar, irPara })
@@ -47,13 +48,21 @@ export function EtapaParticipacao({ casoId, inicial, numero, total, titulo, limi
         <CartaoDeTexto
           id="observacoes"
           icone={MessageCircleIcon}
-          className="lg:col-span-2"
           rotulo="Observações adicionais"
           ajuda="Informações complementares relevantes (ex.: demandas urgentes, articulações necessárias, riscos etc.)."
           valor={valores.observacoes}
           limite={limites.texto}
           erro={erros.observacoes}
           aoMudar={(valor) => mudar('observacoes', valor)}
+        />
+        <AnexosDaSolicitacao
+          casoId={casoId}
+          categoria="OUTRO"
+          icone={PaperclipIcon}
+          titulo="Anexos"
+          descricao="Anexe documentos que possam apoiar a discussão do caso (ex.: relatórios, evolução, exames, PTS, genograma, ecomapa etc.)."
+          rotuloDoBotao="Anexar arquivo"
+          aoAnexar={aoSalvar}
         />
       </div>
 

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useServico } from '@/contexto-servico'
 import { useSessaoAutenticada } from '@/contexto-sessao'
 import { ErroDoServico } from '@/navegacao/ErroDoServico'
+import type { AnexoListado, CategoriaDoAnexo } from '@/servico/anexo/area'
 import type { OpcoesDaSolicitacao, SolicitacaoAberta } from '@/servico/caso/area'
 import { formatarData, formatarInstante } from './formato'
 import { NATUREZAS, NECESSIDADES, PARTICIPACOES, RISCOS, rotuloDe } from './rotulos'
@@ -23,7 +24,9 @@ export function TelaResumoDaSolicitacao() {
   const aberta = servico.caso.abrirSolicitacao(sessao, id)
   if (!aberta.ok) return <ErroDoServico erro={aberta.erro} />
   const solicitacao = aberta.dados
-  const secoes = linhasPorEtapa(solicitacao, opcoes.dados)
+  const anexos = servico.anexo.anexosDoCaso(sessao, id)
+  if (!anexos.ok) return <ErroDoServico erro={anexos.erro} />
+  const secoes = linhasPorEtapa(solicitacao, opcoes.dados, anexos.dados)
   const total = solicitacao.etapas.length
 
   return (
@@ -107,13 +110,18 @@ export function TelaResumoDaSolicitacao() {
 }
 
 /** O que cada etapa mostra no resumo, com os rótulos da tela. Só exibição. */
-function linhasPorEtapa(s: SolicitacaoAberta, opcoes: OpcoesDaSolicitacao): Linha[][] {
+function linhasPorEtapa(s: SolicitacaoAberta, opcoes: OpcoesDaSolicitacao, anexos: AnexoListado[]): Linha[][] {
   const { identificacao: i, contextualizacao: c, historia: h, familiaETerritorio: f, avaliacao: a, participacao: p } = s
   const nomeDe = (lista: { id: string; nome: string }[], valor: string | null) =>
     lista.find((item) => item.id === valor)?.nome ?? ''
   const necessidades = NECESSIDADES.filter((n) => a.necessidadesDeApoio.includes(n.valor)).map((n) =>
     n.valor === 'OUTRA' ? `Outra: ${a.outraNecessidade}` : n.rotulo,
   )
+  const nomesDosAnexos = (categoria?: CategoriaDoAnexo) =>
+    anexos
+      .filter((anexo) => !categoria || anexo.categoria === categoria)
+      .map((anexo) => anexo.nome)
+      .join('\n')
   return [
     [
       ['Unidade de Saúde (CSF/UBS)', s.ubs.nome],
@@ -152,6 +160,8 @@ function linhasPorEtapa(s: SolicitacaoAberta, opcoes: OpcoesDaSolicitacao): Linh
       ['Rede de apoio', f.redeDeApoio],
       ['Condições do território e ambiente de vida', f.condicoesDoTerritorio],
       ['Fatores de proteção e de risco no território (opcional)', f.fatoresDeProtecaoERisco],
+      ['Genograma (opcional)', nomesDosAnexos('GENOGRAMA')],
+      ['Ecomapa (opcional)', nomesDosAnexos('ECOMAPA')],
     ],
     [
       ['Análise da equipe sobre o caso', a.visaoDaEsf],
@@ -167,6 +177,7 @@ function linhasPorEtapa(s: SolicitacaoAberta, opcoes: OpcoesDaSolicitacao): Linh
         p.participacaoDaFamilia ? rotuloDe(PARTICIPACOES, p.participacaoDaFamilia) : '',
       ],
       ['Observações adicionais', p.observacoes],
+      ['Anexos (opcional)', nomesDosAnexos()],
       ['Confirmação de veracidade e autorização de compartilhamento', p.confirmacao ? 'Confirmada' : ''],
     ],
   ]

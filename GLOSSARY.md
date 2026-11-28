@@ -56,6 +56,10 @@ _Evitar_: pedido de matriciamento, compartilhamento do cuidado
 Formulário em seis etapas no qual a UBS descreve o Caso e o apoio que pede; é identificada por um protocolo.
 _Evitar_: documento de matriciamento, relato, encaminhamento
 
+**Anexo**:
+Arquivo (PDF, PNG ou JPG de até 10 MB) juntado à Solicitação, como o genograma, o ecomapa ou um relatório; o protótipo guarda só o nome, o tipo, o tamanho, quem enviou e quando.
+_Evitar_: documento (sozinho), arquivo do caso
+
 **Pré-matriciamento**:
 Etapa em que a UBS prepara a Solicitação, antes do Envio.
 _Evitar_: triagem, análise da Equipe

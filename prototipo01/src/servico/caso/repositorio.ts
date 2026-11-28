@@ -50,7 +50,7 @@ export interface HistoriaEIntervencoes {
   compartilhamento: string
 }
 
-/** Etapa 4, "Família e território" (pág. 14). Genograma e ecomapa são Anexos (outro ticket). */
+/** Etapa 4, "Família e território" (pág. 14). Genograma e ecomapa são Anexos (área `anexo`). */
 export interface FamiliaETerritorio {
   configuracaoFamiliar: string
   redeDeApoio: string
