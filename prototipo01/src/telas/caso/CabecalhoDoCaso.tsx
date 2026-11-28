@@ -4,7 +4,7 @@ import type { CasoParaLeitura } from '@/servico/caso/area'
 import { formatarData } from '@/telas/solicitacao/formato'
 import { RISCOS, rotuloDe } from '@/telas/solicitacao/rotulos'
 
-const COR_DO_RISCO = {
+export const COR_DO_RISCO = {
   ALTO: 'bg-risco-alto text-risco-alto-foreground',
   MEDIO: 'bg-risco-medio text-risco-medio-foreground',
   BAIXO: 'bg-risco-baixo text-risco-baixo-foreground',

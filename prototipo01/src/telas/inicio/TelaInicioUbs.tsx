@@ -23,6 +23,7 @@ import { useSessaoAutenticada } from '@/contexto-sessao'
 import { ErroDoServico } from '@/navegacao/ErroDoServico'
 import { rotasDasTelas } from '@/navegacao/rotas'
 import { permite } from '@/navegacao/tipos'
+import { FaixaTelematriciamentoAgendado } from '@/telas/reuniao/FaixaTelematriciamentoAgendado'
 import { TabelaDeCasos } from '@/telas/solicitacao/TabelaDeCasos'
 
 /** Quantos Casos "Minhas Solicitações" mostra; "Ver todas" leva à lista completa. */
@@ -70,6 +71,8 @@ export function TelaInicioUbs() {
           </div>
         </dl>
       </section>
+
+      <FaixaTelematriciamentoAgendado />
 
       <nav aria-label="Atalhos">
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
