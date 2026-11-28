@@ -25,7 +25,7 @@ import { aplicarNaReuniao } from './aplicar'
 import type { PessoaDaReuniao, ReuniaoAgendada, ReuniaoParaLeitura } from './area'
 import { avisosDeConflito, type AvisoDeConflito } from './conflitos'
 import { ehFuturo } from './horarios'
-import { perfisDaAcaoNaReuniao, type AcaoDaReuniao } from './maquina-de-estados'
+import { perfisDaAcaoNaReuniao, transicionarReuniao, type AcaoDaReuniao } from './maquina-de-estados'
 import { reunioes, type Reuniao } from './repositorio'
 import { DURACAO_MAXIMA_EM_MINUTOS, errosDaComposicao, errosDoCasoNaReuniaoAgendada } from './validacao'
 
@@ -53,6 +53,8 @@ export interface AlteracaoDeComposicao {
 
 /** O que os diálogos de alteração precisam: data mínima, limite de duração e Matriciadores ativos da Equipe. */
 export interface OpcoesDeAlteracao {
+  /** `true` enquanto a Reunião aceita alterações (AGENDADA): a tela só mostra as ações nesse caso. */
+  alteravel: boolean
   hoje: string
   duracaoMaximaEmMinutos: number
   matriciadores: PessoaDaReuniao[]
@@ -105,8 +107,9 @@ export function operacoesDeAlteracao(ctx: Contexto, paraLeitura: (reuniao: Reuni
     opcoesDeAlteracao(sessao: Sessao, reuniaoId: string): Resultado<OpcoesDeAlteracao> {
       const acesso = daReferencia(sessao, reuniaoId, 'REAGENDAR')
       if (!acesso.ok) return acesso
-      const { equipe } = acesso.dados
+      const { equipe, reuniao } = acesso.dados
       return sucesso({
+        alteravel: transicionarReuniao(reuniao.estado, 'REAGENDAR').ok,
         hoje: hoje(ctx),
         duracaoMaximaEmMinutos: DURACAO_MAXIMA_EM_MINUTOS,
         matriciadores: contas

@@ -40,6 +40,14 @@ import { useFocoNoPrimeiroErro } from '@/telas/organizacao/formulario'
 import { descritoPor, ErroDoCampo, Obrigatorio } from '@/telas/solicitacao/campos'
 import { dataComDiaDaSemana, minutos } from './formato'
 
+/** `true` se o serviço deixa a Conta alterar a Reunião agora (Profissional de Referência da Equipe, Reunião AGENDADA). */
+function useReuniaoAlteravel(reuniaoId: string): boolean {
+  const { sessao } = useSessaoAutenticada()
+  const servico = useServico()
+  const opcoes = servico.reuniao.opcoesDeAlteracao(sessao, reuniaoId)
+  return opcoes.ok && opcoes.dados.alteravel
+}
+
 /** Resultado anunciado na TelaDaReuniao após concluir uma alteração (US 96–100). */
 export interface AlteracaoConcluida {
   mensagem: string
@@ -58,8 +66,7 @@ export function AcoesDaReuniaoAgendada({
   reuniao: ReuniaoParaLeitura
   aoConcluir: (resultado: AlteracaoConcluida) => void
 }) {
-  const { conta } = useSessaoAutenticada()
-  if (conta.perfil !== 'PROFISSIONAL_REFERENCIA' || reuniao.estado !== 'AGENDADA') return null
+  if (!useReuniaoAlteravel(reuniao.reuniaoId)) return null
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -83,8 +90,7 @@ export function AcoesDoCasoNaReuniaoAgendada({
   caso: CasoDaReuniao
   aoConcluir: (resultado: AlteracaoConcluida) => void
 }) {
-  const { conta } = useSessaoAutenticada()
-  if (conta.perfil !== 'PROFISSIONAL_REFERENCIA' || reuniao.estado !== 'AGENDADA') return null
+  if (!useReuniaoAlteravel(reuniao.reuniaoId)) return null
 
   return (
     <div className="flex flex-wrap items-center gap-2">

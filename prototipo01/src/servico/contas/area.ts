@@ -71,6 +71,9 @@ export interface OpcoesDoFormulario {
   caps: { id: string; nome: string; regiao: string }[]
 }
 
+/** Limite do motivo da inativação de uma Conta (US 17, 18, 22). */
+export const LIMITE_DO_MOTIVO_DA_INATIVACAO = 200
+
 export const CODIGOS_DE_CONTAS = {
   /** Alterar ou inativar uma Conta que já está inativada. */
   CONTA_INATIVA: 'CONTA_INATIVA',
@@ -254,6 +257,9 @@ function criar(ctx: Contexto) {
       const { gestor, conta } = mantida.dados
       if (!conta.ativa) return falha(CODIGOS_DE_CONTAS.CONTA_INATIVA, 'Esta Conta já está inativada.')
       if (!motivo.trim()) return camposInvalidos({ motivo: 'Informe o motivo da inativação.' })
+      if (motivo.trim().length > LIMITE_DO_MOTIVO_DA_INATIVACAO) {
+        return camposInvalidos({ motivo: `O motivo pode ter até ${LIMITE_DO_MOTIVO_DA_INATIVACAO} caracteres.` })
+      }
       return sucesso(paraGerenciada(ctx, inativarConta(ctx, conta, motivo.trim(), { por: gestor.id })))
     },
   }

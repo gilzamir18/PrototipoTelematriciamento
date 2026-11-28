@@ -40,7 +40,7 @@ export function TelaAgenda() {
         <ul className="space-y-4" aria-label="Reuniões de matriciamento">
           {agenda.dados.map((reuniao) => (
             <li key={reuniao.reuniaoId}>
-              <CartaoDaReuniao reuniao={reuniao} daEquipe={daEquipe} contaId={conta.id} />
+              <CartaoDaReuniao reuniao={reuniao} daEquipe={daEquipe} />
             </li>
           ))}
         </ul>
@@ -49,7 +49,7 @@ export function TelaAgenda() {
   )
 }
 
-function CartaoDaReuniao({ reuniao, daEquipe, contaId }: { reuniao: ReuniaoParaLeitura; daEquipe: boolean; contaId: string }) {
+function CartaoDaReuniao({ reuniao, daEquipe }: { reuniao: ReuniaoParaLeitura; daEquipe: boolean }) {
   const titulo = `titulo-reuniao-${reuniao.reuniaoId}`
   const composicao = [reuniao.profissionalDeReferencia, ...reuniao.composicao]
     .filter((pessoa) => pessoa !== null)
@@ -124,7 +124,7 @@ function CartaoDaReuniao({ reuniao, daEquipe, contaId }: { reuniao: ReuniaoParaL
               </Link>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
-                {reuniao.modalidade === 'REMOTO' && caso.participantesDaUbs.some((p) => p.contaId === contaId) && (
+                {caso.podeAcessarSala && (
                   <Button asChild size="sm">
                     <Link to={`/agenda/${reuniao.reuniaoId}/sala?caso=${caso.casoId}`}>
                       <VideoIcon aria-hidden="true" />
@@ -141,7 +141,7 @@ function CartaoDaReuniao({ reuniao, daEquipe, contaId }: { reuniao: ReuniaoParaL
       </ul>
       {daEquipe && (
         <div className="flex flex-wrap items-center gap-2">
-          {reuniao.modalidade === 'REMOTO' && reuniao.estado === 'EM_ANDAMENTO' && (
+          {reuniao.podeAcessarSala && (
             <Button asChild>
               <Link to={`/agenda/${reuniao.reuniaoId}/sala`}>
                 <VideoIcon aria-hidden="true" />

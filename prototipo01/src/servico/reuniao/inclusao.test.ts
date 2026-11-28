@@ -193,7 +193,7 @@ describe('aviso de conflito com outra Reunião, sem bloqueio (US 91)', () => {
 
     expect(incluido).toMatchObject({
       ok: true,
-      dados: { avisos: [{ tipo: 'ESF', mensagem: 'A eSF Jacarandá já tem outro Caso das 09:00 às 10:00, em outra Reunião (CAPS AD Norte).' }] },
+      dados: { avisos: [{ tipo: 'ESF', mensagem: 'A eSF Jacarandá já tem outro Caso das 09:00 às 10:00, em outra Reunião de matriciamento.' }] },
     })
   })
 

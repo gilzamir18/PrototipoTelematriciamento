@@ -8,10 +8,8 @@
  * para a UBS escolher uma Equipe ativa. O Caso de origem não é alterado.
  */
 import type { Conta } from '../contas/repositorio'
-import { equipesDeMatriciamento } from '../equipe/repositorio'
 import { agora, type Contexto } from '../nucleo/contexto'
 import { hoje } from '../nucleo/datas'
-import { unidades } from '../organizacao/repositorio'
 import { registros } from '../registro/repositorio'
 import { falha, sucesso, type Resultado } from '../resultado'
 import { completarSolicitacao } from './etapas'
@@ -23,6 +21,7 @@ import {
   type MotivoDaConclusao,
 } from './maquina-de-estados'
 import { casos, type Caso } from './repositorio'
+import { ehServicoMatriciadorDaUbs } from './servicos-matriciadores'
 import { casoVisivel } from './visibilidade'
 
 /** Resumo de um Caso vinculado (origem ou derivado), já filtrado por `casoVisivel`. */
@@ -138,14 +137,6 @@ export function vinculosDoCasoParaConta(ctx: Contexto, conta: Conta, caso: Caso)
   }
 }
 
-function equipeAtivaNaRegiao(ctx: Contexto, equipeId: string | null, ubsId: string): boolean {
-  if (!equipeId) return false
-  const ubs = unidades.obter(ctx, ubsId)
-  const equipe = equipesDeMatriciamento.obter(ctx, equipeId)
-  const caps = equipe ? unidades.obter(ctx, equipe.capsId) : undefined
-  return Boolean(ubs && equipe?.ativa && caps?.ativa && caps.tipo === 'CAPS' && caps.regiaoId === ubs.regiaoId)
-}
-
 /**
  * Cria um Caso derivado em RASCUNHO a partir de `casoDeOrigemId` para um Profissional da UBS.
  * O Caso de origem não sofre nenhuma alteração; Anexos não são copiados.
@@ -169,7 +160,7 @@ export function derivarCaso(
 
   const copia = structuredClone(completarSolicitacao(origem.solicitacao))
   copia.identificacao.dataDaSolicitacao = hoje(ctx)
-  if (!equipeAtivaNaRegiao(ctx, copia.identificacao.equipeId, origem.ubsId)) {
+  if (!ehServicoMatriciadorDaUbs(ctx, copia.identificacao.equipeId, origem.ubsId)) {
     copia.identificacao.equipeId = null
   }
   copia.participacao.confirmacao = false

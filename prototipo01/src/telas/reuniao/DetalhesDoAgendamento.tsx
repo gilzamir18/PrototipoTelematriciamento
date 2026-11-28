@@ -63,7 +63,7 @@ export function VerDetalhesDoAgendamento({
 }
 
 function Detalhes({ casoId }: { casoId: string }) {
-  const { sessao, conta } = useSessaoAutenticada()
+  const { sessao } = useSessaoAutenticada()
   const servico = useServico()
   const [resultado] = useState(() => servico.reuniao.agendamentoDoCaso(sessao, casoId))
   const cabecalho = (
@@ -95,12 +95,8 @@ function Detalhes({ casoId }: { casoId: string }) {
   }
   const reuniao = resultado.dados
   const caso = reuniao.casos[0]
-  const daEquipeDaReuniao =
-    reuniao.profissionalDeReferencia?.contaId === conta.id || reuniao.composicao.some((p) => p.contaId === conta.id)
-  const participaDaUbs = conta.perfil === 'PROFISSIONAL_UBS' && caso.participantesDaUbs.some((p) => p.contaId === conta.id)
-  const mostrarSala =
-    reuniao.modalidade === 'REMOTO' && ((daEquipeDaReuniao && reuniao.estado === 'EM_ANDAMENTO') || participaDaUbs)
-  const destinoDaSala = participaDaUbs ? `/agenda/${reuniao.reuniaoId}/sala?caso=${caso.casoId}` : `/agenda/${reuniao.reuniaoId}/sala`
+  const mostrarSala = reuniao.podeAcessarSala || caso.podeAcessarSala
+  const destinoDaSala = caso.podeAcessarSala ? `/agenda/${reuniao.reuniaoId}/sala?caso=${caso.casoId}` : `/agenda/${reuniao.reuniaoId}/sala`
 
   return (
     <>

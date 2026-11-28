@@ -415,7 +415,8 @@ export function operacoesDaSala(
       mensagem: encerrado
         ? 'O registro do encontro e os encaminhamentos foram salvos com sucesso. A discussão do seu Caso foi encerrada pela Equipe de matriciamento.'
         : 'O seu Caso foi marcado como não discutido nesta Reunião e voltou para Em análise.',
-      fimReal: item.fimReal ?? reuniao.fimReal,
+      // Só o fim do Caso da UBS: o fim da Reunião inteira deixaria deduzir os outros Casos.
+      fimReal: item.fimReal,
       caso: casoDoParticipante(ctx, item),
     })
   }

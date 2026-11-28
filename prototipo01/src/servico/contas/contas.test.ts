@@ -328,6 +328,17 @@ describe('alterar Conta', () => {
 })
 
 describe('inativar Conta', () => {
+  it('recusa motivo de inativação com mais de 200 caracteres, sem inativar a Conta', () => {
+    const servico = criarServicoDeTeste()
+    const resultado = servico.contas.inativar(entrarComo(servico, ADMINISTRADOR), 'conta-paulo-mendes', { motivo: 'x'.repeat(201) })
+
+    expect(resultado).toMatchObject({
+      ok: false,
+      erro: { codigo: 'CAMPOS_INVALIDOS', campos: { motivo: 'O motivo pode ter até 200 caracteres.' } },
+    })
+    expect(servico.contas.inativar(entrarComo(servico, ADMINISTRADOR), 'conta-paulo-mendes', { motivo: 'x'.repeat(200) }).ok).toBe(true)
+  })
+
   it('Coordenador da RAPS inativa um Profissional de Referência, que não entra mais e vê o motivo', () => {
     const servico = criarServicoDeTeste()
 

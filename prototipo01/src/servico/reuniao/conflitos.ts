@@ -4,8 +4,9 @@
  * em outra Reunião AGENDADA ou EM_ANDAMENTO. Dentro da mesma Reunião, a sobreposição é recusada
  * (`errosDoCasoNaReuniaoAgendada`, em `validacao.ts`).
  *
- * O aviso vai só à Equipe que agenda: diz quem está ocupado, quando e em que CAPS, sem revelar o
- * outro Caso.
+ * O aviso vai só à Equipe que agenda: diz quem está ocupado e quando, sem revelar o outro Caso.
+ * O CAPS só é dito quando a outra Reunião é da mesma Equipe: dizer que a eSF tem um Caso com outra
+ * Equipe revelaria a ela um Caso que não lhe foi enviado (spec, "Organização, Contas e visibilidade").
  */
 import { casos } from '../caso/repositorio'
 import { contas } from '../contas/repositorio'
@@ -45,8 +46,10 @@ export function avisosDeConflito(ctx: Contexto, reuniao: Reuniao, casoId: string
     .filter((outra) => outra.id !== reuniao.id && outra.data === reuniao.data && EM_CURSO.includes(outra.estado))
     .sort((a, b) => a.inicio.localeCompare(b.inicio))
   for (const outra of outras) {
+    const ondeEsta =
+      outra.equipeId === reuniao.equipeId ? `em outra Reunião (${nomeDoCaps(ctx, outra.equipeId)})` : 'em outra Reunião de matriciamento'
     const quando = (item: { horario: string; duracaoEmMinutos: number }) =>
-      `das ${item.horario} às ${somarMinutos(item.horario, item.duracaoEmMinutos)}, em outra Reunião (${nomeDoCaps(ctx, outra.equipeId)})`
+      `das ${item.horario} às ${somarMinutos(item.horario, item.duracaoEmMinutos)}, ${ondeEsta}`
     const cruzados = outra.casos.filter((item) => OCUPAM_O_HORARIO.includes(item.situacao) && seSobrepoem(item, caso))
     if (cruzados.length === 0) continue
     for (const contaId of reuniao.composicao.filter((id) => outra.composicao.includes(id))) {

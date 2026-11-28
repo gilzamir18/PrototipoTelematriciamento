@@ -52,6 +52,7 @@ describe('opções de alteração da Reunião', () => {
     expect(servico.reuniao.opcoesDeAlteracao(entrarComo(servico, CARLOS), REUNIAO_MATEUS)).toEqual({
       ok: true,
       dados: {
+        alteravel: true,
         hoje: '2026-04-16',
         duracaoMaximaEmMinutos: 240,
         matriciadores: [
@@ -60,6 +61,14 @@ describe('opções de alteração da Reunião', () => {
         ],
       },
     })
+  })
+
+  it('deixa de ser alterável depois que a Reunião começa', () => {
+    const servico = criarServicoDeTeste()
+    const carlos = entrarComo(servico, CARLOS)
+    servico.reuniao.iniciar(carlos, REUNIAO_MATEUS)
+
+    expect(servico.reuniao.opcoesDeAlteracao(carlos, REUNIAO_MATEUS)).toMatchObject({ ok: true, dados: { alteravel: false } })
   })
 
   it.each([
