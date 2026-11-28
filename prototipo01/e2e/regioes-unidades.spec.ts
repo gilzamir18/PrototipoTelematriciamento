@@ -61,6 +61,7 @@ test('o Administrador do sistema cadastra, altera e inativa uma Região e um CAP
   await confirmacao.getByRole('button', { name: 'Inativar' }).click()
   await expect(page.getByRole('status')).toHaveText('Unidade de Saúde inativada: CAPS AD Leste II.')
   await expect(secaoLeste.getByRole('listitem')).toContainText('Inativa')
+  await expect(secaoLeste.getByRole('button', { name: 'Alterar CAPS AD Leste II' })).toBeFocused()
 
   // Sem Unidades de Saúde ativas, a Região pode ser inativada.
   await (await abrirMenu(page)).getByRole('link', { name: 'Regiões' }).click()

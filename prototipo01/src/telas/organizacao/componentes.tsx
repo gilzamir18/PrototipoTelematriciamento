@@ -1,5 +1,5 @@
 import { CircleAlertIcon, PencilIcon, PowerOffIcon } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   AlertDialog,
@@ -110,9 +110,19 @@ export function ConfirmarInativacao({
   onConfirmar: () => Resultado<unknown>
 }) {
   const [erro, setErro] = useState<Erro | null>(null)
+  const inativou = useRef(false)
   return (
     <AlertDialog open onOpenChange={(aberto) => !aberto && onCancelar()}>
-      <AlertDialogContent>
+      <AlertDialogContent
+        onCloseAutoFocus={(evento) => {
+          // O botão "Inativar" sumiu da linha: o foco vai para o "Alterar" do mesmo registro.
+          const alterar = inativou.current && document.querySelector<HTMLElement>(`[aria-label="${CSS.escape(`Alterar ${nome}`)}"]`)
+          if (alterar) {
+            evento.preventDefault()
+            alterar.focus()
+          }
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>Inativar {nome}?</AlertDialogTitle>
           <AlertDialogDescription>{explicacao}</AlertDialogDescription>
@@ -123,6 +133,7 @@ export function ConfirmarInativacao({
           <Button
             onClick={() => {
               const resultado = onConfirmar()
+              inativou.current = resultado.ok
               if (!resultado.ok) setErro(resultado.erro)
             }}
           >
