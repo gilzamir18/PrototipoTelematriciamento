@@ -14,7 +14,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
 
-This repo is `documentospetsaudedigital-rgb/PrototipoTelematriciamento`. `gh` infers it from `git remote -v` automatically when run inside a clone.
+This repo's issues live in the fork `gilzamir18/PrototipoTelematriciamento`, **not** in the upstream `documentospetsaudedigital-rgb/PrototipoTelematriciamento`. Never create, comment on, label or close anything in the upstream repo. Inside this clone `gh` defaults to the upstream parent, and the installed `gh` is too old for `gh repo set-default`, so pass `--repo gilzamir18/PrototipoTelematriciamento` on every `gh issue`/`gh pr`/`gh label` command, and use `repos/gilzamir18/PrototipoTelematriciamento/...` in every `gh api` path. The previous spec and review issues (#1–#9 there) remain in the upstream repo for reference only; cite them as `documentospetsaudedigital-rgb/PrototipoTelematriciamento#<n>`.
 
 File issues only into the user's own repo. Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it. In a fork, `gh` can default to the upstream parent, so before the first `gh issue create` of a session, check the target with `gh repo view --json nameWithOwner` and confirm it with the user if it is not their repo.
 

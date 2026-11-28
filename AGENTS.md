@@ -4,7 +4,7 @@
 
 ### Issue tracker
 
-Issues live as GitHub issues in `documentospetsaudedigital-rgb/PrototipoTelematriciamento` (via `gh`). See `docs/agents/issue-tracker.md`.
+Issues live as GitHub issues in the fork `gilzamir18/PrototipoTelematriciamento` (via `gh`, always with `--repo gilzamir18/PrototipoTelematriciamento`; never touch the upstream `documentospetsaudedigital-rgb` repo). See `docs/agents/issue-tracker.md`.
 
 Issues labelled `spec` (e.g. #1) are specs, not tickets: never implement one directly. Implement its sub-issues instead.
 
