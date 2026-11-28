@@ -10,7 +10,11 @@ import { casos, type Caso, type ClassificacaoDaEquipe } from '../caso/repositori
  * - dois recebidos, ainda não abertos pela Equipe (`caso-recebido-<usuário>`), além do
  *   `caso-enviado-raimunda` da área `caso`;
  * - dois em análise (`caso-em-analise-<usuário>`), abertos por alguém da Equipe; o da Fátima tem a
- *   Classificação da Equipe (Média) diferente da Classificação de risco da UBS (Baixo).
+ *   Classificação da Equipe (Média) diferente da Classificação de risco da UBS (Baixo);
+ * - a pergunta do pedido de informações do `caso-aguardando-francisca` da área `caso`.
+ *
+ * Também completa a Devolução do `caso-devolvido-maria` (área `caso`): as orientações que a Profissional
+ * de Referência do CAPS AD Norte deixou à UBS Santa Esperança, com quem e quando, tirados do histórico.
  *
  * Os protocolos (`0146` a `0149`) ficam abaixo dos da área `caso` (`0150` a `0157`), para o próximo Envio
  * continuar recebendo o `0158`; a ordem deles não segue a data do Envio (os números são ilustrativos). Os Envios
@@ -268,10 +272,54 @@ function carregar(ctx: Contexto, dados: CasoDeDemonstracao) {
   casos.gravar(ctx, caso)
 }
 
+/**
+ * Pergunta do pedido de informações em aberto de cada Caso AGUARDANDO_INFORMACOES da área `caso`
+ * (pág. 10, "Aguardando sua resposta"). Quem perguntou e quando saem do histórico do Caso.
+ */
+const PERGUNTAS: Record<string, string> = {
+  'caso-aguardando-francisca':
+    'Para diferenciar demência de depressão, precisamos do resultado do rastreio cognitivo (instrumento e pontuação) e dos exames de B12, TSH e VDRL. Ela usa algum medicamento para dormir ou para o humor?',
+}
+
+function completarPedidosDeInformacoes(ctx: Contexto) {
+  for (const [casoId, pergunta] of Object.entries(PERGUNTAS)) {
+    const caso = casos.obter(ctx, casoId)
+    const pedido = caso?.historico.findLast((evento) => evento.acao === 'SOLICITAR_INFORMACOES')
+    if (!caso || caso.estado !== 'AGUARDANDO_INFORMACOES' || !pedido) {
+      throw new Error(`Dados de demonstração da Análise: ${casoId} não aguarda resposta da UBS.`)
+    }
+    casos.gravar(ctx, {
+      ...caso,
+      pedidosDeInformacoes: [{ pergunta, perguntadoPor: pedido.contaId, perguntadoEm: pedido.em, resposta: null }],
+    })
+  }
+}
+
+/** Orientações dos Casos devolvidos da área `caso`; quem devolveu e quando vêm do histórico do Caso. */
+const DEVOLUCOES: { casoId: string; orientacoes: string }[] = [
+  {
+    casoId: 'caso-devolvido-maria',
+    orientacoes:
+      'A eSF pode conduzir o Caso. Use o AUDIT-C nas consultas de rotina para rastrear o uso de álcool e faça a ' +
+      'intervenção breve: devolva o resultado sem julgamento, combine uma meta com a usuária e reavalie em 30 dias. ' +
+      'Envolva a mãe no cuidado dos netos e ofereça o grupo de apoio da UBS. Se surgirem sinais de dependência, ' +
+      'abstinência ou risco, envie uma nova Solicitação ao CAPS AD.',
+  },
+]
+
+function completarDevolucao(ctx: Contexto, { casoId, orientacoes }: (typeof DEVOLUCOES)[number]) {
+  const caso = casos.obter(ctx, casoId)
+  const devolucao = caso?.historico.find((evento) => evento.acao === 'DEVOLVER')
+  if (!caso || !devolucao) throw new Error(`Dados de demonstração da Análise: ${casoId} não foi devolvido.`)
+  casos.gravar(ctx, { ...caso, devolucao: { orientacoes, contaId: devolucao.contaId, em: devolucao.em } })
+}
+
 export const dadosDemo = definirDadosDemo({
   ordem: 60,
-  versao: 1,
+  versao: 3,
   carregar(ctx) {
     for (const dados of CASOS) carregar(ctx, dados)
+    for (const devolucao of DEVOLUCOES) completarDevolucao(ctx, devolucao)
+    completarPedidosDeInformacoes(ctx)
   },
 })

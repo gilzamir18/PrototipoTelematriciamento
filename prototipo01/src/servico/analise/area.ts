@@ -7,12 +7,13 @@ import type { Sessao } from '../autenticacao/tipos'
 import { aplicar } from '../caso/aplicar'
 import { casoParaLeitura, type CasoParaLeitura } from '../caso/leitura'
 import { perfisDaAcao, transicionar, type EstadoDoCaso } from '../caso/maquina-de-estados'
+import { perguntar } from '../caso/pedido-de-informacoes'
 import { casos, type Caso, type ClassificacaoDaEquipe } from '../caso/repositorio'
 import { casoVisivel } from '../caso/visibilidade'
 import { contas, type Conta } from '../contas/repositorio'
 import { equipesDeMatriciamento } from '../equipe/repositorio'
 import { definirArea } from '../nucleo/areas'
-import type { Contexto } from '../nucleo/contexto'
+import { agora, type Contexto } from '../nucleo/contexto'
 import { unidades } from '../organizacao/repositorio'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
 
@@ -183,12 +184,20 @@ const SO_O_PROFISSIONAL_DE_REFERENCIA: Record<AcaoDaAnalise, string> = {
   DEVOLVER: 'Devolver à UBS cabe ao Profissional de Referência.',
 }
 
+/** Limite das orientações da Devolução: o mesmo dos textos da Solicitação (1.000 caracteres). */
+export const LIMITE_DAS_ORIENTACOES = 1000
+
 const ACOES_DA_ANALISE: readonly AcaoDaAnalise[] = ['CLASSIFICAR', 'SOLICITAR_INFORMACOES', 'AGENDAR', 'DEVOLVER']
 
 /** Pela máquina de estados: a ação vale no estado do Caso e para o Perfil da Conta? */
 function disponibilidade(caso: Caso, conta: ContaDaEquipe, acao: AcaoDaAnalise): Disponibilidade {
   const transicao = transicionar(caso.estado, acao)
-  if (!transicao.ok) return { disponivel: false, motivo: 'Disponível só com o Caso em análise.' }
+  if (!transicao.ok) {
+    if (caso.estado === 'AGUARDANDO_INFORMACOES') {
+      return { disponivel: false, motivo: 'O Caso aguarda a resposta da UBS ao pedido de informações.' }
+    }
+    return { disponivel: false, motivo: 'Disponível só com o Caso em análise.' }
+  }
   if (!transicao.dados.perfis.includes(conta.perfil)) return { disponivel: false, motivo: SO_O_PROFISSIONAL_DE_REFERENCIA[acao] }
   return { disponivel: true }
 }
@@ -285,6 +294,55 @@ function criar(ctx: Contexto) {
         })
       }
       const caso = { ...classificado.dados, classificacaoDaEquipe: entrada.classificacao }
+      casos.gravar(ctx, caso)
+      return sucesso(vistaDaEquipe(ctx, caso, conta))
+    },
+
+    /**
+     * US 79: "Solicitar informações adicionais". A Equipe (Profissional de Referência ou Matriciador)
+     * faz uma pergunta obrigatória à UBS, e o Caso em análise passa a AGUARDANDO_INFORMACOES até a
+     * UBS responder (`servico.caso.responderInformacoes`).
+     */
+    solicitarInformacoes(sessao: Sessao, entrada: { casoId: string; pergunta: string }): Resultado<CasoDaEquipe> {
+      const autorizacao = autorizar(ctx, sessao, perfisDaAcao('SOLICITAR_INFORMACOES'))
+      if (!autorizacao.ok) return autorizacao
+      const conta = autorizacao.dados as ContaDaEquipe
+      const acesso = casoVisivel(ctx, conta, entrada.casoId)
+      if (!acesso.ok) return acesso
+      const aplicado = aplicar(ctx, acesso.dados, 'SOLICITAR_INFORMACOES', conta.id)
+      if (!aplicado.ok) return aplicado
+      const caso = perguntar(ctx, aplicado.dados, entrada.pergunta, conta.id)
+      if (!caso.ok) return caso
+      casos.gravar(ctx, caso.dados)
+      return sucesso(vistaDaEquipe(ctx, caso.dados, conta))
+    },
+
+    /**
+     * US 80: o Profissional de Referência faz a Devolução: conclui sem Reunião o Caso em análise que a
+     * UBS pode conduzir sozinha, com orientações escritas, que a UBS lê no Caso (US 68).
+     */
+    devolver(sessao: Sessao, entrada: { casoId: string; orientacoes: string }): Resultado<CasoDaEquipe> {
+      const autorizacao = autorizar(ctx, sessao, perfisDaAcao('DEVOLVER'))
+      if (!autorizacao.ok) return autorizacao
+      const conta = autorizacao.dados as ContaDaEquipe
+      const acesso = casoVisivel(ctx, conta, entrada.casoId)
+      if (!acesso.ok) return acesso
+      const devolvido = aplicar(ctx, acesso.dados, 'DEVOLVER', conta.id)
+      if (!devolvido.ok) return devolvido
+      const orientacoes = entrada.orientacoes.trim()
+      if (!orientacoes) {
+        return falha(CODIGOS.CAMPOS_INVALIDOS, 'Escreva as orientações à UBS para devolver o Caso.', {
+          orientacoes: 'Escreva as orientações à UBS.',
+        })
+      }
+      if (orientacoes.length > LIMITE_DAS_ORIENTACOES) {
+        const mensagem = `As orientações podem ter até ${LIMITE_DAS_ORIENTACOES.toLocaleString('pt-BR')} caracteres.`
+        return falha(CODIGOS.CAMPOS_INVALIDOS, mensagem, { orientacoes: mensagem })
+      }
+      const caso = {
+        ...devolvido.dados,
+        devolucao: { orientacoes, contaId: conta.id, em: agora(ctx) },
+      }
       casos.gravar(ctx, caso)
       return sucesso(vistaDaEquipe(ctx, caso, conta))
     },

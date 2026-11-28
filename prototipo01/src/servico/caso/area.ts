@@ -25,7 +25,8 @@ import {
 import { aplicar } from './aplicar'
 import { faltaParaEnviar, proximoProtocolo } from './envio'
 import { casoDaUbsParaLista, casoParaLeitura, type CasoDaUbs, type CasoParaLeitura } from './leitura'
-import { CODIGOS_DO_CASO, rotuloDoEstado, transicionar, type EstadoDoCaso } from './maquina-de-estados'
+import { CODIGOS_DO_CASO, perfisDaAcao, rotuloDoEstado, transicionar, type EstadoDoCaso } from './maquina-de-estados'
+import { responder } from './pedido-de-informacoes'
 import {
   casos,
   type Caso,
@@ -421,6 +422,25 @@ function criar(ctx: Contexto) {
         alteradoEm: caso.alteradoEm,
         alteradoPor: nomeDaConta(ctx, caso.alteradoPor),
       })
+    },
+
+    /**
+     * US 67: a UBS do Caso (qualquer eSF dela) responde, num campo próprio, ao pedido de informações
+     * da Equipe. A resposta é obrigatória e leva o Caso de volta a EM_ANALISE.
+     */
+    responderInformacoes(sessao: Sessao, entrada: { casoId: string; resposta: string }): Resultado<CasoParaLeitura> {
+      const autorizacao = autorizar(ctx, sessao, perfisDaAcao('RESPONDER_INFORMACOES'))
+      if (!autorizacao.ok) return autorizacao
+      const conta = autorizacao.dados
+      if (conta.perfil !== 'PROFISSIONAL_UBS') return falha(CODIGOS.SEM_PERMISSAO, 'Sem permissão.')
+      const acesso = casoDaUbs(ctx, entrada.casoId, conta.ubsId)
+      if (!acesso.ok) return acesso
+      const aplicado = aplicar(ctx, acesso.dados, 'RESPONDER_INFORMACOES', conta.id)
+      if (!aplicado.ok) return aplicado
+      const caso = responder(ctx, aplicado.dados, entrada.resposta, conta.id)
+      if (!caso.ok) return caso
+      casos.gravar(ctx, caso.dados)
+      return sucesso(casoParaLeitura(ctx, caso.dados))
     },
   }
 }

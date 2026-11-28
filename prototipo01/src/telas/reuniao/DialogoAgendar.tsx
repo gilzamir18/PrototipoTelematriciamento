@@ -46,14 +46,17 @@ import { dataComDiaDaSemana, minutos, ROTULO_DA_MODALIDADE } from './formato'
  * horários; a tela só mostra o que ele responde. Ao fechar depois de agendar, `aoConcluir` faz a
  * Gestão reler o Caso, que vai para a aba "Em agendamento".
  */
-export function DialogoAgendar({ caso, rotulo, aoConcluir }: { caso: CasoDaEquipe; rotulo: string; aoConcluir: () => void }) {
+export function DialogoAgendar({
+  caso,
+  rotulo,
+  aoConcluir,
+}: {
+  caso: CasoDaEquipe
+  rotulo: string
+  aoConcluir: (aviso?: string) => void
+}) {
   const [aberto, setAberto] = useState(false)
   const [agendada, setAgendada] = useState<ReuniaoParaLeitura | null>(null)
-
-  function mudarAbertura(abrir: boolean) {
-    setAberto(abrir)
-    if (!abrir && agendada) aoConcluir()
-  }
 
   return (
     <>
@@ -61,14 +64,14 @@ export function DialogoAgendar({ caso, rotulo, aoConcluir }: { caso: CasoDaEquip
         <CalendarDaysIcon aria-hidden="true" />
         {rotulo}
       </Button>
-      <Dialog open={aberto} onOpenChange={mudarAbertura}>
+      <Dialog open={aberto} onOpenChange={setAberto}>
         <DialogContent
           className="max-h-[90svh] overflow-y-auto sm:max-w-5xl"
           onCloseAutoFocus={(evento) => {
-            // Depois de agendar, o botão some do bloco "Ações": o foco volta ao Caso aberto.
+            // Depois de agendar, o botão some do bloco "Ações": a tela relê o Caso e cuida do foco.
             if (!agendada) return
             evento.preventDefault()
-            document.getElementById('titulo-caso')?.closest<HTMLElement>('[tabindex="-1"]')?.focus()
+            aoConcluir(`Reunião de matriciamento agendada para ${dataComDiaDaSemana(agendada.data)}. O Caso agora está Em agendamento.`)
           }}
         >
           {aberto &&

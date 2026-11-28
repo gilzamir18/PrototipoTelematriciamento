@@ -5,11 +5,13 @@
  */
 import type { Contexto } from '../nucleo/contexto'
 import { hoje, idadeEm } from '../nucleo/datas'
+import { contas } from '../contas/repositorio'
 import { equipesDeMatriciamento } from '../equipe/repositorio'
 import { equipesDeSaudeDaFamilia, unidades } from '../organizacao/repositorio'
 import { usuariosSus } from '../usuario-sus/repositorio'
 import { completarSolicitacao } from './etapas'
 import { rotuloDoEstado, type EstadoDoCaso, type MotivoDaConclusao } from './maquina-de-estados'
+import { pedidosParaLeitura, type PedidoDeInformacoesParaLeitura } from './pedido-de-informacoes'
 import type { Caso, ClassificacaoDeRisco, Solicitacao } from './repositorio'
 
 /** Uma linha de "Minhas Solicitações" (pág. 10) e de "Acompanhar Casos". */
@@ -56,6 +58,10 @@ export interface CasoParaLeitura {
   enviadoEm: string | null
   classificacaoDeRisco: ClassificacaoDeRisco | null
   solicitacao: Solicitacao
+  /** Pedidos de informações da Equipe e respostas da UBS, do mais antigo ao mais recente (US 67, 79). */
+  pedidosDeInformacoes: PedidoDeInformacoesParaLeitura[]
+  /** As orientações da Equipe, quando o Caso foi devolvido (US 68), com quem devolveu e quando. */
+  devolucao: { orientacoes: string; por: string; em: string } | null
 }
 
 /** Próxima ação da UBS em cada estado (US 30), na coluna "Próxima ação". */
@@ -139,5 +145,13 @@ export function casoParaLeitura(ctx: Contexto, caso: Caso): CasoParaLeitura {
     enviadoEm: enviadoEm(caso),
     classificacaoDeRisco: identificacao.classificacaoDeRisco,
     solicitacao,
+    pedidosDeInformacoes: pedidosParaLeitura(ctx, caso),
+    devolucao: caso.devolucao
+      ? {
+          orientacoes: caso.devolucao.orientacoes,
+          por: contas.obter(ctx, caso.devolucao.contaId)?.nome ?? 'Conta removida',
+          em: caso.devolucao.em,
+        }
+      : null,
   }
 }

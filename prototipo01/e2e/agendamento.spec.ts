@@ -46,6 +46,8 @@ test('Profissional de Referência agenda uma nova Reunião, e a UBS vê o agenda
   await agendada.getByRole('button', { name: 'Fechar', exact: true }).first().click()
 
   // O Caso passa a "Em agendamento" e mostra a Reunião.
+  await expect(caso.getByText('O Caso agora está Em agendamento.')).toBeVisible()
+  await expect(caso).toBeFocused()
   const abas = page.getByRole('navigation', { name: 'Abas da Gestão do matriciamento' })
   await expect(abas.getByRole('link', { name: /^Em agendamento/ })).toHaveAttribute('aria-current', 'page')
   await expect(caso.getByRole('region', { name: 'Reunião de matriciamento agendada' })).toContainText('Sala de reuniões da UBS Centro')

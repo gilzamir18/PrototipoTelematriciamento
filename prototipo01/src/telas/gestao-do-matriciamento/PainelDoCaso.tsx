@@ -10,6 +10,8 @@ import { AbasDaSolicitacao } from '@/telas/caso/AbasDaSolicitacao'
 import { CabecalhoDoCaso, TituloDoCaso } from '@/telas/caso/CabecalhoDoCaso'
 import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
 import { AgendamentoNoCaso } from '@/telas/reuniao/AgendamentoNoCaso'
+import { OrientacoesDaDevolucao } from '@/telas/caso/OrientacoesDaDevolucao'
+import { PedidosDeInformacoes } from '@/telas/caso/PedidosDeInformacoes'
 import { formatarInstante } from '@/telas/solicitacao/formato'
 import { BlocoDeAcoes } from './BlocoDeAcoes'
 import { ClassificarSolicitacao } from './ClassificarSolicitacao'
@@ -64,10 +66,15 @@ export function PainelDoCaso({ casoId, abaAtual, aoAlterar, mudarAba }: Props) {
     aoAlterar()
   }
 
-  /** Depois de uma ação do bloco "Ações": relê o Caso, e a lista vai para a aba em que ele está agora. */
-  const reler = () => {
+  /**
+   * Depois de uma ação do bloco "Ações": relê o Caso, anuncia o `aviso` e devolve o foco ao Caso (o
+   * botão da ação pode ter sumido), e a lista vai para a aba em que ele está agora.
+   */
+  const reler = (novoAviso?: string) => {
     const relido = servico.analise.abrirCaso(sessao, casoId)
     setResultado(relido)
+    setAviso(novoAviso ?? '')
+    requestAnimationFrame(() => painel.current?.focus())
     if (relido.ok && relido.dados.aba !== abaAtual) mudarAba({ aba: relido.dados.aba })
     aoAlterar()
   }
@@ -101,6 +108,21 @@ export function PainelDoCaso({ casoId, abaAtual, aoAlterar, mudarAba }: Props) {
       </p>
 
       <AgendamentoNoCaso casoId={caso.casoId} nivel="h3" />
+
+      <PedidosDeInformacoes
+        nivel="h3"
+        pedidos={caso.pedidosDeInformacoes}
+        semResposta={
+          <p className="text-sm">
+            <span className="rounded-full bg-warning-soft px-2 py-0.5 font-semibold text-warning-soft-foreground">
+              Aguardando a UBS
+            </span>{' '}
+            A UBS ainda não respondeu.
+          </p>
+        }
+      />
+
+      {caso.devolucao && <OrientacoesDaDevolucao devolucao={caso.devolucao} nivel="h3" />}
 
       <AbasDaSolicitacao
         caso={caso}

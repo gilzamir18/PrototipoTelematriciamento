@@ -20,7 +20,7 @@ src/
 e2e/                  <fatia>.spec.ts, sessao.ts (entrarComo, abrirMenu, CONTAS), axe.ts
 ```
 
-Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`, `anexo`, `analise`, `reuniao`.
+Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`, `anexo`, `analise`, `consulta`, `reuniao`.
 
 ## Área do serviço
 
@@ -71,7 +71,8 @@ Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACA
 | 40 | usuario-sus | 2 |
 | 50 | caso (Solicitação, Envio e Casos em todos os estados da UBS Santa Esperança) | 4 |
 | 55 | anexo (Anexos da Solicitação) | 1 |
-| 60 | analise (Casos da UBS Centro recebidos e em análise no CAPS Geral Norte) | 1 |
+| 60 | analise (Casos da UBS Centro recebidos e em análise no CAPS Geral Norte; orientações dos Casos devolvidos; pergunta do Caso aguardando a UBS) | 3 |
+| 65 | consulta (Casos da Região Sul, para a consulta do Coordenador da RAPS) | 1 |
 | 70 | reuniao (Reuniões de matriciamento) | 1 |
 
 Faixas reservadas: 80 Registro do encontro, PTS e Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
@@ -90,7 +91,8 @@ O item fica ativo só em `para`. Com `ativoNasSubrotas: true`, fica ativo també
 | 10 | Solicitações (`telas/solicitacao`, Profissional da UBS) | em uso |
 | 20 | Agenda (`telas/reuniao`, Profissional da UBS, Profissional de Referência e Matriciador) | em uso |
 | 30 | Equipe de matriciamento (`telas/equipe-de-matriciamento`) | em uso |
-| 40 · 50 · 60 | Casos em acompanhamento · PTS · Casos (Coordenador da RAPS) | reservadas |
+| 40 · 50 | Casos em acompanhamento · PTS | reservadas |
+| 60 | Casos (`telas/consulta`, Coordenador da RAPS) | em uso |
 | 70 · 71 | Regiões · Unidades de Saúde (`telas/organizacao`, Administrador) | em uso |
 | 76 | Contas (`telas/contas`, Administrador e Coordenador da RAPS) | em uso |
 | 72–75, 77–79 | outros cadastros administrativos | livres |
@@ -140,7 +142,7 @@ As regras das 6 etapas ficam em `servico/caso/etapas.ts`. A etapa 1 tem `pendenc
 - `servico.caso.abrirCasoDaUbs(sessao, casoId)` devolve um `CasoParaLeitura` e não muda o Caso: só a Equipe o leva a EM_ANALISE.
 - `caso/leitura.ts` monta o `CasoParaLeitura` (`casoParaLeitura(ctx, caso)`) sem conferir sessão. A operação da Equipe confere o vínculo e reaproveita a mesma função, para as duas telas usarem as mesmas abas.
 - Telas compartilhadas em `telas/caso/`: `TituloDoCaso` e `CabecalhoDoCaso` (faixa da pág. 18), `AbasDaSolicitacao` (Resumo do caso, História e intervenções, Família e território, Avaliação da equipe e Anexos, só leitura; os Anexos entram prontos pela prop `anexos`) e `EtiquetaDoEstado`. A tela do Caso da UBS é `solicitacoes/:id/caso` (`TelaCasoDaUbs`); a da Equipe fica na área da Equipe.
-- Dados de demonstração: na UBS Santa Esperança, um Caso em cada estado depois do Envio (`caso-em-analise-maria`, `caso-aguardando-francisca`, `caso-reuniao-antonio`, `caso-acompanhamento-joao`, `caso-concluido-raimunda`, `caso-devolvido-maria`), com protocolos `0150` a `0155`. O histórico passa por `transicionar`, ação por ação. A Reunião do `caso-reuniao-antonio` está nos dados da área `reuniao`; a pergunta, os Encaminhamentos e as orientações desses Casos ficam para os tickets da Análise e do Acompanhamento.
+- Dados de demonstração: na UBS Santa Esperança, um Caso em cada estado depois do Envio (`caso-em-analise-maria`, `caso-aguardando-francisca`, `caso-reuniao-antonio`, `caso-acompanhamento-joao`, `caso-concluido-raimunda`, `caso-devolvido-maria`), com protocolos `0150` a `0155`. O histórico passa por `transicionar`, ação por ação. As orientações do `caso-devolvido-maria` e a pergunta do `caso-aguardando-francisca` vêm da área `analise`; a Reunião do `caso-reuniao-antonio` vem da área `reuniao`; os Encaminhamentos ficam para os tickets do Acompanhamento.
 - O login volta ao endereço pedido com a query string (`?etapa=N`).
 
 ## Contas: regras comuns
@@ -201,8 +203,20 @@ Use só os tokens de `src/index.css`, pelas classes do Tailwind (`bg-primary`, `
 - `servico.analise.gestaoDoMatriciamento(sessao, { aba?, busca?, classificacao? })` devolve o CAPS, os contadores das 5 abas (sem o filtro) e os Casos da aba pedida, só os enviados à Equipe da Conta. Abas: RECEBIDAS (ENVIADO), EM_ANALISE (EM_ANALISE e AGUARDANDO_INFORMACOES), EM_AGENDAMENTO (REUNIAO_AGENDADA), EM_ACOMPANHAMENTO e CONCLUIDAS.
 - `servico.analise.abrirCaso(sessao, casoId)` confere a Equipe com `casoVisivel` e devolve um `CasoDaEquipe` (o `CasoParaLeitura`, sem o id do Usuário do SUS, com `aba`, `abertoPelaEquipe`, `classificacaoDaEquipe` e `acoes`). Na primeira abertura, faz ENVIADO → EM_ANALISE por `aplicar(…, 'ABRIR_PELA_EQUIPE', …)`, e `passouParaAnalise` vem `true`. Quem abriu e quando saem do histórico.
 - `servico.analise.classificar(sessao, { casoId, classificacao })` grava a Classificação da Equipe (`BAIXA`, `MEDIA`, `ALTA`) em `caso.classificacaoDaEquipe`, por `aplicar(…, 'CLASSIFICAR', …)`. A Classificação de risco da UBS não muda. A lista mostra a da Equipe quando existir; senão, a da UBS (`classificacao: { origem, grau, rotulo }`).
-- `acoes` diz, pela tabela `TRANSICOES`, se a Conta pode fazer cada ação agora (`{ disponivel: true }`) ou por que não (`{ disponivel: false, motivo }`). Os tickets de Solicitar informações (#14), Devolver (#15) e Agendar (#16, já ligado: `telas/reuniao/DialogoAgendar`) ligam o seu diálogo no `DIALOGOS` de `telas/gestao-do-matriciamento/BlocoDeAcoes.tsx`. O diálogo recebe `caso`, `rotulo` e `aoConcluir`; este último faz a tela reler o Caso e mudar de aba. Sem diálogo ligado, o botão aparece com `aria-disabled` e a explicação.
-- Dados de demonstração (`analise/dados-demo.ts`): na UBS Centro, `caso-recebido-ana-paiva` e `caso-recebido-mirela` (ENVIADO) e `caso-em-analise-fatima` e `caso-em-analise-jose` (EM_ANALISE), todos ao CAPS Geral Norte, com protocolos `0146` a `0149`. O da Fátima tem Classificação da Equipe Média e risco da UBS Baixo.
+- `acoes` diz, pela tabela `TRANSICOES`, se a Conta pode fazer cada ação agora (`{ disponivel: true }`) ou por que não (`{ disponivel: false, motivo }`). Os tickets de Solicitar informações (#14), Devolver (#15) e Agendar (#16, `telas/reuniao/DialogoAgendar`) ligam o seu diálogo no `DIALOGOS` de `telas/gestao-do-matriciamento/BlocoDeAcoes.tsx`. O diálogo recebe `caso`, `rotulo` e `aoConcluir`; este último faz a tela reler o Caso e mudar de aba. Sem diálogo ligado, o botão aparece com `aria-disabled` e a explicação.
+- `servico.analise.devolver(sessao, { casoId, orientacoes })` faz a Devolução: EM_ANALISE → CONCLUIDO com motivo DEVOLVIDO, por `aplicar(…, 'DEVOLVER', …)`, só pelo Profissional de Referência da Equipe do Caso. Recusas: `SEM_PERMISSAO` (outro Perfil ou outra Equipe), `TRANSICAO_INVALIDA` (fora da Análise) e `CAMPOS_INVALIDOS` com `campos.orientacoes` (vazias ou acima de `LIMITE_DAS_ORIENTACOES`, 1.000 caracteres). As orientações ficam em `caso.devolucao` (`orientacoes`, `contaId`, `em`), e o `CasoParaLeitura` traz `devolucao: { orientacoes, por, em }` para a UBS e para a Equipe. Na tela, as duas mostram `OrientacoesDaDevolucao` (`telas/caso/`).
+- **Pedido de informações** (`caso/pedido-de-informacoes.ts`): `servico.analise.solicitarInformacoes(sessao, { casoId, pergunta })` (Equipe, EM_ANALISE → AGUARDANDO_INFORMACOES) e `servico.caso.responderInformacoes(sessao, { casoId, resposta })` (Profissional da UBS do Caso, de qualquer eSF, de volta a EM_ANALISE). Texto obrigatório, até `LIMITE_DO_PEDIDO` (1.000) caracteres, recusado com `CAMPOS_INVALIDOS` e `campos.pergunta` ou `campos.resposta`. Os pedidos ficam em `caso.pedidosDeInformacoes`, do mais antigo ao mais recente, e nunca são apagados; o `CasoParaLeitura` os traz com os nomes (`pedidosDeInformacoes`), para a UBS e para a Equipe. Enquanto o Caso aguarda a UBS, as `acoes` da Equipe vêm indisponíveis com "O Caso aguarda a resposta da UBS ao pedido de informações.".
+- Na tela, `telas/caso/PedidosDeInformacoes` mostra os pedidos nas duas telas do Caso, antes das abas; o pedido sem resposta mostra o que vier em `semResposta` (na UBS, `RespostaAoPedido`). O diálogo é `DialogoSolicitarInformacoes`, ligado no `DIALOGOS`; ele chama `aoConcluir(aviso)` no `onCloseAutoFocus`, depois de fechar, para o foco não voltar a um botão que já não existe.
+- O `aoConcluir` dos diálogos do bloco "Ações" aceita um `aviso` opcional: o `PainelDoCaso` relê o Caso, anuncia o aviso no `role="status"` e devolve o foco ao Caso, porque o botão da ação some depois dela.
+- Dados de demonstração (`analise/dados-demo.ts`): na UBS Centro, `caso-recebido-ana-paiva` e `caso-recebido-mirela` (ENVIADO) e `caso-em-analise-fatima` e `caso-em-analise-jose` (EM_ANALISE), todos ao CAPS Geral Norte, com protocolos `0146` a `0149`. O da Fátima tem Classificação da Equipe Média e risco da UBS Baixo. A área também completa a Devolução dos Casos devolvidos da área `caso` (`DEVOLUCOES`), com quem devolveu e quando tirados do histórico, e a pergunta do `caso-aguardando-francisca` (`PERGUNTAS`), ainda sem resposta.
+
+## Consulta do Coordenador da RAPS
+
+- `servico.consulta.casos(sessao, { regiaoId?, ubsId?, equipeId?, estado? })` devolve os Casos de todas as Regiões (os que `casoVisivel` deixa a Conta ver), da alteração mais recente à mais antiga, e as `opcoes` dos filtros: Regiões ativas, UBS e Equipes ativas com a `regiaoId`, e os estados com rótulo. Só o Coordenador da RAPS chama.
+- `servico.consulta.abrirCaso(sessao, casoId)` devolve um `CasoDaConsulta` (o `CasoParaLeitura`, com a `regiao`, sem o id do Usuário do SUS e com `proximaAcao` nula) e não muda o Caso. Abrir um Caso ENVIADO não o leva a EM_ANALISE.
+- A regra "o Coordenador lê tudo" fica só em `casoVisivel`. As operações que alteram um Caso ou uma Solicitação recusam o Coordenador com `SEM_PERMISSAO` pelo `autorizar`, e `consulta/consulta.test.ts` confere isso. Quem criar uma operação que altera o Caso acrescenta-a à tabela `ALTERACOES` desse teste.
+- Telas: `/coordenacao/casos` (`TelaCasosDaRede`, filtros na query string: `?regiao=…&ubs=…&equipe=…&estado=…`) e `/coordenacao/casos/:casoId` (`TelaCasoDaConsulta`, com as peças de `telas/caso/` e sem nenhuma ação). O "Voltar" leva os filtros.
+- Dados de demonstração (`consulta/dados-demo.ts`): na Região Sul, `caso-em-analise-helio` (UBS Terrenos Novos → CAPS Geral Sul, `0143`), `caso-em-analise-pedro` (UBS Terrenos Novos → CAPS i Sul, `0142`) e `caso-enviado-rosa` (UBS Sinhá Saboia → CAPS AD Sul, `0141`). Os Usuários do SUS deles têm identificadores `US-000091` a `US-000093`, abaixo dos outros, para o próximo cadastro continuar recebendo o identificador seguinte ao maior.
 
 ## Reunião de matriciamento
 
