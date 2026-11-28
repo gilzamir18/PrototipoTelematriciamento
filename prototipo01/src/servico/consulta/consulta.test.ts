@@ -194,6 +194,20 @@ describe('o Coordenador não altera nada', () => {
     ['registrar a Classificação da Equipe', (s, sessao) => s.analise.classificar(sessao, { casoId: EM_ANALISE, classificacao: 'ALTA' })],
     ['fazer a Devolução', (s, sessao) => s.analise.devolver(sessao, { casoId: EM_ANALISE, orientacoes: 'Orientações.' })],
     [
+      'incluir o Caso numa Reunião agendada',
+      (s, sessao) =>
+        s.reuniao.incluirCasoNaReuniao(sessao, {
+          casoId: EM_ANALISE,
+          reuniaoId: 'reuniao-presencial-antonio',
+          caso: {
+            horario: '11:00',
+            duracaoEmMinutos: 60,
+            participantes: { equipeDaUbs: true, usuario: false, familia: false, outros: null },
+            objetivos: 'Definir a conduta.',
+          },
+        }),
+    ],
+    [
       'cadastrar um Usuário do SUS',
       (s, sessao) =>
         s.usuarioSus.cadastrar(sessao, { nome: 'Teste da Silva', dataDeNascimento: '1990-01-01', municipio: 'Fortaleza', cpfCns: null }),

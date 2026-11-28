@@ -84,7 +84,7 @@ function CartaoDaReuniao({ reuniao, daEquipe }: { reuniao: ReuniaoParaLeitura; d
           <dd>{reuniao.local ?? 'Sala virtual da plataforma'}</dd>
         </div>
       </dl>
-      <h3 className="font-semibold">{daEquipe ? 'Casos da Reunião' : 'Caso da sua UBS'}</h3>
+      <h3 className="font-semibold">{daEquipe ? 'Casos da Reunião' : reuniao.casos.length === 1 ? 'Caso da sua UBS' : 'Casos da sua UBS'}</h3>
       <ul className="divide-y rounded-lg border">
         {reuniao.casos.map((caso) => (
           <li key={caso.casoId} className="flex flex-wrap items-center justify-between gap-3 p-3">
