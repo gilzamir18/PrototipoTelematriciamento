@@ -1,5 +1,6 @@
-import { ArrowLeftIcon, CircleAlertIcon, CircleCheckIcon, EyeIcon, PencilIcon } from 'lucide-react'
+import { ArrowLeftIcon, CircleAlertIcon, CircleCheckIcon, EyeIcon, PencilIcon, SendIcon } from 'lucide-react'
 import { Link, useParams } from 'react-router'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { useServico } from '@/contexto-servico'
 import { useSessaoAutenticada } from '@/contexto-sessao'
@@ -13,7 +14,8 @@ type Linha = [rotulo: string, valor: string]
 
 /**
  * "Visualizar resumo da solicitação" (pág. 16; US 52): a Solicitação inteira numa tela, etapa por
- * etapa, com o que ainda falta em cada uma (vindo do serviço) e o atalho para editá-la.
+ * etapa, com o que ainda falta em cada uma (vindo do serviço) e o atalho para editá-la. Depois do
+ * Envio, é a Solicitação só para leitura, com o protocolo (US 63, 64).
  */
 export function TelaResumoDaSolicitacao() {
   const { id = '' } = useParams()
@@ -28,6 +30,8 @@ export function TelaResumoDaSolicitacao() {
   if (!anexos.ok) return <ErroDoServico erro={anexos.erro} />
   const secoes = linhasPorEtapa(solicitacao, opcoes.dados, anexos.dados)
   const total = solicitacao.etapas.length
+  const rascunho = solicitacao.estado === 'RASCUNHO'
+  const equipe = opcoes.dados.servicosMatriciadores.find((e) => e.id === solicitacao.identificacao.equipeId)
 
   return (
     <div className="space-y-6">
@@ -36,14 +40,29 @@ export function TelaResumoDaSolicitacao() {
         <div className="min-w-0 space-y-1">
           <h1 className="text-2xl font-bold text-primary sm:text-3xl">Resumo da solicitação</h1>
           <p className="text-muted-foreground">
-            Confira as informações registradas nas {total} etapas antes de enviar.
+            {rascunho
+              ? `Confira as informações registradas nas ${total} etapas antes de enviar.`
+              : 'Solicitação enviada: só para leitura.'}
           </p>
           <p className="text-sm text-muted-foreground">
+            {solicitacao.protocolo && `Protocolo ${solicitacao.protocolo} · `}
             {solicitacao.rotuloDoEstado} · última alteração em {formatarInstante(solicitacao.alteradoEm)} por{' '}
             {solicitacao.alteradoPor}
           </p>
         </div>
       </header>
+
+      {!rascunho && (
+        <Alert className="border-success bg-success-soft text-success-soft-foreground">
+          <SendIcon aria-hidden="true" />
+          <AlertTitle>
+            Solicitação enviada{equipe ? ` ao ${equipe.nome}` : ''} com o protocolo {solicitacao.protocolo}.
+          </AlertTitle>
+          <AlertDescription className="text-success-soft-foreground">
+            Ela agora é só para leitura. Cite o protocolo nas conversas com a Equipe de matriciamento.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {solicitacao.etapas.map((etapa, posicao) => {
         const pendencias = Object.values(etapa.pendencias)
@@ -87,22 +106,24 @@ export function TelaResumoDaSolicitacao() {
                   </div>
                 ))}
               </dl>
-              <Button asChild variant="outline" size="sm">
-                <Link to={`/solicitacoes/${solicitacao.casoId}${etapa.numero > 1 ? `?etapa=${etapa.numero}` : ''}`}>
-                  <PencilIcon aria-hidden="true" />
-                  Editar a etapa {etapa.numero}
-                  <span className="sr-only">, {etapa.titulo}</span>
-                </Link>
-              </Button>
+              {rascunho && (
+                <Button asChild variant="outline" size="sm">
+                  <Link to={`/solicitacoes/${solicitacao.casoId}${etapa.numero > 1 ? `?etapa=${etapa.numero}` : ''}`}>
+                    <PencilIcon aria-hidden="true" />
+                    Editar a etapa {etapa.numero}
+                    <span className="sr-only">, {etapa.titulo}</span>
+                  </Link>
+                </Button>
+              )}
             </div>
           </section>
         )
       })}
 
       <Button asChild variant="outline" size="lg">
-        <Link to={`/solicitacoes/${solicitacao.casoId}?etapa=${total}`}>
+        <Link to={rascunho ? `/solicitacoes/${solicitacao.casoId}?etapa=${total}` : '/solicitacoes'}>
           <ArrowLeftIcon aria-hidden="true" />
-          Voltar para a etapa {total}
+          {rascunho ? `Voltar para a etapa ${total}` : 'Voltar para Solicitações'}
         </Link>
       </Button>
     </div>

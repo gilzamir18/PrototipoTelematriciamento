@@ -69,7 +69,7 @@ Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACA
 | 20 | equipe | 2 |
 | 30 | contas | 3 |
 | 40 | usuario-sus | 1 |
-| 50 | caso (Solicitação) | 2 |
+| 50 | caso (Solicitação e Envio) | 3 |
 | 55 | anexo (Anexos da Solicitação) | 1 |
 
 Faixas reservadas: 60 Análise · 70 Reunião · 80 Registro do encontro, PTS e Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
@@ -122,6 +122,15 @@ As regras das 6 etapas ficam em `servico/caso/etapas.ts`. A etapa 1 tem `pendenc
 - `servico.caso.salvarEtapa(sessao, { casoId, etapa, dados })` grava só os campos daquela etapa (etapas 2 a 6).
 - Um Caso gravado só com `identificacao`, como os dados de demonstração de outra área, é lido com `completarSolicitacao(caso.solicitacao)`, que preenche as etapas vazias. Ao criar um Caso fora de `criarCaso`, use `completarSolicitacao` também.
 - Na tela, as etapas 2 a 6 usam `MolduraDaEtapa` e `useEtapa` (`telas/solicitacao/`), e os rótulos das opções ficam em `telas/solicitacao/rotulos.ts`.
+
+## Solicitação: Envio
+
+- `servico.caso.enviarSolicitacao(sessao, { casoId, equipeId })` faz RASCUNHO → ENVIADO por `aplicar(…, 'ENVIAR', …)`. A `equipeId` escolhida no modal vira o "Serviço matriciador" da etapa 1.
+- Recusas, nesta ordem: `TRANSICAO_INVALIDA` (já enviada), `SEM_EQUIPE_ATIVA` (Região sem Equipe ativa), `CAMPOS_INVALIDOS` com `campos.equipeId` (Equipe fora da Região) e `SOLICITACAO_INCOMPLETA`. Esta última traz em `campos` as `pendencias` de `situacaoDasEtapas`, com a chave `<etapa>.<campo>` e a mensagem "Etapa N (Título): …".
+- O protocolo `MAT-<ano>-<0000>` sai de `proximoProtocolo` (`caso/envio.ts`). Ele é o sequencial seguinte ao maior protocolo do ano, entre todos os Casos, e recomeça em `0001` no ano novo.
+- Depois do Envio, `salvarIdentificacao` e `salvarEtapa` recusam com `TRANSICAO_INVALIDA`. Quem acrescentar uma operação que altera a Solicitação (ex.: Anexos) deve passar por `aplicar(…, 'EDITAR_SOLICITACAO', …)` para herdar a recusa.
+- Na tela, `solicitacoes/:id` de um Caso que não está em RASCUNHO redireciona para `solicitacoes/:id/resumo`, que fica só para leitura. Na etapa 6, o botão "Enviar solicitação" (`DialogoEnvio.tsx`) entra na `MolduraDaEtapa` pela prop `acaoFinal`, no lugar do "Avançar".
+- Dados de demonstração: `caso-enviado-raimunda` (`…-0157`) e `caso-enviado-joao` (`…-0156`), ambos da UBS Santa Esperança. O próximo Envio recebe o `0158`.
 
 ## Contas: regras comuns
 

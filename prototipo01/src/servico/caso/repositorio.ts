@@ -88,7 +88,7 @@ export interface AvaliacaoDaEsf {
 
 export type Participacao = 'SIM' | 'NAO' | 'PARCIALMENTE'
 
-/** Etapa 6, "Participação e envio" (pág. 16). Os Anexos e o Envio são outros tickets. */
+/** Etapa 6, "Participação e envio" (pág. 16). Os Anexos ficam na área `anexo`. */
 export interface ParticipacaoEEnvio {
   /** A pessoa foi informada e concorda com a discussão do caso? */
   participacaoDaPessoa: Participacao | null

@@ -1,5 +1,5 @@
 /** Rótulos de tela das opções da Solicitação, como nos mockups (págs. 11–16). Nenhuma regra aqui. */
-import type { NecessidadeDeApoio, Participacao } from '@/servico/caso/area'
+import type { NecessidadeDeApoio, OpcoesDaSolicitacao, Participacao } from '@/servico/caso/area'
 
 export const RISCOS = [
   { valor: 'BAIXO', rotulo: 'Baixo' },
@@ -40,4 +40,11 @@ export const PARTICIPACOES: readonly { valor: Participacao; rotulo: string }[] =
 
 export function rotuloDe<V extends string>(opcoes: readonly { valor: V; rotulo: string }[], valor: V | null): string {
   return opcoes.find((opcao) => opcao.valor === valor)?.rotulo ?? '—'
+}
+
+/** O que cada tipo de CAPS matricia, como no modal "Enviar solicitação" (pág. 17). */
+export const APOIO_DO_CAPS: Record<OpcoesDaSolicitacao['servicosMatriciadores'][number]['tipoCaps'], string> = {
+  GERAL: 'Apoio matricial em saúde mental para casos de transtornos mentais em geral.',
+  AD: 'Apoio matricial em saúde mental relacionado ao uso de álcool e outras drogas.',
+  I: 'Apoio matricial em saúde mental para crianças e adolescentes.',
 }

@@ -10,7 +10,10 @@ import { casos, type Identificacao, type Solicitacao } from './repositorio'
  *   confirmação, para mostrar o resumo (US 52), e um da eSF Jacarandá (Renato Farias) com a etapa 1
  *   pela metade, para mostrar que a colega de outra eSF continua (US 54);
  * - UBS Centro: um da eSF Aroeira (Luana Prado), que a UBS Santa Esperança não vê.
- * Os estados seguintes chegam com os tickets do Envio, da Análise e da Reunião.
+ *
+ * Casos ENVIADOS (US 63, 64), com IDs `caso-enviado-<usuário>`, da UBS Santa Esperança: um ao CAPS
+ * Geral Norte (`MAT-<ano>-0157`, ontem às 12h24) e um ao CAPS i Norte (`MAT-<ano>-0156`, há 3 dias). O próximo
+ * Envio recebe o `0158`, como no mockup. Os estados seguintes chegam com a Análise e a Reunião.
  */
 interface Rascunho {
   id: string
@@ -20,6 +23,8 @@ interface Rascunho {
   identificacao: Identificacao
   /** Etapas 2 a 6; as ausentes ficam vazias. `inicioDoProblema` vem em dias atrás. */
   etapas?: (ctx: Contexto) => Partial<Omit<Solicitacao, 'identificacao'>>
+  /** Só nos Casos ENVIADOS: há quantos dias e o sequencial do protocolo no ano do Envio. */
+  envio?: { dias: number; sequencial: number }
 }
 
 const RASCUNHOS: Rascunho[] = [
@@ -109,31 +114,144 @@ const RASCUNHOS: Rascunho[] = [
       motivo: '',
     },
   },
+  {
+    id: 'caso-enviado-raimunda',
+    ubsId: 'ubs-santa-esperanca',
+    contaId: 'conta-juliana-souza',
+    dias: 4,
+    envio: { dias: 0.9, sequencial: 157 },
+    identificacao: {
+      esfId: 'esf-ipe',
+      dataDaSolicitacao: null,
+      usuarioSusId: 'usuario-raimunda-costa',
+      equipeId: 'equipe-caps-geral-norte',
+      classificacaoDeRisco: 'ALTO',
+      naturezaDoApoio: ['ASSISTENCIAL'],
+      motivo:
+        'Usuária de 55 anos com intensificação de sintomas ansiosos, isolamento e uso irregular da medicação. A equipe pede apoio para revisar o manejo e construir o PTS.',
+    },
+    etapas: (ctx) => ({
+      contextualizacao: {
+        pessoa: 'Mulher de 55 anos, costureira aposentada, mora sozinha desde a morte do marido.',
+        familia: 'Duas filhas que moram em outro município e telefonam uma vez por semana.',
+        ambiente: 'Casa própria em rua tranquila; deixou de frequentar o grupo de idosas do bairro.',
+        problemaNasPalavrasDaPessoa: '"Sinto um aperto no peito o dia inteiro e não tenho vontade de sair de casa."',
+        problemaNaVisaoFamiliar: 'As filhas acham que a mãe está "nervosa demais" e esquecendo os remédios.',
+        problemaNaOpiniaoDaEsf: 'Transtorno de ansiedade com piora após o luto; adesão irregular à sertralina.',
+      },
+      historia: {
+        inicioDoProblema: hoje(ctx, 300),
+        fatorDesencadeante: 'Morte do marido, há cerca de 10 meses.',
+        manifestacoesSintomaticas: 'Ansiedade, insônia, isolamento e duas idas à UPA com crise de ansiedade.',
+        evolucao: 'Piora nos últimos 2 meses, com faltas às consultas.',
+        intervencoesRealizadas: 'Sertralina 50 mg, consultas de enfermagem e visitas da ACS.',
+        compartilhamento: 'Discutido na reunião da eSF; ainda não discutido com o CAPS.',
+      },
+      familiaETerritorio: {
+        configuracaoFamiliar: 'Mora sozinha; filhas adultas em outro município.',
+        redeDeApoio: 'Vizinha próxima, a ACS e o grupo de idosas do bairro.',
+        condicoesDoTerritorio: 'Área urbana com saneamento e transporte; violência baixa.',
+        fatoresDeProtecaoERisco: 'Proteção: vínculo com a ACS. Risco: isolamento social.',
+      },
+      avaliacao: {
+        visaoDaEsf: 'A equipe vê sofrimento importante ligado ao luto e dificuldade de adesão ao tratamento.',
+        necessidadesDeApoio: ['DISCUSSAO_CLINICA', 'CONSTRUCAO_DO_PTS', 'MANEJO_DE_CRISE'],
+        outraNecessidade: '',
+        objetivos: 'Revisar o manejo clínico e construir o PTS com seguimento compartilhado.',
+        impactos: '',
+        sintese: 'Usuária com ansiedade e luto; foco na adesão ao tratamento e na rede de apoio.',
+      },
+      participacao: {
+        participacaoDaPessoa: 'SIM',
+        participacaoDaFamilia: 'SIM',
+        observacoes: '',
+        confirmacao: true,
+      },
+    }),
+  },
+  {
+    id: 'caso-enviado-joao',
+    ubsId: 'ubs-santa-esperanca',
+    contaId: 'conta-renato-farias',
+    dias: 5,
+    envio: { dias: 3, sequencial: 156 },
+    identificacao: {
+      esfId: 'esf-jacaranda',
+      dataDaSolicitacao: null,
+      usuarioSusId: 'usuario-joao-almeida',
+      equipeId: 'equipe-caps-i-norte',
+      classificacaoDeRisco: 'MEDIO',
+      naturezaDoApoio: ['TECNICO_PEDAGOGICO', 'ASSISTENCIAL'],
+      motivo: 'Adolescente de 15 anos com queda no rendimento escolar, irritabilidade e conflitos em casa.',
+    },
+    etapas: (ctx) => ({
+      contextualizacao: {
+        pessoa: 'Adolescente de 15 anos, cursa o 9º ano e passa a maior parte do dia no celular.',
+        familia: 'Mora com a mãe e o padrasto; conflitos frequentes com o padrasto.',
+        ambiente: 'Bairro com poucas opções de lazer para adolescentes.',
+        problemaNasPalavrasDaPessoa: '"Ninguém me entende em casa."',
+        problemaNaVisaoFamiliar: 'A mãe diz que o filho "mudou muito" e não quer mais sair do quarto.',
+        problemaNaOpiniaoDaEsf: 'Possível quadro depressivo na adolescência; precisa de avaliação compartilhada.',
+      },
+      historia: {
+        inicioDoProblema: hoje(ctx, 120),
+        fatorDesencadeante: 'Mudança de escola e entrada do padrasto na casa.',
+        manifestacoesSintomaticas: 'Irritabilidade, isolamento, queda nas notas e sono desregulado.',
+        evolucao: 'Piora gradual; a escola chamou a mãe duas vezes no último mês.',
+        intervencoesRealizadas: 'Consulta médica, escuta pela enfermeira e contato com a escola.',
+        compartilhamento: 'Discutido com a coordenação da escola.',
+      },
+      familiaETerritorio: {
+        configuracaoFamiliar: 'Mãe (38 anos), padrasto (42 anos) e o adolescente.',
+        redeDeApoio: 'Avó materna, escola e a ACS.',
+        condicoesDoTerritorio: 'Área urbana com tráfico de drogas próximo à escola.',
+        fatoresDeProtecaoERisco: '',
+      },
+      avaliacao: {
+        visaoDaEsf: 'A equipe tem dúvidas sobre a conduta e quer apoio para abordar a família.',
+        necessidadesDeApoio: ['DISCUSSAO_CLINICA', 'ORIENTACOES_TECNICO_PEDAGOGICAS'],
+        outraNecessidade: '',
+        objetivos: 'Definir a conduta e qualificar a equipe para o cuidado de adolescentes.',
+        impactos: '',
+        sintese: 'Adolescente com sinais depressivos e conflito familiar; foco na abordagem familiar.',
+      },
+      participacao: {
+        participacaoDaPessoa: 'PARCIALMENTE',
+        participacaoDaFamilia: 'SIM',
+        observacoes: 'A mãe pede horário depois das 16h.',
+        confirmacao: true,
+      },
+    }),
+  },
 ]
 
-function carregarRascunho(ctx: Contexto, { id, ubsId, contaId, dias, identificacao, etapas }: Rascunho) {
+function carregarRascunho(ctx: Contexto, { id, ubsId, contaId, dias, identificacao, etapas, envio }: Rascunho) {
   const em = diasAtras(ctx, dias)
+  const enviadoEm = envio && diasAtras(ctx, envio.dias)
   casos.gravar(ctx, {
     id,
-    estado: 'RASCUNHO',
+    estado: envio ? 'ENVIADO' : 'RASCUNHO',
     motivoDaConclusao: null,
     ubsId,
-    protocolo: null,
+    protocolo: envio ? `MAT-${hoje(ctx, envio.dias).slice(0, 4)}-${String(envio.sequencial).padStart(4, '0')}` : null,
     solicitacao: completarSolicitacao({
       identificacao: { ...identificacao, dataDaSolicitacao: hoje(ctx, dias) },
       ...etapas?.(ctx),
     }),
-    historico: [{ acao: 'CRIAR_SOLICITACAO', de: null, para: 'RASCUNHO', contaId, em }],
+    historico: [
+      { acao: 'CRIAR_SOLICITACAO', de: null, para: 'RASCUNHO', contaId, em },
+      ...(enviadoEm ? [{ acao: 'ENVIAR' as const, de: 'RASCUNHO' as const, para: 'ENVIADO' as const, contaId, em: enviadoEm }] : []),
+    ],
     criadoEm: em,
     criadoPor: contaId,
-    alteradoEm: em,
+    alteradoEm: enviadoEm ?? em,
     alteradoPor: contaId,
   })
 }
 
 export const dadosDemo = definirDadosDemo({
   ordem: 50,
-  versao: 2,
+  versao: 3,
   carregar(ctx) {
     for (const rascunho of RASCUNHOS) carregarRascunho(ctx, rascunho)
   },

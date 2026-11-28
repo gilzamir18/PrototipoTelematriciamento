@@ -277,3 +277,55 @@ describe('dados de demonstração', () => {
     }
   })
 })
+
+describe('depois do Envio', () => {
+  const ENVIADO_AO_CAPS_GERAL_NORTE = 'caso-enviado-raimunda'
+
+  it('a Solicitação é só para leitura: não recebe Anexo novo', () => {
+    const servico = criarServicoDeTeste()
+
+    expect(anexar(servico, PDF, { casoId: ENVIADO_AO_CAPS_GERAL_NORTE })).toEqual({
+      ok: false,
+      erro: { codigo: 'TRANSICAO_INVALIDA', mensagem: 'Esta Solicitação já foi enviada e agora é só para leitura.' },
+    })
+  })
+
+  it('o Anexo enviado antes do Envio continua lá', () => {
+    const servico = criarServicoDeTeste()
+
+    expect(servico.anexo.anexosDoCaso(entrarComo(servico, JULIANA), ENVIADO_AO_CAPS_GERAL_NORTE)).toMatchObject({
+      ok: true,
+      dados: [{ nome: 'relatorio-psicologico.pdf', tipo: 'PDF' }],
+    })
+  })
+
+  it.each(['carlos.gomes@exemplo.org', 'ana.lima@exemplo.org'])(
+    '%s, da Equipe que recebeu o Caso, vê os Anexos e abre um',
+    (email) => {
+      const servico = criarServicoDeTeste()
+      const sessao = entrarComo(servico, email)
+
+      const lista = servico.anexo.anexosDoCaso(sessao, ENVIADO_AO_CAPS_GERAL_NORTE)
+
+      expect(lista).toMatchObject({ ok: true, dados: [{ nome: 'relatorio-psicologico.pdf' }] })
+      if (lista.ok) {
+        expect(servico.anexo.abrirAnexo(sessao, lista.dados[0].id)).toMatchObject({
+          ok: true,
+          dados: { visualizacaoDisponivel: false },
+        })
+      }
+    },
+  )
+
+  it.each([
+    ['helena.vasconcelos@exemplo.org', 'Profissional de Referência de outra Equipe'],
+    ['fernanda.dias@exemplo.org', 'Matriciador de outra Equipe'],
+  ])('%s (%s) não vê', (email) => {
+    const servico = criarServicoDeTeste()
+
+    expect(servico.anexo.anexosDoCaso(entrarComo(servico, email), ENVIADO_AO_CAPS_GERAL_NORTE)).toMatchObject({
+      ok: false,
+      erro: { codigo: 'SEM_PERMISSAO' },
+    })
+  })
+})
