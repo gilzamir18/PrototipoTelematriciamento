@@ -1,0 +1,149 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Geist Variable', sans-serif;
+    --color-primary-strong: var(--primary-strong);
+    --color-primary-strong-foreground: var(--primary-strong-foreground);
+    --color-conteudo-topo: var(--conteudo-topo);
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-success-soft: var(--success-soft);
+    --color-success-soft-foreground: var(--success-soft-foreground);
+    --color-info-soft: var(--info-soft);
+    --color-info-soft-foreground: var(--info-soft-foreground);
+    --color-warning-soft: var(--warning-soft);
+    --color-warning-soft-foreground: var(--warning-soft-foreground);
+    --color-risco-alto: var(--risco-alto);
+    --color-risco-alto-foreground: var(--risco-alto-foreground);
+    --color-risco-medio: var(--risco-medio);
+    --color-risco-medio-foreground: var(--risco-medio-foreground);
+    --color-risco-baixo: var(--risco-baixo);
+    --color-risco-baixo-foreground: var(--risco-baixo-foreground);
+    --color-notificacao: var(--notificacao);
+    --color-notificacao-foreground: var(--notificacao-foreground);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * Tema com a identidade dos mockups (págs. 10–30 do PDF das telas).
+ * Contraste AA verificado (WCAG 2.x); onde o mockup não passava, o token foi escurecido.
+ * :root = lado da UBS (azul). [data-lado="equipe"] = lado da Equipe (roxo); o roxo marca
+ * "coisa do matriciamento" e também se aplica só ao painel na Sala, no Registro e no PTS.
+ */
+:root {
+    --radius: 0.75rem;
+    --background: #ffffff;
+    --foreground: #12183c;
+    --card: #ffffff;
+    --card-foreground: #12183c;
+    --popover: #ffffff;
+    --popover-foreground: #12183c;
+    --primary: #0b3d91;
+    --primary-foreground: #ffffff;
+    --primary-strong: #1252be;
+    --primary-strong-foreground: #ffffff;
+    --secondary: #f1f4fe;
+    --secondary-foreground: #12183c;
+    --muted: #f1f4fe;
+    --muted-foreground: #4a5670;
+    --accent: #e4eefe;
+    --accent-foreground: #0b3d91;
+    --destructive: #c81e1e;
+    --border: #e2e8f3;
+    --input: #7c879b;
+    --ring: #1158e8;
+    --sidebar: #0a2d5f;
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #c3dffe;
+    --sidebar-primary-foreground: #0a2d5f;
+    --sidebar-accent: #c3dffe;
+    --sidebar-accent-foreground: #0a2d5f;
+    --sidebar-border: #1e4580;
+    --sidebar-ring: #60a5fa;
+    --conteudo-topo: #e3eeff;
+
+    /* Estados, risco e responsabilidade: fundo pastel + texto escuro (nunca só cor: sempre com rótulo). */
+    --success: #15803d;
+    --success-foreground: #ffffff;
+    --success-soft: #d9f6ea;
+    --success-soft-foreground: #166534;
+    --info-soft: #d1e8ff;
+    --info-soft-foreground: #1e54b4;
+    --warning-soft: #fef4dd;
+    --warning-soft-foreground: #92400e;
+    --risco-alto: #fddbaa;
+    --risco-alto-foreground: #9a3412;
+    --risco-medio: #fdeeb5;
+    --risco-medio-foreground: #854d0e;
+    --risco-baixo: #cfefe7;
+    --risco-baixo-foreground: #065f46;
+    --notificacao: #e11d2e;
+    --notificacao-foreground: #ffffff;
+}
+
+[data-lado="equipe"] {
+    --primary: #5221b8;
+    --primary-strong: #492f97;
+    --accent: #ece7fe;
+    --accent-foreground: #5221b8;
+    --ring: #7c3aed;
+    --sidebar: #261364;
+    --sidebar-primary: #6838cc;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #6838cc;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #3b2585;
+    --sidebar-ring: #a78bfa;
+    --conteudo-topo: #ece7fe;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+    }
+}
