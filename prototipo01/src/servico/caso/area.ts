@@ -7,6 +7,7 @@ import { ehDataValida, hoje } from '../nucleo/datas'
 import { equipesDeMatriciamento } from '../equipe/repositorio'
 import { equipesDeSaudeDaFamilia, unidades, type TipoDeCaps } from '../organizacao/repositorio'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
+import { notificarEnvioRecebido, notificarRespostaInformacoes } from '../notificacoes/emitir'
 import { usuariosSus } from '../usuario-sus/repositorio'
 import {
   completarSolicitacao,
@@ -368,7 +369,9 @@ function criar(ctx: Contexto) {
       const enviado = aplicar(ctx, caso, 'ENVIAR', conta.id)
       if (!enviado.ok) return enviado
       const protocolo = proximoProtocolo(ctx)
-      casos.gravar(ctx, { ...enviado.dados, protocolo, solicitacao })
+      const gravado = { ...enviado.dados, protocolo, solicitacao }
+      casos.gravar(ctx, gravado)
+      notificarEnvioRecebido(ctx, gravado)
       return sucesso({ casoId: caso.id, protocolo, equipe: { id: equipe.id, nome: equipe.nome } })
     },
 
@@ -487,6 +490,7 @@ function criar(ctx: Contexto) {
       const caso = responder(ctx, aplicado.dados, entrada.resposta, conta.id)
       if (!caso.ok) return caso
       casos.gravar(ctx, caso.dados)
+      notificarRespostaInformacoes(ctx, caso.dados)
       return sucesso(casoParaLeitura(ctx, caso.dados))
     },
   }

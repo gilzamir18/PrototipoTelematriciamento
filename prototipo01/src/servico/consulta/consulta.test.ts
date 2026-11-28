@@ -285,6 +285,10 @@ describe('o Coordenador não altera nada', () => {
           },
         }),
     ],
+    [
+      'marcar notificação de outra Conta como lida',
+      (s, sessao) => s.notificacoes.marcarComoLida(sessao, 'demo-ubs-se-agendado-mateus-conta-juliana-souza'),
+    ],
   ]
 
   it.each(ALTERACOES)('%s é recusado com SEM_PERMISSAO, e os Casos ficam como estavam', (_alteracao, alterar) => {
