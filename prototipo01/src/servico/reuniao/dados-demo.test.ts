@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { criarServicoDeTeste, entrarComo } from '@/servico/nucleo/servico-de-teste'
 
 const ANTONIO = 'caso-reuniao-antonio' // UBS Santa Esperança, eSF Jacarandá, CAPS AD Norte
+const CICERO = 'caso-reuniao-cicero' // UBS Centro, eSF Aroeira, CAPS AD Norte
+const IRENE = 'caso-em-analise-irene' // UBS Centro, eSF Buriti, CAPS AD Norte
 
 describe('dados de demonstração da Reunião', () => {
   it('o Caso "Reunião agendada" da UBS Santa Esperança está numa Reunião presencial AGENDADA do CAPS AD Norte', () => {
@@ -27,7 +29,7 @@ describe('dados de demonstração da Reunião', () => {
 
     for (const email of ['helena.vasconcelos@exemplo.org', 'fernanda.dias@exemplo.org', 'gustavo.pires@exemplo.org']) {
       const agenda = servico.reuniao.agenda(entrarComo(servico, email))
-      expect(agenda).toMatchObject({ ok: true, dados: [{ casos: [{ casoId: ANTONIO }] }] })
+      expect(agenda).toMatchObject({ ok: true, dados: [{ fimPrevisto: '10:45', casos: [{ casoId: ANTONIO }, { casoId: CICERO }] }] })
     }
   })
 
@@ -37,6 +39,34 @@ describe('dados de demonstração da Reunião', () => {
     expect(servico.analise.abrirCaso(entrarComo(servico, 'helena.vasconcelos@exemplo.org'), ANTONIO)).toMatchObject({
       ok: true,
       dados: { estado: 'REUNIAO_AGENDADA', aba: 'EM_AGENDAMENTO' },
+    })
+  })
+
+  it('a Reunião tem Casos de 2 UBS, e cada UBS vê só o seu', () => {
+    const servico = criarServicoDeTeste()
+
+    for (const [email, casoId] of [
+      ['juliana.souza@exemplo.org', ANTONIO],
+      ['luana.prado@exemplo.org', CICERO],
+    ]) {
+      const agenda = servico.reuniao.agenda(entrarComo(servico, email))
+      expect(agenda).toMatchObject({ ok: true, dados: [{ reuniaoId: 'reuniao-presencial-antonio', fimPrevisto: null }] })
+      expect(agenda.ok && agenda.dados[0].casos.map((caso) => caso.casoId)).toEqual([casoId])
+    }
+    expect(servico.reuniao.agendamentoDoCaso(entrarComo(servico, 'luana.prado@exemplo.org'), CICERO)).toMatchObject({
+      ok: true,
+      dados: { casos: [{ casoId: CICERO, horario: '10:00', fim: '10:45', participantesDaUbs: [{ nome: 'Luana Prado' }] }] },
+    })
+  })
+
+  it('a Equipe do CAPS AD Norte tem um Caso em análise para incluir na Reunião agendada', () => {
+    const servico = criarServicoDeTeste()
+    const helena = entrarComo(servico, 'helena.vasconcelos@exemplo.org')
+
+    expect(servico.analise.abrirCaso(helena, IRENE)).toMatchObject({ ok: true, dados: { estado: 'EM_ANALISE' } })
+    expect(servico.reuniao.reunioesParaIncluir(helena, IRENE)).toMatchObject({
+      ok: true,
+      dados: [{ reuniaoId: 'reuniao-presencial-antonio', fimPrevisto: '10:45' }],
     })
   })
 })

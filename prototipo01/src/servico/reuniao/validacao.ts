@@ -7,7 +7,7 @@
 import { contas } from '../contas/repositorio'
 import type { Contexto } from '../nucleo/contexto'
 import { ehDataValida, hoje } from '../nucleo/datas'
-import { ehFuturo, ehHoraValida, emMinutos } from './horarios'
+import { comoHora, ehFuturo, ehHoraValida, emMinutos } from './horarios'
 import type { Modalidade, ParticipantesDoCaso } from './repositorio'
 
 export const LIMITE_DOS_OBJETIVOS = 500
@@ -99,4 +99,40 @@ export function errosDoCasoNaReuniao(dia: DiaDaReuniao, caso: HorarioEDadosDoCas
 export function mensagemDosCampos(campos: Campos): string {
   const total = Object.keys(campos).length
   return total === 1 ? 'Corrija o campo indicado para agendar.' : `Corrija os ${total} campos indicados para agendar.`
+}
+
+/** Um Caso já marcado na Reunião, pelo seu horário. */
+type HorarioDoCaso = { casoId: string; horario: string; duracaoEmMinutos: number }
+
+/** `true` se os intervalos `[horário, horário + duração)` dos dois Casos se cruzam. */
+export function seSobrepoem(a: Omit<HorarioDoCaso, 'casoId'>, b: Omit<HorarioDoCaso, 'casoId'>): boolean {
+  const inicioA = emMinutos(a.horario)
+  const inicioB = emMinutos(b.horario)
+  return inicioA < inicioB + b.duracaoEmMinutos && inicioB < inicioA + a.duracaoEmMinutos
+}
+
+/**
+ * O Caso que entra numa Reunião já agendada (incluir; depois, mudar o horário): as regras de
+ * `errosDoCasoNaReuniao`, o horário ainda no futuro e sem sobreposição com os outros Casos da
+ * Reunião (US 90). O próprio Caso, se já estiver na Reunião, não conta.
+ */
+export function errosDoCasoNaReuniaoAgendada(
+  ctx: Contexto,
+  reuniao: DiaDaReuniao & { casos: readonly HorarioDoCaso[] },
+  caso: HorarioEDadosDoCaso & { casoId: string },
+): Campos {
+  const campos = errosDoCasoNaReuniao(reuniao, caso)
+  if (campos['caso.horario'] || campos['caso.duracaoEmMinutos']) return campos
+  if (!ehFuturo(reuniao.data, caso.horario, ctx.relogio())) {
+    return { ...campos, 'caso.horario': 'O horário do Caso já passou. Escolha um horário futuro.' }
+  }
+  const outro = reuniao.casos.find((item) => item.casoId !== caso.casoId && seSobrepoem(item, caso))
+  if (outro) {
+    const fim = comoHora(emMinutos(outro.horario) + outro.duracaoEmMinutos)
+    return {
+      ...campos,
+      'caso.horario': `O horário se sobrepõe ao de outro Caso desta Reunião (das ${outro.horario} às ${fim}). Escolha um horário livre.`,
+    }
+  }
+  return campos
 }

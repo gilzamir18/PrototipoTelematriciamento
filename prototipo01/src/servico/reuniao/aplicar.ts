@@ -108,3 +108,23 @@ export function aplicarNaSituacao(
     ),
   })
 }
+
+/**
+ * "Incluir Caso" numa Reunião AGENDADA: a ação entra no histórico da Reunião e o Caso, AGUARDANDO,
+ * no seu horário. As condições (horário sem sobreposição, Equipe da Reunião) são conferidas antes
+ * pela operação. Devolve a Reunião alterada, sem gravar.
+ */
+export function incluirNaReuniao(ctx: Contexto, reuniao: Reuniao, caso: DadosDoCasoNaReuniao, contaId: string): Resultado<Reuniao> {
+  if (reuniao.casos.some((item) => item.casoId === caso.casoId)) {
+    return falha(CODIGOS_DA_REUNIAO.TRANSICAO_INVALIDA_DA_REUNIAO, 'Este Caso já está na Reunião.')
+  }
+  const situacao = transicionarSituacao(null, 'INCLUIR_CASO')
+  if (!situacao.ok) return situacao
+  const aplicada = aplicarNaReuniao(ctx, reuniao, 'INCLUIR_CASO', contaId, caso.casoId)
+  if (!aplicada.ok) return aplicada
+  const em = agora(ctx)
+  return sucesso({
+    ...aplicada.dados,
+    casos: [...aplicada.dados.casos, { ...caso, situacao: situacao.dados, inicioReal: null, fimReal: null, incluidoEm: em, incluidoPor: contaId }],
+  })
+}
