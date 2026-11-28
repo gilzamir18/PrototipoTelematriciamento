@@ -477,3 +477,22 @@ describe('quem vê "Acessar sala do telematriciamento" na Agenda e no Caso (pode
     expect(daAgenda(servico, JULIANA, 'reuniao-presencial-mateus')?.casos.every((caso) => !caso.podeAcessarSala)).toBe(true)
   })
 })
+
+describe('a UBS não deduz quantos Casos a Reunião tem (spec "Privacidade entre Casos")', () => {
+  it('a UBS não recebe o início nem o fim reais da Reunião inteira, só os do seu Caso', () => {
+    const servico = criarServicoDeTeste()
+    const reuniaoId = criarReuniaoRemotaDeHoje(servico)
+    const carlos = entrarComo(servico, CARLOS)
+    servico.reuniao.iniciar(carlos, reuniaoId)
+    servico.reuniao.abrirDiscussao(carlos, { reuniaoId, casoId: MARIA })
+
+    const daEquipe = servico.reuniao.agenda(carlos)
+    const daUbs = servico.reuniao.agenda(entrarComo(servico, RENATO))
+    const reuniaoDaEquipe = daEquipe.ok ? daEquipe.dados.find((r) => r.reuniaoId === reuniaoId) : undefined
+    const reuniaoDaUbs = daUbs.ok ? daUbs.dados.find((r) => r.reuniaoId === reuniaoId) : undefined
+
+    expect(reuniaoDaEquipe?.inicioReal).not.toBeNull()
+    expect(reuniaoDaUbs).toMatchObject({ inicioReal: null, fimReal: null, fimPrevisto: null })
+    expect(reuniaoDaUbs?.casos[0].inicioReal).not.toBeNull()
+  })
+})

@@ -12,13 +12,16 @@ import type { Contexto } from '../nucleo/contexto'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
 import { casos, type Caso } from './repositorio'
 
-/** Equipe de matriciamento da Conta: a do CAPS do Profissional de Referência ou a do Matriciador. */
-function equipeDaConta(ctx: Contexto, conta: Conta): string | undefined {
-  if (conta.perfil === 'MATRICIADOR') return conta.equipeId
-  if (conta.perfil === 'PROFISSIONAL_REFERENCIA') {
-    return equipesDeMatriciamento.listar(ctx).find((equipe) => equipe.capsId === conta.capsId)?.id
-  }
-  return undefined
+/**
+ * `true` se o Caso foi enviado à Equipe da Conta: a do Matriciador, ou qualquer Equipe do CAPS do
+ * Profissional de Referência (a ativa e as inativadas, que guardam o histórico; RN13, ADR 0006).
+ */
+function enviadoAEquipeDaConta(ctx: Contexto, conta: Conta, caso: Caso): boolean {
+  const equipeId = caso.solicitacao.identificacao.equipeId
+  if (!equipeId) return false
+  if (conta.perfil === 'MATRICIADOR') return conta.equipeId === equipeId
+  if (conta.perfil === 'PROFISSIONAL_REFERENCIA') return equipesDeMatriciamento.obter(ctx, equipeId)?.capsId === conta.capsId
+  return false
 }
 
 function podeVer(ctx: Contexto, conta: Conta, caso: Caso): boolean {
@@ -28,10 +31,8 @@ function podeVer(ctx: Contexto, conta: Conta, caso: Caso): boolean {
     case 'COORDENADOR_RAPS':
       return true
     case 'PROFISSIONAL_REFERENCIA':
-    case 'MATRICIADOR': {
-      const equipeId = equipeDaConta(ctx, conta)
-      return caso.estado !== 'RASCUNHO' && !!equipeId && caso.solicitacao.identificacao.equipeId === equipeId
-    }
+    case 'MATRICIADOR':
+      return caso.estado !== 'RASCUNHO' && enviadoAEquipeDaConta(ctx, conta, caso)
     default:
       return false
   }

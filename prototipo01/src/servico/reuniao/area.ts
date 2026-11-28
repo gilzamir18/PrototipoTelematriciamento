@@ -138,7 +138,10 @@ export interface ReuniaoParaLeitura {
   inicio: string
   /** Fim do último Caso (US 92); `null` para a UBS, que não pode deduzir quantos Casos há. */
   fimPrevisto: string | null
-  /** Início e fim reais da Reunião (instantes ISO), registrados ao iniciar e ao encerrar. */
+  /**
+   * Início e fim reais da Reunião (instantes ISO), registrados ao iniciar e ao encerrar; `null` para a
+   * UBS, pelo mesmo motivo do `fimPrevisto` (a UBS vê o início e o fim reais do seu Caso).
+   */
   inicioReal: string | null
   fimReal: string | null
   local: string | null
@@ -256,8 +259,9 @@ function paraLeitura(
     data: reuniao.data,
     inicio: reuniao.inicio,
     fimPrevisto: comFim ? fimPrevisto(reuniao) : null,
-    inicioReal: reuniao.inicioReal,
-    fimReal: reuniao.fimReal,
+    // Para a UBS, nem o início e fim reais da Reunião inteira: a duração deixaria deduzir os outros Casos.
+    inicioReal: comFim ? reuniao.inicioReal : null,
+    fimReal: comFim ? reuniao.fimReal : null,
     local: reuniao.local,
     profissionalDeReferencia: profissionalDeReferencia(ctx, equipe),
     composicao: reuniao.composicao.map((contaId) => pessoa(ctx, contaId)),

@@ -11,6 +11,7 @@ import { ConclusaoDoCaso } from '@/telas/caso/ConclusaoDoCaso'
 import { EncaminhamentosPactuados } from '@/telas/caso/EncaminhamentosPactuados'
 import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
 import { OrientacoesDaDevolucao } from '@/telas/caso/OrientacoesDaDevolucao'
+import { PedidosDeInformacoes } from '@/telas/caso/PedidosDeInformacoes'
 import { VinculosDoCaso } from '@/telas/caso/VinculosDoCaso'
 import { CartaoPtsNoCaso } from '@/telas/pts/CartaoPtsNoCaso'
 import { RegistroDoEncontro } from '@/telas/registro/RegistroDoEncontro'
@@ -71,6 +72,8 @@ export function TelaCasoDaConsulta() {
       {caso.conclusao && <ConclusaoDoCaso conclusao={caso.conclusao} />}
 
       {caso.devolucao && <OrientacoesDaDevolucao devolucao={caso.devolucao} />}
+
+      <PedidosDeInformacoes pedidos={caso.pedidosDeInformacoes} semResposta={<p className="text-sm">A UBS ainda não respondeu.</p>} />
 
       <EncaminhamentosPactuados casoId={caso.casoId} />
 

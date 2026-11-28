@@ -38,7 +38,7 @@ declare module '../nucleo/areas' {
 
 **Tipagens no repositório.** Os tipos do domínio e as coleções ficam em `<area>/repositorio.ts` (`export const casos = colecao<Caso>('casos')`). Outras áreas podem ler essas coleções, mas só a área dona grava nelas (os dados de demonstração são a exceção). O `area.ts` exporta só os tipos que a tela consome (`ContaGerenciada`, `SolicitacaoAberta`…). Datas e ids saem do `Contexto`: `agora(ctx)`, `diasAtras(ctx, n)`, `hoje(ctx)`, `ctx.gerarId()`. Nunca use `new Date()` direto.
 
-**`autorizar` primeiro.** Toda operação que recebe sessão começa assim:
+**`autorizar` primeiro.** Toda operação recebe a sessão (spec #1, Módulos). As únicas exceções são `sistema.identificar()` e `sistema.restaurarDadosDeDemonstracao()`, que a faixa do protótipo chama também na tela de entrada, sem ninguém logado. Toda operação que recebe sessão começa assim:
 
 ```ts
 const autorizacao = autorizar(ctx, sessao, ['PROFISSIONAL_UBS'])

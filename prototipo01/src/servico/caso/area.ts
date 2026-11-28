@@ -4,11 +4,11 @@ import { contas, type Conta } from '../contas/repositorio'
 import { definirArea } from '../nucleo/areas'
 import { agora, type Contexto } from '../nucleo/contexto'
 import { ehDataValida, hoje } from '../nucleo/datas'
-import { equipesDeMatriciamento } from '../equipe/repositorio'
 import { equipesDeSaudeDaFamilia, unidades, type TipoDeCaps } from '../organizacao/repositorio'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
 import { notificarEnvioRecebido, notificarRespostaInformacoes } from '../notificacoes/emitir'
 import { usuariosSus } from '../usuario-sus/repositorio'
+import { ehServicoMatriciadorDaUbs, servicosMatriciadores } from './servicos-matriciadores'
 import {
   completarSolicitacao,
   errosDaEtapa,
@@ -188,19 +188,6 @@ function criarCaso(ctx: Contexto, ubsId: string, contaId: string): Resultado<Cas
   })
 }
 
-/** Equipes de matriciamento ativas da Região, pelo nome do CAPS. */
-function servicosMatriciadores(ctx: Contexto, regiaoId: string) {
-  return equipesDeMatriciamento
-    .listar(ctx)
-    .flatMap((equipe) => {
-      const caps = unidades.obter(ctx, equipe.capsId)
-      return equipe.ativa && caps?.ativa && caps.tipo === 'CAPS' && caps.regiaoId === regiaoId
-        ? [{ id: equipe.id, nome: caps.nome, tipoCaps: caps.tipoCaps }]
-        : []
-    })
-    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
-}
-
 const RISCOS: readonly string[] = ['BAIXO', 'MEDIO', 'ALTO'] satisfies ClassificacaoDeRisco[]
 const NATUREZAS: readonly string[] = ['TECNICO_PEDAGOGICO', 'ASSISTENCIAL'] satisfies NaturezaDoApoio[]
 
@@ -214,7 +201,6 @@ function errosDaIdentificacao(ctx: Contexto, identificacao: Identificacao, ubsId
   const erros: Record<string, string> = {}
   const { esfId, dataDaSolicitacao, usuarioSusId, equipeId, classificacaoDeRisco, naturezaDoApoio, motivo } =
     identificacao
-  const ubs = unidades.obter(ctx, ubsId)
   if (esfId && equipesDeSaudeDaFamilia.obter(ctx, esfId)?.ubsId !== ubsId) erros.esfId = 'Escolha uma eSF da sua UBS.'
   if (dataDaSolicitacao && !ehDataValida(dataDaSolicitacao)) {
     erros.dataDaSolicitacao = 'Informe uma data da solicitação válida.'
@@ -222,7 +208,7 @@ function errosDaIdentificacao(ctx: Contexto, identificacao: Identificacao, ubsId
   if (usuarioSusId && !usuariosSus.obter(ctx, usuarioSusId)) {
     erros.usuarioSusId = 'Usuário do SUS não encontrado. Busque de novo ou cadastre.'
   }
-  if (equipeId && !(ubs && servicosMatriciadores(ctx, ubs.regiaoId).some((e) => e.id === equipeId))) {
+  if (equipeId && !ehServicoMatriciadorDaUbs(ctx, equipeId, ubsId)) {
     erros.equipeId = 'Escolha uma Equipe de matriciamento ativa da sua Região.'
   }
   if (classificacaoDeRisco && !RISCOS.includes(classificacaoDeRisco)) {

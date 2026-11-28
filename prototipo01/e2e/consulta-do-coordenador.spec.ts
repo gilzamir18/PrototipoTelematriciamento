@@ -49,3 +49,15 @@ test('Coordenador da RAPS filtra os Casos da rede e abre um da Região Sul só p
   await expect(page.getByRole('heading', { name: '1 Caso com este filtro' })).toBeVisible()
   await expect(page.getByLabel('Região')).toHaveValue('regiao-sul')
 })
+
+test('Coordenador da RAPS lê os Pedidos de informações do Caso, sem poder responder', async ({ page }) => {
+  await entrarComo(page, CONTAS.coordenador, '/coordenacao/casos/caso-aguardando-francisca')
+
+  const pedidos = page.getByRole('region', { name: 'Pedidos de informações' })
+  await expect(pedidos).toContainText('Pergunta da Equipe')
+  await expect(pedidos).toContainText('A UBS ainda não respondeu.')
+  await expect(pedidos.getByRole('textbox')).toHaveCount(0)
+  await expect(page.getByRole('main').getByRole('button')).toHaveCount(0)
+  await esperarSemViolacoesGraves(page)
+  await esperarSemRolagemHorizontal(page)
+})
