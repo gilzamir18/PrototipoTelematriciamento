@@ -106,3 +106,101 @@ test('Profissional da UBS de outra UBS não abre o rascunho e vê o motivo', asy
   await expect(page.getByText('Sem permissão: esta Solicitação é de outra UBS.')).toBeVisible()
   await esperarSemViolacoesGraves(page)
 })
+
+test('Profissional da UBS percorre as etapas 2 a 6, volta sem perder o que digitou e confere o resumo', async ({
+  page,
+}) => {
+  await entrarComo(page, CONTAS.profissionalUbs, '/solicitacoes/caso-rascunho-antonio')
+
+  // Etapa 1 do rascunho do colega: completa o que falta e avança.
+  await page.getByLabel('Serviço matriciador (área de apoio)').selectOption({ label: 'CAPS Geral Norte' })
+  await page.getByRole('checkbox', { name: /Apoio assistencial/ }).check()
+  await page.getByRole('button', { name: 'Avançar' }).click()
+
+  // Etapa 2: "Avançar" vazio lista o que falta, inclusive os três campos do Problema apresentado.
+  await expect(page.getByText('Etapa 2 de 6')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: '2. Contextualização do caso' })).toBeFocused()
+  await page.getByRole('button', { name: 'Avançar' }).click()
+  const pendencias = page.getByRole('alert')
+  await expect(pendencias).toContainText('Descreva as Informações sobre a pessoa.')
+  await expect(pendencias).toContainText('Problema apresentado: descreva a visão familiar.')
+  await expect(page.getByText('Etapa 2 de 6')).toBeVisible()
+  await esperarSemViolacoesGraves(page)
+  await esperarSemRolagemHorizontal(page)
+
+  await page.getByRole('textbox', { name: 'Informações sobre a pessoa', exact: true }).fill('Homem de 45 anos, desempregado.')
+  await page.getByRole('textbox', { name: 'Informações sobre a família', exact: true }).fill('Mora com a esposa.')
+  await page.getByRole('textbox', { name: 'Informações sobre o ambiente', exact: true }).fill('Bairro com pouca oferta de lazer.')
+  await page.getByLabel('Nas palavras da pessoa (usuário[a])').fill('Não consigo dormir.')
+  await page.getByLabel('Visão familiar').fill('A esposa nota irritação.')
+  await page.getByLabel('Opinião da equipe (profissionais da UBS)').fill('Ansiedade após a perda do emprego.')
+  await expect(page.getByText('19/1.000 caracteres')).toBeVisible()
+  await page.getByRole('button', { name: 'Avançar' }).click()
+
+  // Etapa 3, e "Voltar" sem perder nada.
+  await expect(page.getByText('Etapa 3 de 6')).toBeVisible()
+  await page.getByLabel('Início do problema').fill('2026-01-10')
+  await page.getByLabel('Fator desencadeante').fill('Demissão.')
+  await page.getByRole('button', { name: 'Voltar' }).click()
+  await expect(page.getByText('Etapa 2 de 6')).toBeVisible()
+  await expect(page.getByLabel('Nas palavras da pessoa (usuário[a])')).toHaveValue('Não consigo dormir.')
+  await expect(page.getByRole('list', { name: 'Etapas da solicitação' }).getByRole('listitem').nth(1)).toContainText(
+    'concluída',
+  )
+  await page.getByRole('button', { name: 'Avançar' }).click()
+  await expect(page.getByLabel('Fator desencadeante')).toHaveValue('Demissão.')
+  await page.getByLabel('Manifestações sintomáticas').fill('Insônia e irritabilidade.')
+  await page.getByLabel('Evolução do problema').fill('Piora nas últimas semanas.')
+  await page.getByLabel('Intervenções biológicas ou psicossociais realizadas').fill('Consulta médica.')
+  await page.getByLabel('Compartilhamento do caso').fill('Discutido na reunião da eSF.')
+  await esperarSemViolacoesGraves(page)
+  await page.getByRole('button', { name: 'Avançar' }).click()
+
+  // Etapa 4.
+  await expect(page.getByText('Etapa 4 de 6')).toBeVisible()
+  await page.getByLabel('Configuração familiar').fill('Casal sem filhos.')
+  await page.getByLabel('Rede de apoio').fill('Igreja e vizinhos.')
+  await page.getByLabel('Condições do território e ambiente de vida').fill('Área urbana com saneamento.')
+  await esperarSemViolacoesGraves(page)
+  await page.getByRole('button', { name: 'Avançar' }).click()
+
+  // Etapa 5: "Outra" exige o texto.
+  await expect(page.getByText('Etapa 5 de 6')).toBeVisible()
+  await page.getByLabel('Análise da equipe sobre o caso').fill('Sofrimento ligado ao desemprego.')
+  await page.getByRole('checkbox', { name: 'Discussão clínica do caso' }).check()
+  await page.getByRole('checkbox', { name: 'Outra (especifique)' }).check()
+  await page.getByLabel('Objetivos esperados com o apoio matricial').fill('Definir condutas.')
+  await page.getByLabel('Síntese da situação e foco da discussão com a equipe matriciadora').fill('Insônia e ansiedade.')
+  await page.getByRole('button', { name: 'Avançar' }).click()
+  await expect(page.getByRole('alert')).toContainText('Especifique a outra necessidade de apoio.')
+  await esperarSemViolacoesGraves(page)
+  await page.getByLabel('Outra necessidade de apoio').fill('Orientação sobre benefícios.')
+  await page.getByRole('button', { name: 'Avançar' }).click()
+
+  // Etapa 6, sem Anexos nem Envio por enquanto.
+  await expect(page.getByText('Etapa 6 de 6')).toBeVisible()
+  await page.getByRole('group', { name: /Participação da pessoa/ }).getByRole('radio', { name: 'Sim' }).check()
+  await page.getByRole('group', { name: /Participação da família/ }).getByRole('radio', { name: 'Parcialmente' }).check()
+  await page.getByRole('checkbox', { name: /Confirmo que as informações registradas são verdadeiras/ }).check()
+  await esperarSemViolacoesGraves(page)
+  await esperarSemRolagemHorizontal(page)
+  await page.getByRole('button', { name: 'Visualizar resumo da solicitação' }).click()
+
+  // Resumo: a Solicitação inteira numa tela.
+  await expect(page.getByRole('heading', { level: 1, name: 'Resumo da solicitação' })).toBeVisible()
+  await expect(page.getByText('Etapa concluída')).toHaveCount(6)
+  const etapa5 = page.getByRole('region', { name: '5. Avaliação da equipe' })
+  await expect(etapa5).toContainText('Discussão clínica do caso; Outra: Orientação sobre benefícios.')
+  await expect(page.getByRole('region', { name: '3. História e intervenções' })).toContainText('10/01/2026')
+  await expect(page.getByRole('region', { name: '6. Participação e envio' })).toContainText('Parcialmente')
+  await esperarSemViolacoesGraves(page)
+  await esperarSemRolagemHorizontal(page)
+
+  await page.getByRole('link', { name: 'Voltar para a etapa 6' }).click()
+  await expect(page.getByRole('checkbox', { name: /Confirmo/ })).toBeChecked()
+
+  // "Solicitações" continua ativo no menu dentro da Solicitação (pág. 11).
+  const menu = await abrirMenu(page)
+  await expect(menu.getByRole('link', { name: 'Solicitações' })).toHaveAttribute('data-active', 'true')
+})
+

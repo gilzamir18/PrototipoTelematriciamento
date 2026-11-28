@@ -9,10 +9,17 @@ import { equipesDeSaudeDaFamilia, unidades } from '../organizacao/repositorio'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
 import { usuariosSus } from '../usuario-sus/repositorio'
 import {
+  completarSolicitacao,
+  errosDaEtapa,
   ETAPAS_DA_SOLICITACAO,
+  ETAPAS_DE_2_A_6,
+  etapaVazia,
   LIMITES_DA_SOLICITACAO,
+  mesclarEtapa,
+  pendenciasDaEtapa,
   pendenciasDaIdentificacao,
   situacaoDasEtapas,
+  type EtapaDaSolicitacao,
   type SituacaoDaEtapa,
 } from './etapas'
 import { aplicar } from './aplicar'
@@ -23,18 +30,34 @@ import {
   type ClassificacaoDeRisco,
   type Identificacao,
   type NaturezaDoApoio,
+  type Solicitacao,
 } from './repositorio'
 
-export type { Identificacao } from './repositorio'
+export type {
+  AvaliacaoDaEsf,
+  Contextualizacao,
+  FamiliaETerritorio,
+  HistoriaEIntervencoes,
+  Identificacao,
+  NecessidadeDeApoio,
+  Participacao,
+  ParticipacaoEEnvio,
+  Solicitacao,
+} from './repositorio'
+export type { EtapaDaSolicitacao, SituacaoDaEtapa } from './etapas'
 
-/** A Solicitação de um Caso, como a UBS a abre para continuar. */
-export interface SolicitacaoAberta {
+/** "Salvar rascunho" ou "Avançar" de uma das etapas 2 a 6: só os campos daquela etapa. */
+export type EntradaDaEtapa = {
+  [E in EtapaDaSolicitacao]: { casoId: string; etapa: E; dados: Partial<Solicitacao[E]> }
+}[EtapaDaSolicitacao]
+
+/** A Solicitação de um Caso (as 6 etapas), como a UBS a abre para continuar ou conferir no resumo. */
+export interface SolicitacaoAberta extends Solicitacao {
   casoId: string
   estado: EstadoDoCaso
   rotuloDoEstado: string
   protocolo: string | null
   ubs: { id: string; nome: string }
-  identificacao: Identificacao
   etapas: SituacaoDaEtapa[]
   /** O Usuário(a) escolhido na etapa 1, com os dados do cadastro. */
   usuarioSus: {
@@ -108,7 +131,10 @@ function criarCaso(ctx: Contexto, ubsId: string, contaId: string): Resultado<Cas
     motivoDaConclusao: null,
     ubsId,
     protocolo: null,
-    solicitacao: { identificacao: IDENTIFICACAO_VAZIA },
+    solicitacao: {
+      identificacao: IDENTIFICACAO_VAZIA,
+      ...Object.fromEntries(ETAPAS_DE_2_A_6.map((etapa) => [etapa, etapaVazia(etapa)])),
+    } as Solicitacao,
     historico: [{ acao: 'CRIAR_SOLICITACAO', de: null, para: transicao.dados.para, contaId, em }],
     criadoEm: em,
     criadoPor: contaId,
@@ -221,6 +247,36 @@ function criar(ctx: Contexto) {
       })
     },
 
+    /**
+     * US 43–47, 49–51: "Salvar rascunho", "Voltar" e "Avançar" das etapas 2 a 6. Grava só os campos
+     * da etapa, com qualquer obrigatório vazio; `pendencias` diz quais faltam, para o "Avançar" avisar.
+     */
+    salvarEtapa(
+      sessao: Sessao,
+      entrada: EntradaDaEtapa,
+    ): Resultado<{ casoId: string; pendencias: Record<string, string>; alteradoEm: string }> {
+      const autorizacao = autorizar(ctx, sessao, ['PROFISSIONAL_UBS'])
+      if (!autorizacao.ok) return autorizacao
+      const conta = autorizacao.dados
+      if (!ETAPAS_DE_2_A_6.includes(entrada.etapa)) return falha(CODIGOS.NAO_ENCONTRADO, 'Etapa da Solicitação não encontrada.')
+      const existente = casoDaUbs(ctx, entrada.casoId, conta.ubsId)
+      if (!existente.ok) return existente
+      const caso = existente.dados
+      const editado = aplicar(ctx, caso, 'EDITAR_SOLICITACAO', conta.id)
+      if (!editado.ok) return editado
+      const solicitacao = completarSolicitacao(caso.solicitacao)
+      const dados = mesclarEtapa(entrada.etapa, solicitacao[entrada.etapa], entrada.dados)
+      const erros = errosDaEtapa(ctx, entrada.etapa, dados)
+      if (Object.keys(erros).length > 0) return falha(CODIGOS.CAMPOS_INVALIDOS, 'Confira os campos destacados.', erros)
+      const gravado = { ...editado.dados, solicitacao: { ...solicitacao, [entrada.etapa]: dados } }
+      casos.gravar(ctx, gravado)
+      return sucesso({
+        casoId: gravado.id,
+        pendencias: pendenciasDaEtapa(entrada.etapa, dados),
+        alteradoEm: gravado.alteradoEm,
+      })
+    },
+
     /** US 53: Solicitações da UBS da Conta, de todas as eSF, da alteração mais recente à mais antiga. */
     solicitacoesDaUbs(sessao: Sessao): Resultado<SolicitacaoDaUbs[]> {
       const autorizacao = autorizar(ctx, sessao, ['PROFISSIONAL_UBS'])
@@ -258,7 +314,8 @@ function criar(ctx: Contexto) {
       if (!acesso.ok) return acesso
       const caso = acesso.dados
       const ubs = unidades.obter(ctx, caso.ubsId)
-      const { identificacao } = caso.solicitacao
+      const solicitacao = completarSolicitacao(caso.solicitacao)
+      const { identificacao } = solicitacao
       const usuario = identificacao.usuarioSusId ? usuariosSus.obter(ctx, identificacao.usuarioSusId) : undefined
       return sucesso({
         casoId: caso.id,
@@ -266,8 +323,8 @@ function criar(ctx: Contexto) {
         rotuloDoEstado: rotuloDoEstado(caso.estado, caso.motivoDaConclusao),
         protocolo: caso.protocolo,
         ubs: { id: caso.ubsId, nome: ubs?.nome ?? '' },
-        identificacao,
-        etapas: situacaoDasEtapas(caso.solicitacao),
+        ...solicitacao,
+        etapas: situacaoDasEtapas(solicitacao),
         usuarioSus: usuario
           ? {
               id: usuario.id,

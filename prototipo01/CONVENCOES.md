@@ -69,7 +69,7 @@ Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACA
 | 20 | equipe | 2 |
 | 30 | contas | 3 |
 | 40 | usuario-sus | 1 |
-| 50 | caso (Solicitação) | 1 |
+| 50 | caso (Solicitação) | 2 |
 
 Faixas reservadas: 60 Análise · 70 Reunião · 80 Registro do encontro, PTS e Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
 
@@ -78,6 +78,8 @@ Faixas reservadas: 60 Análise · 70 Reunião · 80 Registro do encontro, PTS e 
 ## Rotas e menu
 
 `src/telas/<area>/rotas.tsx` exporta `rotas: RotaDeTela[]` (`caminho` sem a barra inicial, `perfis`, `tela`) e `menu: ItemDeMenu[]` (`rotulo`, `para`, `icone` lucide, `ordem`, `grupo: 'principal' | 'secundario'`, `perfis` ou `'todos'`). O `navegacao/rotas.ts` encontra tudo sozinho e ordena por `ordem`. Esconder a rota é só conveniência: a operação do serviço também recusa o Perfil errado.
+
+O item fica ativo só em `para`. Com `ativoNasSubrotas: true`, fica ativo também nas telas abaixo dele (ex.: "Solicitações" em `/solicitacoes/:id` e `/solicitacoes/:id/resumo`). Não use em `para` que é prefixo de outro item (o Início do Administrador é `/administracao`).
 
 | `ordem` | Item | Estado |
 |---|---|---|
@@ -101,6 +103,14 @@ A tabela fica em `servico/caso/maquina-de-estados.ts`: `TRANSICOES` (de, ação,
 - Nunca escreva `caso.estado = …` fora de `aplicar`. Para uma ação nova, inclua uma linha em `TRANSICOES`. As ações que não mudam o estado (como editar ou classificar) também entram na tabela, com `para` igual a `de`. As condições de cada ação, como campos obrigatórios ou vínculo, são conferidas pela operação antes de chamar `aplicar`.
 - `perfisDaAcao(acao)` devolve os Perfis para o `autorizar`. `rotuloDoEstado` dá o texto mostrado à UBS.
 - Outra área importa `aplicar` de `../caso/aplicar` e nunca reimplementa a transição.
+
+## Solicitação: etapas
+
+As regras das 6 etapas ficam em `servico/caso/etapas.ts`. A etapa 1 tem `pendenciasDaIdentificacao`. As etapas 2 a 6 (`contextualizacao`, `historia`, `familiaETerritorio`, `avaliacao`, `participacao`) são descritas por uma tabela de campos (`REGRAS`), da qual saem `pendenciasDaEtapa` (obrigatórios no Envio) e `errosDaEtapa` (recusados até no rascunho). `situacaoDasEtapas` dá, por etapa, `concluida` e `pendencias`: o Envio pode exigir todas as `pendencias` vazias.
+
+- `servico.caso.salvarEtapa(sessao, { casoId, etapa, dados })` grava só os campos daquela etapa (etapas 2 a 6).
+- Um Caso gravado só com `identificacao`, como os dados de demonstração de outra área, é lido com `completarSolicitacao(caso.solicitacao)`, que preenche as etapas vazias. Ao criar um Caso fora de `criarCaso`, use `completarSolicitacao` também.
+- Na tela, as etapas 2 a 6 usam `MolduraDaEtapa` e `useEtapa` (`telas/solicitacao/`), e os rótulos das opções ficam em `telas/solicitacao/rotulos.ts`.
 
 ## Contas: regras comuns
 
@@ -160,4 +170,4 @@ Em `src/components/ui/`: `alert`, `alert-dialog`, `avatar`, `badge`, `button`, `
 
 Instale com `npx shadcn add <nome>` (a CLI já está nas dependências) e traduza para pt-BR os textos fixos, como o "Close" do `dialog`, que vira "Fechar". Se dois tickets instalarem o mesmo componente, fique com uma versão só.
 
-Os apoios de formulário (`Obrigatorio`, `ErroDoCampo`, foco no primeiro erro) estão em `telas/organizacao/formulario.ts`, `telas/organizacao/componentes.tsx` e `telas/solicitacao/campos.tsx`. Reaproveite esses apoios em vez de criar outros.
+Os apoios de formulário (`Obrigatorio`, `ErroDoCampo`, `TextoComContador`, `CartaoDeTexto`, foco no primeiro erro) estão em `telas/organizacao/formulario.ts`, `telas/organizacao/componentes.tsx` e `telas/solicitacao/campos.tsx`. Reaproveite esses apoios em vez de criar outros.

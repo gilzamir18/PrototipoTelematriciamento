@@ -27,7 +27,7 @@ const CLASSE_DO_ITEM = 'h-auto min-h-10 rounded-xl py-2 text-base'
 
 function ItemDoMenu({ item }: { item: ItemDeMenu }) {
   const { setOpenMobile } = useSidebar()
-  const ativo = useMatch({ path: item.para, end: true }) !== null
+  const ativo = useMatch({ path: item.ativoNasSubrotas ? `${item.para}/*` : item.para, end: true }) !== null
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={ativo} className={CLASSE_DO_ITEM}>

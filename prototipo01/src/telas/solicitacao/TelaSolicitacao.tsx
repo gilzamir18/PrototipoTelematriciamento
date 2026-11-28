@@ -1,21 +1,26 @@
-import { ArrowLeftIcon, ClipboardPlusIcon, ConstructionIcon } from 'lucide-react'
-import { useState } from 'react'
+import { ClipboardPlusIcon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
-import { Button } from '@/components/ui/button'
 import { useServico } from '@/contexto-servico'
 import { useSessaoAutenticada } from '@/contexto-sessao'
 import { ErroDoServico } from '@/navegacao/ErroDoServico'
-import type { Identificacao } from '@/servico/caso/area'
+import type { Identificacao, OpcoesDaSolicitacao, SolicitacaoAberta } from '@/servico/caso/area'
+import { EtapaAvaliacao } from './EtapaAvaliacao'
+import { EtapaContextualizacao } from './EtapaContextualizacao'
+import { EtapaFamiliaETerritorio } from './EtapaFamiliaETerritorio'
+import { EtapaHistoria } from './EtapaHistoria'
 import { EtapaIdentificacao } from './EtapaIdentificacao'
+import { EtapaParticipacao } from './EtapaParticipacao'
 import { formatarInstante } from './formato'
 import { IndicadorDeEtapas } from './IndicadorDeEtapas'
+import type { Destino } from './use-etapa'
 
 /** Caminho `solicitacoes/nova` (Solicitação ainda sem Caso) ou `solicitacoes/:id`. */
 export const NOVA = 'nova'
 
 /**
  * "Nova solicitação de apoio matricial (pré-matriciamento)" (págs. 11–16; US 40): assistente de 6
- * etapas. A etapa vem de `?etapa=N`. Só a etapa 1 existe por enquanto.
+ * etapas. A etapa vem de `?etapa=N`; o resumo fica em `solicitacoes/:id/resumo`.
  */
 export function TelaSolicitacao() {
   const { id = NOVA } = useParams()
@@ -25,6 +30,9 @@ export function TelaSolicitacao() {
   const servico = useServico()
   // O Caso criado nesta tela continua com o mesmo formulário (e o aviso "Rascunho salvo") ao trocar a URL.
   const [criadoAqui, setCriadoAqui] = useState<string | null>(null)
+  // Depois de gravar uma etapa, lê de novo a Solicitação (stepper com ✓ e carimbo de alteração).
+  const [, setVersao] = useState(0)
+  useFocoAoTrocarDeEtapa(busca.get('etapa'))
 
   const opcoes = servico.caso.opcoesDaSolicitacao(sessao)
   if (!opcoes.ok) return <ErroDoServico erro={opcoes.erro} />
@@ -49,6 +57,15 @@ export function TelaSolicitacao() {
 
   function irPara(casoId: string, numero: number) {
     navegar(`/solicitacoes/${casoId}${numero > 1 ? `?etapa=${numero}` : ''}`, { replace: id === NOVA })
+  }
+
+  const propsDasSeguintes = {
+    total: etapas.length,
+    titulos: etapas.map((e) => e.titulo),
+    limites: opcoes.dados.limites,
+    aoSalvar: () => setVersao((versao) => versao + 1),
+    irPara: (destino: Destino) =>
+      destino === 'resumo' ? navegar(`/solicitacoes/${id}/resumo`) : irPara(id, destino),
   }
 
   return (
@@ -86,49 +103,51 @@ export function TelaSolicitacao() {
           }}
         />
       ) : (
-        <EtapaIndisponivel
-          numero={etapa}
-          titulo={etapas[etapa - 1].titulo}
-          total={etapas.length}
-          aoVoltar={() => irPara(id, etapa - 1)}
-        />
+        solicitacao && <EtapaSeguinte key={etapa} numero={etapa} solicitacao={solicitacao} {...propsDasSeguintes} />
       )}
     </div>
   )
 }
 
-/** Etapas 2 a 6: chegam no próximo ticket da Solicitação. */
-function EtapaIndisponivel({
+/** Ao trocar de etapa, o foco vai para o título da nova etapa (leitor de tela e teclado). */
+function useFocoAoTrocarDeEtapa(etapa: string | null) {
+  const anterior = useRef(etapa)
+  useEffect(() => {
+    if (anterior.current === etapa) return
+    anterior.current = etapa
+    document.getElementById('titulo-etapa')?.focus()
+  }, [etapa])
+}
+
+/** Etapas 2 a 6: cada uma recebe só a sua parte da Solicitação. */
+function EtapaSeguinte({
   numero,
-  titulo,
+  solicitacao,
   total,
-  aoVoltar,
+  titulos,
+  limites,
+  aoSalvar,
+  irPara,
 }: {
   numero: number
-  titulo: string
+  solicitacao: SolicitacaoAberta
   total: number
-  aoVoltar: () => void
+  titulos: string[]
+  limites: OpcoesDaSolicitacao['limites']
+  aoSalvar: () => void
+  irPara: (destino: Destino) => void
 }) {
-  return (
-    <div className="space-y-6">
-      <section aria-labelledby="titulo-etapa" className="overflow-hidden rounded-2xl border bg-card">
-        <header className="flex flex-wrap items-center justify-between gap-2 bg-accent px-4 py-3 sm:px-6">
-          <h2 id="titulo-etapa" className="text-xl font-bold text-accent-foreground">
-            {numero}. {titulo}
-          </h2>
-          <p className="font-medium text-accent-foreground">
-            Etapa {numero} de {total}
-          </p>
-        </header>
-        <p className="flex items-center gap-2 p-4 sm:p-6">
-          <ConstructionIcon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-          Esta etapa ainda não está disponível no protótipo. O rascunho está salvo.
-        </p>
-      </section>
-      <Button type="button" variant="outline" size="lg" onClick={aoVoltar}>
-        <ArrowLeftIcon aria-hidden="true" />
-        Voltar
-      </Button>
-    </div>
-  )
+  const comuns = { casoId: solicitacao.casoId, numero, total, titulo: titulos[numero - 1], limites, aoSalvar, irPara }
+  switch (numero) {
+    case 2:
+      return <EtapaContextualizacao {...comuns} inicial={solicitacao.contextualizacao} />
+    case 3:
+      return <EtapaHistoria {...comuns} inicial={solicitacao.historia} />
+    case 4:
+      return <EtapaFamiliaETerritorio {...comuns} inicial={solicitacao.familiaETerritorio} />
+    case 5:
+      return <EtapaAvaliacao {...comuns} inicial={solicitacao.avaliacao} />
+    default:
+      return <EtapaParticipacao {...comuns} inicial={solicitacao.participacao} />
+  }
 }
