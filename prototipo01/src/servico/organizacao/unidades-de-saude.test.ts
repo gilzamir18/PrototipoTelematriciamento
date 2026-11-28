@@ -26,6 +26,7 @@ describe('consultar Unidades de Saúde (US 15)', () => {
       ['CAPS AD Sul', 'CAPS AD', 'Região Sul', true],
       ['CAPS i Sul', 'CAPS i', 'Região Sul', true],
       ['UBS Vila Antiga', 'UBS', 'Região Oeste', false],
+      ['CAPS i Vila Nova', 'CAPS i', 'Região Norte', true],
     ])
   })
 })
@@ -107,7 +108,7 @@ describe('o cadastro de Unidade de Saúde diz exatamente qual campo falta ou est
       erro: { codigo: 'CAMPOS_INVALIDOS', campos },
     })
     const lista = servico.organizacao.listarUnidadesDeSaude(sessao)
-    expect(lista.ok && lista.dados).toHaveLength(11)
+    expect(lista.ok && lista.dados).toHaveLength(12)
   })
 
   it('não vincula a Unidade de Saúde a uma Região inativa', () => {
@@ -149,7 +150,7 @@ describe('alterar Unidade de Saúde (US 15)', () => {
       },
     })
     const regioes = servico.organizacao.listarRegioes(sessao)
-    expect(regioes.ok && regioes.dados.map((r) => r.unidadesAtivas)).toEqual([4, 6, 0])
+    expect(regioes.ok && regioes.dados.map((r) => r.unidadesAtivas)).toEqual([5, 6, 0])
   })
 
   it('muda o tipo de um CAPS', () => {
@@ -228,7 +229,7 @@ describe('inativar Unidade de Saúde (US 15, US 18, RN13)', () => {
     })
     const lista = servico.organizacao.listarUnidadesDeSaude(sessao)
     expect(lista.ok && lista.dados.find((u) => u.id === 'ubs-centro')).toMatchObject({ ativa: false })
-    expect(lista.ok && lista.dados).toHaveLength(11)
+    expect(lista.ok && lista.dados).toHaveLength(12)
   })
 
   it('a Unidade de Saúde inativada sai do panorama da rede', () => {
@@ -237,7 +238,7 @@ describe('inativar Unidade de Saúde (US 15, US 18, RN13)', () => {
     servico.organizacao.inativarUnidadeDeSaude(sessao, 'caps-ad-norte')
 
     const panorama = servico.organizacao.panorama(sessao)
-    expect(panorama.ok && panorama.dados.regioes[0].caps.map((c) => c.nome)).toEqual(['CAPS Geral Norte', 'CAPS i Norte'])
+    expect(panorama.ok && panorama.dados.regioes[0].caps.map((c) => c.nome)).toEqual(['CAPS Geral Norte', 'CAPS i Norte', 'CAPS i Vila Nova'])
   })
 
   it('com todas as suas Unidades de Saúde inativadas, a Região pode ser inativada e sai do panorama', () => {
@@ -297,6 +298,6 @@ describe('só o Administrador do sistema mantém as Unidades de Saúde', () => {
       regiao: { id: 'regiao-norte' },
       ativa: true,
     })
-    expect(lista.ok && lista.dados).toHaveLength(11)
+    expect(lista.ok && lista.dados).toHaveLength(12)
   })
 })

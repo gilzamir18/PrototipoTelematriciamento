@@ -66,6 +66,12 @@ const CAPS: { tipo: TipoDeCaps; prefixoId: string; prefixoNome: string }[] = [
   { tipo: 'I', prefixoId: 'caps-i', prefixoNome: 'CAPS i' },
 ]
 
+/**
+ * CAPS a mais na Região Norte, ainda sem Equipe de matriciamento: o Profissional de Referência dele
+ * cria a Equipe na demonstração (US 25).
+ */
+export const CAPS_SEM_EQUIPE = { id: 'caps-i-vila-nova', nome: 'CAPS i Vila Nova', tipoCaps: 'I', regiaoId: 'regiao-norte' } as const
+
 /** IDs dos CAPS: `caps-geral-norte`, `caps-ad-norte`, `caps-i-norte`, `caps-geral-sul`, … */
 export function idDoCaps(tipo: TipoDeCaps, regiaoId: string): string {
   const caps = CAPS.find((c) => c.tipo === tipo)!
@@ -81,7 +87,7 @@ const UBS_INATIVADA = { id: 'ubs-vila-antiga', nome: 'UBS Vila Antiga' }
 
 export const dadosDemo = definirDadosDemo({
   ordem: 10,
-  versao: 2,
+  versao: 3,
   carregar(ctx) {
     for (const regiao of REGIOES) {
       regioes.gravar(ctx, { id: regiao.id, nome: regiao.nome, ativa: true })
@@ -103,5 +109,6 @@ export const dadosDemo = definirDadosDemo({
     const inativacao = { ativa: false, alteradaEm: diasAtras(ctx, 30), alteradaPor: 'conta-marta-ribeiro' }
     regioes.gravar(ctx, { ...REGIAO_INATIVADA, ...inativacao })
     unidades.gravar(ctx, { ...UBS_INATIVADA, tipo: 'UBS', regiaoId: REGIAO_INATIVADA.id, ...inativacao })
+    unidades.gravar(ctx, { ...CAPS_SEM_EQUIPE, tipo: 'CAPS', ativa: true })
   },
 })

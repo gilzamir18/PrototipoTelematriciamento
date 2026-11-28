@@ -34,7 +34,7 @@ describe('minha UBS (tela inicial do Profissional da UBS)', () => {
 })
 
 describe('panorama da rede (tela inicial do Administrador do sistema e do Coordenador da RAPS)', () => {
-  it('mostra 2 Regiões, cada uma com 2 UBS de 2 eSF e os CAPS Geral, AD e i, cada um com a sua Equipe', () => {
+  it('mostra 2 Regiões, cada uma com 2 UBS de 2 eSF e os CAPS Geral, AD e i, cada um com a sua Equipe, e um CAPS ainda sem Equipe', () => {
     const servico = criarServicoDeTeste()
 
     const resultado = servico.organizacao.panorama(entrarComo(servico, 'marta.ribeiro@exemplo.org'))
@@ -54,6 +54,7 @@ describe('panorama da rede (tela inicial do Administrador do sistema e do Coorde
               { id: 'caps-geral-norte', nome: 'CAPS Geral Norte', tipo: 'CAPS Geral', equipe: 'Equipe de matriciamento do CAPS Geral Norte' },
               { id: 'caps-ad-norte', nome: 'CAPS AD Norte', tipo: 'CAPS AD', equipe: 'Equipe de matriciamento do CAPS AD Norte' },
               { id: 'caps-i-norte', nome: 'CAPS i Norte', tipo: 'CAPS i', equipe: 'Equipe de matriciamento do CAPS i Norte' },
+              { id: 'caps-i-vila-nova', nome: 'CAPS i Vila Nova', tipo: 'CAPS i', equipe: null },
             ],
           },
           {

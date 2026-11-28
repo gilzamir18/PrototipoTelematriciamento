@@ -78,7 +78,7 @@ test('Região com Unidades de Saúde ativas não é inativada, e a mensagem diz 
   const confirmacao = page.getByRole('alertdialog', { name: 'Inativar Região Norte?' })
   await confirmacao.getByRole('button', { name: 'Inativar' }).click()
 
-  await expect(confirmacao.getByRole('alert')).toContainText('Região Norte ainda tem 5 Unidades de Saúde ativas.')
+  await expect(confirmacao.getByRole('alert')).toContainText('Região Norte ainda tem 6 Unidades de Saúde ativas.')
   await esperarSemViolacoesGraves(page)
 })
 

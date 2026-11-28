@@ -15,7 +15,7 @@ describe('consultar Regiões (US 14)', () => {
     const resultado = servico.organizacao.listarRegioes(sessao)
 
     expect(resultado.ok && resultado.dados.map((r) => [r.nome, r.ativa, r.unidadesAtivas])).toEqual([
-      ['Região Norte', true, 5],
+      ['Região Norte', true, 6],
       ['Região Sul', true, 5],
       ['Região Oeste', false, 0],
     ])
@@ -124,7 +124,7 @@ describe('inativar Região (US 14, RN13)', () => {
       erro: {
         codigo: 'REGIAO_COM_UNIDADES_ATIVAS',
         mensagem:
-          'Região Norte ainda tem 5 Unidades de Saúde ativas. Inative ou mude de Região essas Unidades de Saúde antes de inativar a Região.',
+          'Região Norte ainda tem 6 Unidades de Saúde ativas. Inative ou mude de Região essas Unidades de Saúde antes de inativar a Região.',
       },
     })
   })
