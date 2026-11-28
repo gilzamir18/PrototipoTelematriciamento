@@ -20,7 +20,7 @@ src/
 e2e/                  <fatia>.spec.ts, sessao.ts (entrarComo, abrirMenu, CONTAS), axe.ts
 ```
 
-Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`, `anexo`, `analise`, `consulta`, `reuniao`, `registro`.
+Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`, `anexo`, `analise`, `consulta`, `reuniao`, `registro`, `pts`.
 
 ## Área do serviço
 
@@ -75,8 +75,9 @@ Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACA
 | 65 | consulta (Casos da Região Sul, para a consulta do Coordenador da RAPS) | 1 |
 | 70 | reuniao (Reuniões de matriciamento; Casos da UBS Centro no CAPS AD Norte, incluindo Reunião cancelada) | 3 |
 | 80 | registro (a Reunião de hoje do CAPS Geral Norte com dois Casos da UBS Santa Esperança; e, via `reuniao/dados-demo-ata.ts`, a Reunião realizada `reuniao-realizada-claudia` com Ata, um Caso discutido com Registro e um Caso não discutido em Análise) | 2 |
+| 82 | pts (PTS definitivo de `caso-discutido-claudia`, rascunho de `caso-acompanhamento-joao` e definitivo só para leitura de `caso-concluido-raimunda`) | 1 |
 
-Faixas reservadas: 81–89 PTS e Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
+Faixas reservadas: 83–89 Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
 
 **Aumente a `versao` da sua área sempre que mudar os dados ou o formato.** A chave gravada no navegador junta `area@versao` de todas as áreas. Se qualquer uma mudar, os dados são recarregados. Num merge em que os dois lados mexeram nos dados da mesma área, junte os registros e use uma `versao` maior que as duas.
 
@@ -92,7 +93,8 @@ O item fica ativo só em `para`. Com `ativoNasSubrotas: true`, fica ativo també
 | 10 | Solicitações (`telas/solicitacao`, Profissional da UBS) | em uso |
 | 20 | Agenda (`telas/reuniao`, Profissional da UBS, Profissional de Referência e Matriciador; fica ativo também na Reunião, `/agenda/:reuniaoId`) | em uso |
 | 30 | Equipe de matriciamento (`telas/equipe-de-matriciamento`) | em uso |
-| 40 · 50 | Casos em acompanhamento · PTS | reservadas |
+| 40 | Casos em acompanhamento | reservada |
+| 50 | PTS (`telas/pts`, Profissional da UBS, Profissional de Referência, Matriciador e Coordenador da RAPS; fica ativo também em `/pts/:casoId`) | em uso |
 | 60 · 61 | Casos · Reuniões e Atas (`telas/consulta`, Coordenador da RAPS) | em uso |
 | 70 · 71 | Regiões · Unidades de Saúde (`telas/organizacao`, Administrador) | em uso |
 | 76 | Contas (`telas/contas`, Administrador e Coordenador da RAPS) | em uso |
@@ -257,7 +259,15 @@ Use só os tokens de `src/index.css`, pelas classes do Tailwind (`bg-primary`, `
 - **Área própria** (`servico/registro/`), reaproveitada pela tela da Reunião, pela tela do Caso da UBS e pela sala. Um Registro por Caso (`id` = `casoId`), com as seis seções de `SecoesDoRegistro` (`discussao`, `apoio`, `encaminhamentos`, `participacao`, `proximosPassos`, `encerramento`). Os Encaminhamentos (`encaminhamentos.itens`: `responsavel` APS/CAPS/COMPARTILHADA, `acao`, `prazo`) e o `encerramento` (`construirPts`, `novoMatriciamento`) ficam aqui para o PTS, o Caso derivado e o acompanhamento lerem.
 - **Regras** (`registro/secoes.ts`): `errosDoRegistro` (o que nem o rascunho aceita: limites, data inválida, prazo anterior à data da Reunião, opção fora da lista, material que não é PDF/DOC/PPT/vídeo de até 10 MB ou link `http(s)`), `pendenciasDoRegistro` (o que falta para encerrar), `situacaoDasSecoes` (concluída = preenchida e sem pendência) e `pendenciasParaEncerrar(ctx, casoId)`. Chaves `<seção>.<campo>` (`encaminhamentos.itens.0.prazo`) e mensagens que começam pelo título da seção.
 - **Operações** (`servico.registro`): `registroDoCaso(sessao, casoId)` (para quem vê o Caso, inclusive o Coordenador; `null` antes de a discussão ser aberta) devolve `RegistroParaLeitura` com `editavel`, `daEquipeDaReuniao`, `pendencias`, `situacaoDasSecoes`, `ultimaAlteracao` e `encerrar`. `salvarRascunho(sessao, { casoId, secoes })` substitui só as seções enviadas; só a Equipe da Reunião e os Profissionais da UBS que participam do Caso, e só com ele EM_DISCUSSAO. Recusas: `SEM_PERMISSAO`, `REGISTRO_SO_PARA_LEITURA` (antes de abrir ou depois de encerrar) e `CAMPOS_INVALIDOS`.
-- **Telas** (`telas/registro/`): `RegistroDoEncontro` (navegação entre as seções com ✓, "Salvar rascunho", "Avançar" que salva, e "Encerrar e registrar encontro" só para a Equipe, com confirmação), `RegistroSoLeitura`, `RegistroNoCaso` (cartão na tela do Caso da UBS) e `TelaRegistroDaUbs` (`/solicitacoes/:id/registro`).
+- **Telas** (`telas/registro/`): `RegistroDoEncontro` (navegação entre as seções com ✓, "Salvar rascunho", "Avançar" que salva, e "Encerrar e registrar encontro" só para a Equipe, com confirmação; ao encerrar com `construirPts === 'SIM'`, abre `DialogoPreencherPts` oferecendo "Preencher PTS agora" ou "Preencher depois"), `RegistroSoLeitura`, `RegistroNoCaso` (cartão na tela do Caso da UBS) e `TelaRegistroDaUbs` (`/solicitacoes/:id/registro`).
+
+## Projeto Terapêutico Singular (PTS)
+
+- **Área própria** (`servico/pts/`): no máximo um PTS por Caso (`id` = `casoId`), na coleção `pts` (`projetosTerapeuticos`). Criado e editado apenas quando o Caso está em `EM_ACOMPANHAMENTO`, por um Profissional da UBS do Caso (qualquer eSF) ou pela Equipe do Caso (Profissional de Referência ou Matriciador), via `casoVisivel`. Não há versões: vale a última gravação, com carimbo de criação e alteração (`criadoEm`/`criadoPor`, `alteradoEm`/`alteradoPor`, RNF06).
+- **Validação** (`pts/validacao.ts`): cinco campos com limites definidos (`diagnostico` 1.000, `objetivosDoCuidado` 500, `metasEAcoes` 1.000, `responsabilidades` 500, `avaliacaoERevisao` 500). Rascunho (`salvarRascunho`) aceita campos vazios mas recusa excesso de caracteres com `CAMPOS_INVALIDOS`; definitivo (`salvarDefinitivo`) exige todos os 5 preenchidos e dentro do limite. Fora de `EM_ACOMPANHAMENTO` (antes do acompanhamento ou quando `CONCLUIDO`), recusa com `CODIGOS_DO_PTS.PTS_SO_PARA_LEITURA`.
+- **Operações** (`servico.pts`): `listar(sessao)` (retorna `itens`, os PTS dos Casos visíveis, e `pendentes`, Casos `EM_ACOMPANHAMENTO` com `construirPts === 'SIM'` ainda sem PTS), `ptsDoCaso(sessao, casoId)`, `salvarRascunho(sessao, { casoId, campos })` e `salvarDefinitivo(sessao, { casoId, campos })`. O Coordenador da RAPS lê todos sem poder editar (`SEM_PERMISSAO`); o Administrador do sistema não acessa (`SEM_PERMISSAO`).
+- **Telas** (`telas/pts/`): menu "PTS" (`ordem: 50`, `/pts`, `TelaListaDePts`), tela do PTS (`/pts/:casoId`, `TelaPtsDoCaso`, pág. 30, com painel roxo `data-lado="equipe"`, contadores, foco no primeiro erro e modo só leitura), `CartaoPtsNoCaso` (cartão nas telas do Caso da UBS, Equipe e Coordenador) e `DialogoPreencherPts` (modal pós-encerramento, pág. 29).
+- Dados de demonstração (`pts/dados-demo.ts`, ordem 82, versão 1): PTS definitivo editável em `caso-discutido-claudia` (atende à US 145), PTS em rascunho em `caso-acompanhamento-joao` e PTS definitivo só para leitura em `caso-concluido-raimunda` (US 137).
 
 ## Componentes shadcn instalados
 

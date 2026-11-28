@@ -250,6 +250,34 @@ describe('o Coordenador não altera nada', () => {
         s.reuniao.salvarAta(sessao, { reuniaoId: REUNIAO, presentes: ['conta-carlos-gomes'], textoGeral: 'Texto do Coordenador.' }),
     ],
     ['encerrar a Reunião', (s, sessao) => s.reuniao.encerrarReuniao(sessao, REUNIAO)],
+    [
+      'salvar rascunho do PTS',
+      (s, sessao) =>
+        s.pts.salvarRascunho(sessao, {
+          casoId: 'caso-discutido-claudia',
+          campos: {
+            diagnostico: 'Tentativa do Coordenador.',
+            objetivosDoCuidado: '',
+            metasEAcoes: '',
+            responsabilidades: '',
+            avaliacaoERevisao: '',
+          },
+        }),
+    ],
+    [
+      'salvar PTS definitivo',
+      (s, sessao) =>
+        s.pts.salvarDefinitivo(sessao, {
+          casoId: 'caso-discutido-claudia',
+          campos: {
+            diagnostico: 'Diagnóstico.',
+            objetivosDoCuidado: 'Objetivos.',
+            metasEAcoes: 'Metas.',
+            responsabilidades: 'Responsabilidades.',
+            avaliacaoERevisao: 'Avaliação.',
+          },
+        }),
+    ],
   ]
 
   it.each(ALTERACOES)('%s é recusado com SEM_PERMISSAO, e os Casos ficam como estavam', (_alteracao, alterar) => {
