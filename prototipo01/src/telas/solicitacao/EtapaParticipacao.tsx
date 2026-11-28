@@ -5,14 +5,16 @@ import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import type { Participacao, ParticipacaoEEnvio } from '@/servico/caso/area'
 import { CartaoDeTexto, descritoPor, ErroDoCampo, Obrigatorio } from './campos'
+import { EnviarSolicitacao } from './DialogoEnvio'
 import { MolduraDaEtapa } from './MolduraDaEtapa'
 import { PARTICIPACOES } from './rotulos'
 import type { PropsDaEtapa } from './tipos'
 import { useEtapa } from './use-etapa'
 
 /**
- * Etapa 6 "Participação e envio" (pág. 16; US 47, 52), sem os Anexos e sem o Envio, que chegam em
- * outros tickets. "Visualizar resumo da solicitação" grava a etapa e abre o resumo.
+ * Etapa 6 "Participação e envio" (pág. 16; US 47, 52), sem os Anexos, que chegam em outro ticket.
+ * "Visualizar resumo da solicitação" grava a etapa e abre o resumo; "Enviar solicitação" grava a
+ * etapa e abre o modal do Envio (`DialogoEnvio`).
  */
 export function EtapaParticipacao({ casoId, inicial, numero, total, titulo, limites, aoSalvar, irPara }: PropsDaEtapa<'participacao'>) {
   const etapa = useEtapa({ casoId, etapa: 'participacao', inicial, aoSalvar, irPara })
@@ -26,6 +28,7 @@ export function EtapaParticipacao({ casoId, inicial, numero, total, titulo, limi
       titulo={titulo}
       icone={UsersRoundIcon}
       orientacao="Finalize registrando a participação da pessoa e da família, observações adicionais e confirme os dados para envio da solicitação."
+      acaoFinal={<EnviarSolicitacao casoId={casoId} antesDeAbrir={() => salvar({ tipo: 'rascunho' })} />}
     >
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <EscolhaDeParticipacao

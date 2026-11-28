@@ -80,6 +80,10 @@ export function perfisDaAcao(acao: AcaoDoCaso): readonly Perfil[] {
 export const CODIGOS_DO_CASO = {
   /** A ação não vale no estado atual do Caso (ex.: editar a Solicitação depois do Envio). */
   TRANSICAO_INVALIDA: 'TRANSICAO_INVALIDA',
+  /** Envio com obrigatório faltando em alguma das 6 etapas ou sem a confirmação; ver `erro.campos`. */
+  SOLICITACAO_INCOMPLETA: 'SOLICITACAO_INCOMPLETA',
+  /** Envio numa Região sem Equipe de matriciamento ativa (US 62). */
+  SEM_EQUIPE_ATIVA: 'SEM_EQUIPE_ATIVA',
 } as const
 
 /** Rótulo do estado em linguagem simples, como a UBS o vê (US 65). */

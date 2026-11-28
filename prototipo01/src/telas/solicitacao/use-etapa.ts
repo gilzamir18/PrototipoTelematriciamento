@@ -46,23 +46,31 @@ export function useEtapa<E extends EtapaDaSolicitacao>({
 
   const focarResumo = () => requestAnimationFrame(() => resumo.current?.focus())
 
-  function salvar(acao: Acao) {
+  /** Grava a etapa e segue a ação; devolve `true` se gravou (o Envio só abre depois de gravar). */
+  function salvar(acao: Acao): boolean {
     const resultado = servico.caso.salvarEtapa(sessao, { casoId, etapa, dados: valores } as Parameters<
       typeof servico.caso.salvarEtapa
     >[1])
     if (!resultado.ok) {
-      if (resultado.erro.codigo !== CODIGOS.CAMPOS_INVALIDOS) return setErroGrave(resultado.erro)
+      if (resultado.erro.codigo !== CODIGOS.CAMPOS_INVALIDOS) {
+        setErroGrave(resultado.erro)
+        return false
+      }
       setRetorno({ tipo: 'invalido', mensagem: resultado.erro.mensagem, campos: resultado.erro.campos ?? {} })
-      return focarResumo()
+      focarResumo()
+      return false
     }
     aoSalvar()
     const { pendencias } = resultado.dados
     if (acao.tipo === 'avancar' && Object.keys(pendencias).length > 0) {
       setRetorno({ tipo: 'pendencias', campos: pendencias })
-      return focarResumo()
+      focarResumo()
+    } else if (acao.tipo === 'rascunho') {
+      setRetorno({ tipo: 'salvo', em: resultado.dados.alteradoEm })
+    } else {
+      irPara(acao.destino)
     }
-    if (acao.tipo === 'rascunho') return setRetorno({ tipo: 'salvo', em: resultado.dados.alteradoEm })
-    irPara(acao.destino)
+    return true
   }
 
   const erros = retorno && retorno.tipo !== 'salvo' ? retorno.campos : {}

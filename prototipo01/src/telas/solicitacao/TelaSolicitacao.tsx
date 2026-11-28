@@ -1,6 +1,6 @@
 import { ClipboardPlusIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useServico } from '@/contexto-servico'
 import { useSessaoAutenticada } from '@/contexto-sessao'
 import { ErroDoServico } from '@/navegacao/ErroDoServico'
@@ -39,6 +39,8 @@ export function TelaSolicitacao() {
   const aberta = id === NOVA ? null : servico.caso.abrirSolicitacao(sessao, id)
   if (aberta && !aberta.ok) return <ErroDoServico erro={aberta.erro} />
   const solicitacao = aberta?.dados ?? null
+  // Depois do Envio a Solicitação é só para leitura (US 64): abre o resumo, sem o assistente.
+  if (solicitacao && solicitacao.estado !== 'RASCUNHO') return <Navigate to={`/solicitacoes/${id}/resumo`} replace />
 
   const etapas =
     solicitacao?.etapas ?? opcoes.dados.etapas.map((titulo, posicao) => ({ numero: posicao + 1, titulo, concluida: false }))

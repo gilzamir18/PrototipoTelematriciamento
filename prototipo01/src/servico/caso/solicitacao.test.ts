@@ -356,13 +356,24 @@ describe('permissões da Solicitação', () => {
 })
 
 describe('dados de demonstração da Solicitação', () => {
-  it('a UBS Santa Esperança já tem rascunhos das duas eSF: um com a etapa 1 completa e um a continuar', () => {
+  it('a UBS Santa Esperança já tem rascunhos das duas eSF (um com a etapa 1 completa e um a continuar) e duas enviadas', () => {
     const servico = criarServicoDeTeste()
     const sessao = entrarComo(servico, JULIANA)
 
     expect(servico.caso.solicitacoesDaUbs(sessao)).toEqual({
       ok: true,
       dados: [
+        {
+          casoId: 'caso-enviado-raimunda',
+          estado: 'ENVIADO',
+          rotuloDoEstado: 'Enviada',
+          protocolo: 'MAT-2026-0157',
+          dataDaSolicitacao: '2026-04-12',
+          usuarioSus: 'Raimunda Costa Barros (US-000105)',
+          esf: 'eSF Ipê',
+          alteradoEm: '2026-04-15T15:24:00.000Z',
+          alteradoPor: 'Juliana Souza',
+        },
         {
           casoId: 'caso-rascunho-antonio',
           estado: 'RASCUNHO',
@@ -384,6 +395,17 @@ describe('dados de demonstração da Solicitação', () => {
           esf: 'eSF Ipê',
           alteradoEm: '2026-04-14T13:00:00.000Z',
           alteradoPor: 'Juliana Souza',
+        },
+        {
+          casoId: 'caso-enviado-joao',
+          estado: 'ENVIADO',
+          rotuloDoEstado: 'Enviada',
+          protocolo: 'MAT-2026-0156',
+          dataDaSolicitacao: '2026-04-11',
+          usuarioSus: 'João Pedro Almeida (US-000104)',
+          esf: 'eSF Jacarandá',
+          alteradoEm: '2026-04-13T13:00:00.000Z',
+          alteradoPor: 'Renato Farias',
         },
       ],
     })
