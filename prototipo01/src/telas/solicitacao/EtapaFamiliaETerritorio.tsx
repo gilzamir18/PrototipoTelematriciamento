@@ -1,11 +1,12 @@
-import { MapPinIcon, ShieldCheckIcon, UsersRoundIcon } from 'lucide-react'
+import { MapPinIcon, NetworkIcon, ShareIcon, ShieldCheckIcon, UsersRoundIcon } from 'lucide-react'
 import type { FamiliaETerritorio } from '@/servico/caso/area'
+import { AnexosDaSolicitacao } from '@/telas/anexo/AnexosDaSolicitacao'
 import { CartaoDeTexto } from './campos'
 import { MolduraDaEtapa } from './MolduraDaEtapa'
 import type { PropsDaEtapa } from './tipos'
 import { useEtapa } from './use-etapa'
 
-/** Etapa 4 "Família e território" (pág. 14; US 45). Genograma e ecomapa chegam com os Anexos. */
+/** Etapa 4 "Família e território" (pág. 14; US 45), com o genograma e o ecomapa como Anexos (US 55). */
 export function EtapaFamiliaETerritorio({
   casoId,
   inicial,
@@ -42,6 +43,26 @@ export function EtapaFamiliaETerritorio({
           icone={UsersRoundIcon}
           rotulo="Configuração familiar"
           ajuda="Composição (quem mora junto, vínculos, relações, conflitos, papéis de cuidado etc.)."
+        />
+        <AnexosDaSolicitacao
+          casoId={casoId}
+          categoria="GENOGRAMA"
+          somenteDaCategoria
+          icone={NetworkIcon}
+          titulo="Genograma"
+          descricao="Registre a estrutura e os vínculos familiares."
+          rotuloDoBotao="Anexar genograma"
+          aoAnexar={aoSalvar}
+        />
+        <AnexosDaSolicitacao
+          casoId={casoId}
+          categoria="ECOMAPA"
+          somenteDaCategoria
+          icone={ShareIcon}
+          titulo="Ecomapa"
+          descricao="Representa a rede de apoio e as conexões da pessoa/família (serviços, comunidade, trabalho, escola etc.)."
+          rotuloDoBotao="Anexar ecomapa"
+          aoAnexar={aoSalvar}
         />
         <CartaoDeTexto
           {...texto('redeDeApoio')}

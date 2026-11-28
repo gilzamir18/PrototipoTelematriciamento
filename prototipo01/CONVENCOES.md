@@ -20,7 +20,7 @@ src/
 e2e/                  <fatia>.spec.ts, sessao.ts (entrarComo, abrirMenu, CONTAS), axe.ts
 ```
 
-Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`.
+Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`, `anexo`.
 
 ## Área do serviço
 
@@ -55,7 +55,7 @@ Códigos comuns (`CODIGOS` em `resultado.ts`):
 - `NAO_ENCONTRADO`;
 - `CAMPOS_INVALIDOS`: vem com `erro.campos`.
 
-Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACAO`, `CODIGOS_DE_ORGANIZACAO`, `CODIGOS_DE_EQUIPE`, `CODIGOS_DE_CONTA`, `CODIGOS_DE_CONTAS`, `CODIGOS_DO_USUARIO_SUS` e `CODIGOS_DO_CASO`.
+Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACAO`, `CODIGOS_DE_ORGANIZACAO`, `CODIGOS_DE_EQUIPE`, `CODIGOS_DE_CONTA`, `CODIGOS_DE_CONTAS`, `CODIGOS_DO_USUARIO_SUS`, `CODIGOS_DO_CASO` e `CODIGOS_DE_ANEXO`.
 
 **Nunca excluir (RN13).** Um cadastro em uso é inativado com `ativa: false` e o motivo, nunca removido. As listas de escolha (panorama, opções de formulário, Serviço matriciador) filtram por `ativa`.
 
@@ -69,7 +69,8 @@ Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACA
 | 20 | equipe | 2 |
 | 30 | contas | 3 |
 | 40 | usuario-sus | 1 |
-| 50 | caso (Solicitação e Envio) | 3 |
+| 50 | caso (Solicitação, Envio e Casos em todos os estados da UBS Santa Esperança) | 4 |
+| 55 | anexo (Anexos da Solicitação) | 1 |
 
 Faixas reservadas: 60 Análise · 70 Reunião · 80 Registro do encontro, PTS e Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
 
@@ -104,6 +105,16 @@ A tabela fica em `servico/caso/maquina-de-estados.ts`: `TRANSICOES` (de, ação,
 - `perfisDaAcao(acao)` devolve os Perfis para o `autorizar`. `rotuloDoEstado` dá o texto mostrado à UBS.
 - Outra área importa `aplicar` de `../caso/aplicar` e nunca reimplementa a transição.
 
+## Visibilidade do Caso
+
+`casoVisivel(ctx, conta, casoId)`, em `servico/caso/visibilidade.ts`, aplica a regra de quem vê um Caso: Profissional da UBS da UBS do Caso, Profissional de Referência e Matriciador da Equipe escolhida depois do Envio, e Coordenador da RAPS. O Administrador do sistema não vê. Use-a, depois do `autorizar`, em toda operação que mostra algo do Caso a mais de um Perfil (Anexos, Análise, Reunião…), em vez de repetir a regra.
+
+## Anexos
+
+- A área `anexo` guarda só os metadados (nome, tipo, tamanho, quem enviou e quando) e recusa formato ou tamanho inválidos com `FORMATO_NAO_ACEITO`, `TAMANHO_EXCEDIDO` ou `ARQUIVO_VAZIO` (`anexo/validacao.ts`).
+- Anexar à Solicitação passa por `aplicar(…, 'EDITAR_SOLICITACAO', …)`: depois do Envio é recusado, e o Caso ganha o carimbo de alteração.
+- Na tela, use `AnexosDaSolicitacao` (o cartão com o botão, os formatos e a lista) e `ListaDeAnexos` ("Arquivos anexados" e o aviso ao abrir), de `telas/anexo/`. As telas da Equipe reaproveitam `ListaDeAnexos`.
+
 ## Solicitação: etapas
 
 As regras das 6 etapas ficam em `servico/caso/etapas.ts`. A etapa 1 tem `pendenciasDaIdentificacao`. As etapas 2 a 6 (`contextualizacao`, `historia`, `familiaETerritorio`, `avaliacao`, `participacao`) são descritas por uma tabela de campos (`REGRAS`), da qual saem `pendenciasDaEtapa` (obrigatórios no Envio) e `errosDaEtapa` (recusados até no rascunho). `situacaoDasEtapas` dá, por etapa, `concluida` e `pendencias`: o Envio pode exigir todas as `pendencias` vazias.
@@ -120,6 +131,15 @@ As regras das 6 etapas ficam em `servico/caso/etapas.ts`. A etapa 1 tem `pendenc
 - Depois do Envio, `salvarIdentificacao` e `salvarEtapa` recusam com `TRANSICAO_INVALIDA`. Quem acrescentar uma operação que altera a Solicitação (ex.: Anexos) deve passar por `aplicar(…, 'EDITAR_SOLICITACAO', …)` para herdar a recusa.
 - Na tela, `solicitacoes/:id` de um Caso que não está em RASCUNHO redireciona para `solicitacoes/:id/resumo`, que fica só para leitura. Na etapa 6, o botão "Enviar solicitação" (`DialogoEnvio.tsx`) entra na `MolduraDaEtapa` pela prop `acaoFinal`, no lugar do "Avançar".
 - Dados de demonstração: `caso-enviado-raimunda` (`…-0157`) e `caso-enviado-joao` (`…-0156`), ambos da UBS Santa Esperança. O próximo Envio recebe o `0158`.
+
+## Caso: leitura e acompanhamento pela UBS
+
+- `servico.caso.casosDaUbs(sessao)` lista os Casos da UBS da Conta, de todas as eSF, com `rotuloDoEstado`, `proximaAcao` (da UBS), `tema` (a síntese da etapa 5 ou, se vazia, o Motivo) e o Usuário(a) por iniciais e idade. É a fonte de "Minhas Solicitações" (tela inicial) e de "Acompanhar Casos" (`/solicitacoes`).
+- `servico.caso.abrirCasoDaUbs(sessao, casoId)` devolve um `CasoParaLeitura` e não muda o Caso: só a Equipe o leva a EM_ANALISE.
+- `caso/leitura.ts` monta o `CasoParaLeitura` (`casoParaLeitura(ctx, caso)`) sem conferir sessão. A operação da Equipe confere o vínculo e reaproveita a mesma função, para as duas telas usarem as mesmas abas.
+- Telas compartilhadas em `telas/caso/`: `TituloDoCaso` e `CabecalhoDoCaso` (faixa da pág. 18), `AbasDaSolicitacao` (Resumo do caso, História e intervenções, Família e território, Avaliação da equipe e Anexos, só leitura; os Anexos entram prontos pela prop `anexos`) e `EtiquetaDoEstado`. A tela do Caso da UBS é `solicitacoes/:id/caso` (`TelaCasoDaUbs`); a da Equipe fica na área da Equipe.
+- Dados de demonstração: na UBS Santa Esperança, um Caso em cada estado depois do Envio (`caso-em-analise-maria`, `caso-aguardando-francisca`, `caso-reuniao-antonio`, `caso-acompanhamento-joao`, `caso-concluido-raimunda`, `caso-devolvido-maria`), com protocolos `0150` a `0155`. O histórico passa por `transicionar`, ação por ação. A pergunta, a Reunião, os Encaminhamentos e as orientações desses Casos ficam para os tickets da Análise, da Reunião e do Acompanhamento.
+- O login volta ao endereço pedido com a query string (`?etapa=N`).
 
 ## Contas: regras comuns
 
@@ -175,7 +195,7 @@ Use só os tokens de `src/index.css`, pelas classes do Tailwind (`bg-primary`, `
 
 ## Componentes shadcn instalados
 
-Em `src/components/ui/`: `alert`, `alert-dialog`, `avatar`, `badge`, `button`, `card`, `checkbox`, `dialog`, `input`, `label`, `native-select`, `popover`, `radio-group`, `select`, `separator`, `sheet`, `sidebar`, `skeleton`, `textarea` e `tooltip`. O estilo é `radix-nova` e os ícones são lucide.
+Em `src/components/ui/`: `alert`, `alert-dialog`, `avatar`, `badge`, `button`, `card`, `checkbox`, `dialog`, `input`, `label`, `native-select`, `popover`, `radio-group`, `select`, `separator`, `sheet`, `sidebar`, `skeleton`, `tabs`, `textarea` e `tooltip`. O estilo é `radix-nova` e os ícones são lucide.
 
 Instale com `npx shadcn add <nome>` (a CLI já está nas dependências) e traduza para pt-BR os textos fixos, como o "Close" do `dialog`, que vira "Fechar". Se dois tickets instalarem o mesmo componente, fique com uma versão só.
 
