@@ -229,6 +229,16 @@ describe('o Coordenador não altera nada', () => {
       (s, sessao) => s.registro.salvarRascunho(sessao, { casoId: NA_REUNIAO, secoes: { proximosPassos: { texto: 'Rever.' } } }),
     ],
     ['encerrar o Caso na Reunião', (s, sessao) => s.reuniao.encerrarCaso(sessao, { reuniaoId: REUNIAO, casoId: NA_REUNIAO })],
+    [
+      'marcar um Caso como não discutido',
+      (s, sessao) => s.reuniao.marcarNaoDiscutido(sessao, { reuniaoId: REUNIAO, casoId: NA_REUNIAO }),
+    ],
+    [
+      'salvar rascunho da Ata da Reunião',
+      (s, sessao) =>
+        s.reuniao.salvarAta(sessao, { reuniaoId: REUNIAO, presentes: ['conta-carlos-gomes'], textoGeral: 'Texto do Coordenador.' }),
+    ],
+    ['encerrar a Reunião', (s, sessao) => s.reuniao.encerrarReuniao(sessao, REUNIAO)],
   ]
 
   it.each(ALTERACOES)('%s é recusado com SEM_PERMISSAO, e os Casos ficam como estavam', (_alteracao, alterar) => {
@@ -251,6 +261,61 @@ describe('o Caso devolvido', () => {
     expect(servico.consulta.abrirCaso(entrarComo(servico, PAULO), 'caso-devolvido-maria')).toMatchObject({
       ok: true,
       dados: { rotuloDoEstado: 'Devolvida', devolucao: { orientacoes: expect.any(String) } },
+    })
+  })
+})
+
+describe('o Coordenador da RAPS consulta Reuniões e Atas de todas as Regiões (US 23)', () => {
+  it('lista Reuniões com filtros por Região, Equipe e estado e abre qualquer Reunião só para leitura', () => {
+    const servico = criarServicoDeTeste()
+    const paulo = entrarComo(servico, PAULO)
+
+    const lista = servico.consulta.reunioes(paulo)
+    expect(lista.ok).toBe(true)
+    if (!lista.ok) return
+    expect(lista.dados.reunioes).toContainEqual(
+      expect.objectContaining({
+        reuniaoId: 'reuniao-presencial-mateus',
+        regiao: 'Região Norte',
+        equipe: 'CAPS Geral Norte',
+        estado: 'AGENDADA',
+        temAta: false,
+      }),
+    )
+
+    const filtrada = servico.consulta.reunioes(paulo, { regiaoId: 'regiao-norte', equipeId: 'equipe-caps-ad-norte' })
+    expect(filtrada.ok).toBe(true)
+    if (!filtrada.ok) return
+    expect(filtrada.dados.reunioes.map((r) => r.reuniaoId)).toEqual(['reuniao-presencial-antonio'])
+
+    expect(servico.consulta.abrirReuniao(paulo, 'reuniao-presencial-mateus')).toMatchObject({
+      ok: true,
+      dados: {
+        reuniaoId: 'reuniao-presencial-mateus',
+        regiao: { id: 'regiao-norte', nome: 'Região Norte' },
+        equipe: { nome: 'CAPS Geral Norte' },
+        casos: [{ casoId: 'caso-reuniao-mateus' }, { casoId: 'caso-reuniao-lucia' }],
+      },
+    })
+    expect(servico.consulta.abrirReuniao(paulo, 'reuniao-inexistente')).toMatchObject({
+      ok: false,
+      erro: { codigo: 'NAO_ENCONTRADO' },
+    })
+  })
+
+  it.each([
+    ['a Administradora do sistema', 'marta.ribeiro@exemplo.org'],
+    ['a Profissional da UBS', 'juliana.souza@exemplo.org'],
+    ['o Profissional de Referência', 'carlos.gomes@exemplo.org'],
+    ['a Matriciadora', 'ana.lima@exemplo.org'],
+  ])('%s não consulta a lista nem abre Reunião pela área de consulta', (_quem, email) => {
+    const servico = criarServicoDeTeste()
+    const sessao = entrarComo(servico, email)
+
+    expect(servico.consulta.reunioes(sessao)).toMatchObject({ ok: false, erro: { codigo: 'SEM_PERMISSAO' } })
+    expect(servico.consulta.abrirReuniao(sessao, 'reuniao-presencial-mateus')).toMatchObject({
+      ok: false,
+      erro: { codigo: 'SEM_PERMISSAO' },
     })
   })
 })

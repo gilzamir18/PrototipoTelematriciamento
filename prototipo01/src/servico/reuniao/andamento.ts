@@ -17,6 +17,7 @@ import { CODIGOS_DO_REGISTRO, pendenciasParaEncerrar } from '../registro/secoes'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
 import { aplicarNaReuniao, aplicarNaSituacao } from './aplicar'
 import type { ReuniaoParaLeitura } from './area'
+import { CODIGOS_DA_ATA, motivoDeCasosPendentes, pendenciasDaAtaGravada } from './ata'
 import { CODIGOS_DA_REUNIAO, perfisDaAcaoNaReuniao, transicionarReuniao, transicionarSituacao } from './maquina-de-estados'
 import { ehDaEquipeDaReuniao } from './participantes'
 import { reunioes, type Reuniao } from './repositorio'
@@ -28,10 +29,12 @@ export type Disponibilidade = { disponivel: true } | { disponivel: false; motivo
 export interface AndamentoDaReuniao {
   reuniao: ReuniaoParaLeitura
   iniciar: Disponibilidade
+  /** "Encerrar reunião": disponível quando nenhum Caso aguarda/está em discussão e a Ata está preenchida. */
+  encerrar: Disponibilidade
   /** O Caso EM_DISCUSSAO, se houver (no máximo um). */
   casoEmDiscussao: string | null
-  /** Por Caso da pauta, se a discussão dele pode ser aberta agora. */
-  acoesDosCasos: Record<string, { abrir: Disponibilidade }>
+  /** Por Caso da pauta, as ações disponíveis agora (abrir discussão e marcar como não discutido). */
+  acoesDosCasos: Record<string, { abrir: Disponibilidade; marcarNaoDiscutido: Disponibilidade }>
 }
 
 export interface CasoDaPauta {
@@ -80,18 +83,38 @@ export function operacoesDoAndamento(ctx: Contexto, paraLeitura: (reuniao: Reuni
     return sucesso({ conta, reuniao })
   }
 
+  function disponibilidadeDoEncerramento(reuniao: Reuniao): Disponibilidade {
+    const transicao = transicionarReuniao(reuniao.estado, 'ENCERRAR')
+    if (!transicao.ok) return { disponivel: false, motivo: transicao.erro.mensagem }
+    const pendentes = motivoDeCasosPendentes(reuniao)
+    if (pendentes) return { disponivel: false, motivo: pendentes }
+    const pendencias = pendenciasDaAtaGravada(ctx, reuniao.id)
+    const motivos = Object.values(pendencias)
+    if (motivos.length > 0) {
+      return { disponivel: false, motivo: `Para encerrar a Reunião, complete a Ata: ${motivos.join(' ')}` }
+    }
+    return { disponivel: true }
+  }
+
   function andamento(reuniao: Reuniao): AndamentoDaReuniao {
     const iniciar = transicionarReuniao(reuniao.estado, 'INICIAR')
     const abrir = transicionarReuniao(reuniao.estado, 'ABRIR_CASO')
+    const naoDiscutido = transicionarReuniao(reuniao.estado, 'MARCAR_NAO_DISCUTIDO')
     return {
       reuniao: paraLeitura(reuniao),
       iniciar: comoDisponibilidade(iniciar.ok ? antesDoDia(ctx, reuniao) : iniciar),
+      encerrar: disponibilidadeDoEncerramento(reuniao),
       casoEmDiscussao: emDiscussao(reuniao),
       acoesDosCasos: Object.fromEntries(
         reuniao.casos.map((item) => {
-          const situacao = transicionarSituacao(item.situacao, 'ABRIR_CASO')
-          const recusa = !abrir.ok ? abrir : !situacao.ok ? situacao : outroEmDiscussao(reuniao, item.casoId)
-          return [item.casoId, { abrir: comoDisponibilidade(recusa) }]
+          const situacaoAbrir = transicionarSituacao(item.situacao, 'ABRIR_CASO')
+          const recusaAbrir = !abrir.ok ? abrir : !situacaoAbrir.ok ? situacaoAbrir : outroEmDiscussao(reuniao, item.casoId)
+          const situacaoNaoDiscutido = transicionarSituacao(item.situacao, 'MARCAR_NAO_DISCUTIDO')
+          const recusaNaoDiscutido = !naoDiscutido.ok ? naoDiscutido : situacaoNaoDiscutido
+          return [
+            item.casoId,
+            { abrir: comoDisponibilidade(recusaAbrir), marcarNaoDiscutido: comoDisponibilidade(recusaNaoDiscutido) },
+          ]
         }),
       ),
     }
@@ -156,6 +179,51 @@ export function operacoesDoAndamento(ctx: Contexto, paraLeitura: (reuniao: Reuni
       if (!emAcompanhamento.ok) return emAcompanhamento
       reunioes.gravar(ctx, encerrada.dados)
       casos.gravar(ctx, emAcompanhamento.dados)
+      return sucesso(andamento(encerrada.dados))
+    },
+
+    /**
+     * US 124, 128: marca como "não discutido" um Caso ainda AGUARDANDO em uma Reunião EM_ANDAMENTO.
+     * A situação na Reunião passa a NAO_DISCUTIDO e o Caso volta a EM_ANALISE, podendo ser agendado
+     * em outra Reunião.
+     */
+    marcarNaoDiscutido(sessao: Sessao, { reuniaoId, casoId }: CasoDaPauta): Resultado<AndamentoDaReuniao> {
+      const acesso = daEquipe(sessao, reuniaoId)
+      if (!acesso.ok) return acesso
+      const { conta, reuniao } = acesso.dados
+      const marcada = aplicarNaSituacao(ctx, reuniao, casoId, 'MARCAR_NAO_DISCUTIDO', conta.id)
+      if (!marcada.ok) return marcada
+      const caso = casos.obter(ctx, casoId)
+      if (!caso) return falha(CODIGOS.NAO_ENCONTRADO, 'Caso não encontrado.')
+      const emAnalise = aplicar(ctx, caso, 'MARCAR_NAO_DISCUTIDO', conta.id)
+      if (!emAnalise.ok) return emAnalise
+      reunioes.gravar(ctx, marcada.dados)
+      casos.gravar(ctx, emAnalise.dados)
+      return sucesso(andamento(marcada.dados))
+    },
+
+    /**
+     * US 126, 128, 129: "Encerrar reunião". Só quando nenhum Caso estiver aguardando ou em
+     * discussão e a Ata tiver pelo menos um presente da Equipe e texto geral preenchido. Registra o
+     * fim real, leva a Reunião a REALIZADA e torna a Ata só para leitura.
+     */
+    encerrarReuniao(sessao: Sessao, reuniaoId: string): Resultado<AndamentoDaReuniao> {
+      const acesso = daEquipe(sessao, reuniaoId)
+      if (!acesso.ok) return acesso
+      const { conta, reuniao } = acesso.dados
+      const encerrada = aplicarNaReuniao(ctx, reuniao, 'ENCERRAR', conta.id)
+      if (!encerrada.ok) return encerrada
+      const motivoPendentes = motivoDeCasosPendentes(reuniao)
+      if (motivoPendentes) return falha(CODIGOS_DA_ATA.CASOS_PENDENTES_NA_REUNIAO, motivoPendentes)
+      const pendencias = pendenciasDaAtaGravada(ctx, reuniao.id)
+      if (Object.keys(pendencias).length > 0) {
+        return falha(
+          CODIGOS_DA_ATA.ATA_INCOMPLETA,
+          'Para encerrar a Reunião, preencha os presentes da Equipe e o texto geral na Ata da Reunião.',
+          pendencias,
+        )
+      }
+      reunioes.gravar(ctx, encerrada.dados)
       return sucesso(andamento(encerrada.dados))
     },
   }
