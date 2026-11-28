@@ -5,6 +5,7 @@
  */
 import type { Contexto } from '../nucleo/contexto'
 import { hoje, idadeEm } from '../nucleo/datas'
+import { contas } from '../contas/repositorio'
 import { equipesDeMatriciamento } from '../equipe/repositorio'
 import { equipesDeSaudeDaFamilia, unidades } from '../organizacao/repositorio'
 import { usuariosSus } from '../usuario-sus/repositorio'
@@ -56,6 +57,8 @@ export interface CasoParaLeitura {
   enviadoEm: string | null
   classificacaoDeRisco: ClassificacaoDeRisco | null
   solicitacao: Solicitacao
+  /** As orientações da Equipe, quando o Caso foi devolvido (US 68), com quem devolveu e quando. */
+  devolucao: { orientacoes: string; por: string; em: string } | null
 }
 
 /** Próxima ação da UBS em cada estado (US 30), na coluna "Próxima ação". */
@@ -139,5 +142,12 @@ export function casoParaLeitura(ctx: Contexto, caso: Caso): CasoParaLeitura {
     enviadoEm: enviadoEm(caso),
     classificacaoDeRisco: identificacao.classificacaoDeRisco,
     solicitacao,
+    devolucao: caso.devolucao
+      ? {
+          orientacoes: caso.devolucao.orientacoes,
+          por: contas.obter(ctx, caso.devolucao.contaId)?.nome ?? 'Conta removida',
+          em: caso.devolucao.em,
+        }
+      : null,
   }
 }

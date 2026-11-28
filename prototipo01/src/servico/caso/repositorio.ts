@@ -121,6 +121,14 @@ export interface EventoDoCaso {
   em: string
 }
 
+/** Devolução (área `analise`): as orientações escritas que a Equipe deixa à UBS ao concluir sem Reunião. */
+export interface Devolucao {
+  orientacoes: string
+  /** O Profissional de Referência que devolveu. */
+  contaId: string
+  em: string
+}
+
 /** Situação de um Usuário do SUS levada por uma UBS a uma Equipe de matriciamento (GLOSSARY). */
 export interface Caso {
   id: string
@@ -135,6 +143,8 @@ export interface Caso {
   solicitacao: Solicitacao
   /** Classificação da Equipe (área `analise`); ausente ou nula enquanto a Equipe não classificar. */
   classificacaoDaEquipe?: ClassificacaoDaEquipe | null
+  /** Devolução (área `analise`); ausente ou nula enquanto o Caso não for devolvido. */
+  devolucao?: Devolucao | null
   historico: EventoDoCaso[]
   criadoEm: string
   criadoPor: string

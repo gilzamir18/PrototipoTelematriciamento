@@ -2,11 +2,15 @@ import { CalendarDaysIcon, MessageCircleIcon, Undo2Icon, type LucideIcon } from 
 import type { ComponentType } from 'react'
 import { Button } from '@/components/ui/button'
 import type { AcaoDaAnalise, CasoDaEquipe } from '@/servico/analise/area'
+import { DialogoDevolucao } from './DialogoDevolucao'
 
 type AcaoDoBloco = Exclude<AcaoDaAnalise, 'CLASSIFICAR'>
 
-/** O botão que abre o diálogo de uma ação; depois de a ação dar certo, chame `aoConcluir` para a tela reler o serviço. */
-type DialogoDaAcao = ComponentType<{ caso: CasoDaEquipe; rotulo: string; aoConcluir: () => void }>
+/**
+ * O botão que abre o diálogo de uma ação; depois de a ação dar certo, chame `aoConcluir` para a tela
+ * reler o serviço. O `aviso`, se vier, é anunciado no Caso (`role="status"`).
+ */
+type DialogoDaAcao = ComponentType<{ caso: CasoDaEquipe; rotulo: string; aoConcluir: (aviso?: string) => void }>
 
 const ACOES: readonly { acao: AcaoDoBloco; rotulo: string; icone: LucideIcon }[] = [
   { acao: 'AGENDAR', rotulo: 'Agendar reunião de matriciamento', icone: CalendarDaysIcon },
@@ -18,7 +22,9 @@ const ACOES: readonly { acao: AcaoDoBloco; rotulo: string; icone: LucideIcon }[]
  * Onde cada ticket liga o diálogo da sua ação: Agendar (#16), Solicitar informações (#14) e
  * Devolver (#15). Enquanto a ação não tem diálogo, o botão aparece indisponível.
  */
-const DIALOGOS: Partial<Record<AcaoDoBloco, DialogoDaAcao>> = {}
+const DIALOGOS: Partial<Record<AcaoDoBloco, DialogoDaAcao>> = {
+  DEVOLVER: DialogoDevolucao,
+}
 
 const AINDA_NAO_DISPONIVEL = 'Esta ação ainda não está disponível no protótipo.'
 
@@ -27,7 +33,7 @@ const AINDA_NAO_DISPONIVEL = 'Esta ação ainda não está disponível no protó
  * confundir com os Encaminhamentos da Reunião. O serviço diz o que a Conta pode fazer e por quê
  * não: para o Matriciador, agendar e devolver ficam indisponíveis, com a explicação.
  */
-export function BlocoDeAcoes({ caso, aoConcluir }: { caso: CasoDaEquipe; aoConcluir: () => void }) {
+export function BlocoDeAcoes({ caso, aoConcluir }: { caso: CasoDaEquipe; aoConcluir: (aviso?: string) => void }) {
   return (
     <section aria-labelledby="titulo-acoes" className="min-w-0 space-y-3 rounded-xl bg-muted p-4">
       <h3 id="titulo-acoes" className="text-lg font-bold">

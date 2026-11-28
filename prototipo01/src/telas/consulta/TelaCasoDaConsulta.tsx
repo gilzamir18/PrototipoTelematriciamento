@@ -8,11 +8,13 @@ import { ListaDeAnexos } from '@/telas/anexo/ListaDeAnexos'
 import { AbasDaSolicitacao } from '@/telas/caso/AbasDaSolicitacao'
 import { CabecalhoDoCaso, TituloDoCaso } from '@/telas/caso/CabecalhoDoCaso'
 import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
+import { OrientacoesDaDevolucao } from '@/telas/caso/OrientacoesDaDevolucao'
 import { formatarInstante } from '@/telas/solicitacao/formato'
 
 /**
  * O Caso visto pelo Coordenador da RAPS (US 23): o cabeçalho e as abas da tela do Caso (pág. 18),
- * só para leitura, sem nenhuma ação de alteração. Os filtros da lista voltam com o "Voltar".
+ * só para leitura, sem nenhuma ação de alteração, e as orientações da Equipe se o Caso foi devolvido.
+ * Os filtros da lista voltam com o "Voltar".
  */
 export function TelaCasoDaConsulta() {
   const { casoId = '' } = useParams()
@@ -59,6 +61,8 @@ export function TelaCasoDaConsulta() {
           Consulta da Coordenação da RAPS: só para leitura.
         </p>
       </section>
+
+      {caso.devolucao && <OrientacoesDaDevolucao devolucao={caso.devolucao} />}
 
       <AbasDaSolicitacao
         caso={caso}

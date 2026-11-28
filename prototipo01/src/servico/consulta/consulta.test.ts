@@ -190,6 +190,7 @@ describe('o Coordenador não altera nada', () => {
     ],
     ['abrir o Caso como a Equipe, levando-o a Em análise', (s, sessao) => s.analise.abrirCaso(sessao, ENVIADO)],
     ['registrar a Classificação da Equipe', (s, sessao) => s.analise.classificar(sessao, { casoId: EM_ANALISE, classificacao: 'ALTA' })],
+    ['fazer a Devolução', (s, sessao) => s.analise.devolver(sessao, { casoId: EM_ANALISE, orientacoes: 'Orientações.' })],
     [
       'cadastrar um Usuário do SUS',
       (s, sessao) =>
@@ -217,5 +218,16 @@ describe('o Coordenador não altera nada', () => {
 
     expect(servico.consulta.casos(paulo)).toEqual(antes)
     expect([RASCUNHO, ENVIADO, EM_ANALISE].map((id) => servico.consulta.abrirCaso(paulo, id))).toEqual(abertos)
+  })
+})
+
+describe('o Caso devolvido', () => {
+  it('o Coordenador lê as orientações da Equipe', () => {
+    const servico = criarServicoDeTeste()
+
+    expect(servico.consulta.abrirCaso(entrarComo(servico, PAULO), 'caso-devolvido-maria')).toMatchObject({
+      ok: true,
+      dados: { rotuloDoEstado: 'Devolvida', devolucao: { orientacoes: expect.any(String) } },
+    })
   })
 })

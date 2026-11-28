@@ -71,7 +71,7 @@ Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACA
 | 40 | usuario-sus | 2 |
 | 50 | caso (Solicitação, Envio e Casos em todos os estados da UBS Santa Esperança) | 4 |
 | 55 | anexo (Anexos da Solicitação) | 1 |
-| 60 | analise (Casos da UBS Centro recebidos e em análise no CAPS Geral Norte) | 1 |
+| 60 | analise (Casos da UBS Centro recebidos e em análise no CAPS Geral Norte; orientações dos Casos devolvidos) | 2 |
 | 65 | consulta (Casos da Região Sul, para a consulta do Coordenador da RAPS) | 1 |
 
 Faixas reservadas: 70 Reunião · 80 Registro do encontro, PTS e Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
@@ -141,7 +141,7 @@ As regras das 6 etapas ficam em `servico/caso/etapas.ts`. A etapa 1 tem `pendenc
 - `servico.caso.abrirCasoDaUbs(sessao, casoId)` devolve um `CasoParaLeitura` e não muda o Caso: só a Equipe o leva a EM_ANALISE.
 - `caso/leitura.ts` monta o `CasoParaLeitura` (`casoParaLeitura(ctx, caso)`) sem conferir sessão. A operação da Equipe confere o vínculo e reaproveita a mesma função, para as duas telas usarem as mesmas abas.
 - Telas compartilhadas em `telas/caso/`: `TituloDoCaso` e `CabecalhoDoCaso` (faixa da pág. 18), `AbasDaSolicitacao` (Resumo do caso, História e intervenções, Família e território, Avaliação da equipe e Anexos, só leitura; os Anexos entram prontos pela prop `anexos`) e `EtiquetaDoEstado`. A tela do Caso da UBS é `solicitacoes/:id/caso` (`TelaCasoDaUbs`); a da Equipe fica na área da Equipe.
-- Dados de demonstração: na UBS Santa Esperança, um Caso em cada estado depois do Envio (`caso-em-analise-maria`, `caso-aguardando-francisca`, `caso-reuniao-antonio`, `caso-acompanhamento-joao`, `caso-concluido-raimunda`, `caso-devolvido-maria`), com protocolos `0150` a `0155`. O histórico passa por `transicionar`, ação por ação. A pergunta, a Reunião, os Encaminhamentos e as orientações desses Casos ficam para os tickets da Análise, da Reunião e do Acompanhamento.
+- Dados de demonstração: na UBS Santa Esperança, um Caso em cada estado depois do Envio (`caso-em-analise-maria`, `caso-aguardando-francisca`, `caso-reuniao-antonio`, `caso-acompanhamento-joao`, `caso-concluido-raimunda`, `caso-devolvido-maria`), com protocolos `0150` a `0155`. O histórico passa por `transicionar`, ação por ação. As orientações do `caso-devolvido-maria` vêm da área `analise`; a pergunta, a Reunião e os Encaminhamentos ficam para os tickets da Análise, da Reunião e do Acompanhamento.
 - O login volta ao endereço pedido com a query string (`?etapa=N`).
 
 ## Contas: regras comuns
@@ -203,7 +203,9 @@ Use só os tokens de `src/index.css`, pelas classes do Tailwind (`bg-primary`, `
 - `servico.analise.abrirCaso(sessao, casoId)` confere a Equipe com `casoVisivel` e devolve um `CasoDaEquipe` (o `CasoParaLeitura`, sem o id do Usuário do SUS, com `aba`, `abertoPelaEquipe`, `classificacaoDaEquipe` e `acoes`). Na primeira abertura, faz ENVIADO → EM_ANALISE por `aplicar(…, 'ABRIR_PELA_EQUIPE', …)`, e `passouParaAnalise` vem `true`. Quem abriu e quando saem do histórico.
 - `servico.analise.classificar(sessao, { casoId, classificacao })` grava a Classificação da Equipe (`BAIXA`, `MEDIA`, `ALTA`) em `caso.classificacaoDaEquipe`, por `aplicar(…, 'CLASSIFICAR', …)`. A Classificação de risco da UBS não muda. A lista mostra a da Equipe quando existir; senão, a da UBS (`classificacao: { origem, grau, rotulo }`).
 - `acoes` diz, pela tabela `TRANSICOES`, se a Conta pode fazer cada ação agora (`{ disponivel: true }`) ou por que não (`{ disponivel: false, motivo }`). Os tickets de Solicitar informações (#14), Devolver (#15) e Agendar (#16) ligam o seu diálogo no `DIALOGOS` de `telas/gestao-do-matriciamento/BlocoDeAcoes.tsx`. O diálogo recebe `caso`, `rotulo` e `aoConcluir`; este último faz a tela reler o Caso e mudar de aba. Sem diálogo ligado, o botão aparece com `aria-disabled` e a explicação.
-- Dados de demonstração (`analise/dados-demo.ts`): na UBS Centro, `caso-recebido-ana-paiva` e `caso-recebido-mirela` (ENVIADO) e `caso-em-analise-fatima` e `caso-em-analise-jose` (EM_ANALISE), todos ao CAPS Geral Norte, com protocolos `0146` a `0149`. O da Fátima tem Classificação da Equipe Média e risco da UBS Baixo.
+- `servico.analise.devolver(sessao, { casoId, orientacoes })` faz a Devolução: EM_ANALISE → CONCLUIDO com motivo DEVOLVIDO, por `aplicar(…, 'DEVOLVER', …)`, só pelo Profissional de Referência da Equipe do Caso. Recusas: `SEM_PERMISSAO` (outro Perfil ou outra Equipe), `TRANSICAO_INVALIDA` (fora da Análise) e `CAMPOS_INVALIDOS` com `campos.orientacoes` (vazias ou acima de `LIMITE_DAS_ORIENTACOES`, 1.000 caracteres). As orientações ficam em `caso.devolucao` (`orientacoes`, `contaId`, `em`), e o `CasoParaLeitura` traz `devolucao: { orientacoes, por, em }` para a UBS e para a Equipe. Na tela, as duas mostram `OrientacoesDaDevolucao` (`telas/caso/`).
+- O `aoConcluir` dos diálogos do bloco "Ações" aceita um `aviso` opcional: o `PainelDoCaso` relê o Caso, anuncia o aviso no `role="status"` e devolve o foco ao Caso, porque o botão da ação some depois dela.
+- Dados de demonstração (`analise/dados-demo.ts`): na UBS Centro, `caso-recebido-ana-paiva` e `caso-recebido-mirela` (ENVIADO) e `caso-em-analise-fatima` e `caso-em-analise-jose` (EM_ANALISE), todos ao CAPS Geral Norte, com protocolos `0146` a `0149`. O da Fátima tem Classificação da Equipe Média e risco da UBS Baixo. A área também completa a Devolução dos Casos devolvidos da área `caso` (`DEVOLUCOES`), com quem devolveu e quando tirados do histórico.
 
 ## Consulta do Coordenador da RAPS
 
