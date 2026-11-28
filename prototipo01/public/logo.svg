@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 64" fill="none">
+  <!-- Fita de Möbius em "∞": ciano/teal à esquerda, azul no cruzamento, violeta à direita. -->
+  <defs>
+    <linearGradient id="fita" x1="6" y1="0" x2="114" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#70c6d8"/>
+      <stop offset="0.3" stop-color="#43b3cc"/>
+      <stop offset="0.5" stop-color="#3b6fd6"/>
+      <stop offset="0.72" stop-color="#632d9d"/>
+      <stop offset="1" stop-color="#b383db"/>
+    </linearGradient>
+  </defs>
+  <path d="M60 32C46 9 10 9 10 32s36 23 50 0 50-23 50 0-36 23-50 0Z" stroke="url(#fita)" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M60 32C46 9 10 9 10 32s36 23 50 0 50-23 50 0-36 23-50 0Z" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2.5" stroke-linejoin="round" transform="translate(0 -3)"/>
+</svg>
