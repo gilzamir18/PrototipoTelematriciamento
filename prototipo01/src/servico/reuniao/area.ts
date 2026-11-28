@@ -19,6 +19,7 @@ import type { Contexto } from '../nucleo/contexto'
 import { hoje } from '../nucleo/datas'
 import { unidades } from '../organizacao/repositorio'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
+import { notificarCasoIncluidoNaReuniao, notificarNovaReuniaoAgendada } from '../notificacoes/emitir'
 import { operacoesDeAlteracao } from './alteracao'
 import { operacoesDoAndamento } from './andamento'
 import { criarReuniao, incluirNaReuniao } from './aplicar'
@@ -374,6 +375,7 @@ function criar(ctx: Contexto) {
       if (!criada.ok) return criada
       reunioes.gravar(ctx, criada.dados)
       casos.gravar(ctx, agendado.dados)
+      notificarNovaReuniaoAgendada(ctx, criada.dados, agendado.dados)
       return sucesso({ ...paraLeitura(ctx, criada.dados, () => true, true), avisos: avisosDeConflito(ctx, criada.dados, entrada.casoId) })
     },
 
@@ -433,6 +435,7 @@ function criar(ctx: Contexto) {
 
       reunioes.gravar(ctx, incluida.dados)
       casos.gravar(ctx, agendado.dados)
+      notificarCasoIncluidoNaReuniao(ctx, incluida.dados, agendado.dados)
       return sucesso({ ...paraLeitura(ctx, incluida.dados, () => true, true), avisos: avisosDeConflito(ctx, incluida.dados, entrada.casoId) })
     },
   }
