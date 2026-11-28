@@ -7,9 +7,6 @@ export const COR_DO_GRAU: Record<ClassificacaoDaEquipe, string> = {
   BAIXA: 'bg-risco-baixo text-risco-baixo-foreground',
 }
 
-/** Grau da Classificação de risco da UBS na escala de cor da Classificação da Equipe. */
-export const GRAU_DO_RISCO = { ALTO: 'ALTA', MEDIO: 'MEDIA', BAIXO: 'BAIXA' } as const
-
 export const GRAUS_DA_EQUIPE: readonly { valor: ClassificacaoDaEquipe; rotulo: string }[] = [
   { valor: 'ALTA', rotulo: 'Alta' },
   { valor: 'MEDIA', rotulo: 'Média' },

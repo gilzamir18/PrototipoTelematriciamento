@@ -12,7 +12,8 @@ import { casos, type Caso, type ClassificacaoDaEquipe } from '../caso/repositori
  * - dois em análise (`caso-em-analise-<usuário>`), abertos por alguém da Equipe; o da Fátima tem a
  *   Classificação da Equipe (Média) diferente da Classificação de risco da UBS (Baixo).
  *
- * Os protocolos ficam abaixo do `0156`, para o próximo Envio continuar recebendo o `0158`, e os Envios
+ * Os protocolos (`0146` a `0149`) ficam abaixo dos da área `caso` (`0150` a `0157`), para o próximo Envio
+ * continuar recebendo o `0158`; a ordem deles não segue a data do Envio (os números são ilustrativos). Os Envios
  * ficam todos antes do dia corrente, para o primeiro Envio do ano novo receber o `0001`.
  */
 interface CasoDeDemonstracao {
@@ -46,7 +47,7 @@ const CASOS: CasoDeDemonstracao[] = [
       'Usuária com intensificação de sintomas ansiosos, episódios de isolamento, uso irregular de medicação e dificuldades no trabalho.',
     criadoHa: 1,
     enviadoHa: 0.75,
-    sequencial: 155,
+    sequencial: 149,
     etapas: (ctx) => ({
       contextualizacao: {
         pessoa: 'Mulher de 42 anos, auxiliar administrativa, afastada do trabalho há 3 semanas.',
@@ -92,7 +93,7 @@ const CASOS: CasoDeDemonstracao[] = [
     motivo: 'Usuária de 28 anos no pós-parto, com tristeza persistente e dificuldade de cuidar do bebê.',
     criadoHa: 2,
     enviadoHa: 0.8,
-    sequencial: 154,
+    sequencial: 148,
     etapas: (ctx) => ({
       contextualizacao: {
         pessoa: 'Mulher de 28 anos, primeiro filho há 3 meses, em licença-maternidade.',
@@ -137,7 +138,7 @@ const CASOS: CasoDeDemonstracao[] = [
     motivo: 'Usuária com uso diário de benzodiazepínico há anos; a equipe pede orientação para o desmame.',
     criadoHa: 4,
     enviadoHa: 2,
-    sequencial: 153,
+    sequencial: 147,
     analise: { contaId: 'conta-ana-lima', abertoHa: 1, classificacao: { grau: 'MEDIA', contaId: 'conta-carlos-gomes' } },
     etapas: (ctx) => ({
       contextualizacao: {
@@ -183,7 +184,7 @@ const CASOS: CasoDeDemonstracao[] = [
     motivo: 'Usuário de 56 anos com ideias de desvalia após a aposentadoria por invalidez.',
     criadoHa: 6,
     enviadoHa: 4,
-    sequencial: 152,
+    sequencial: 146,
     analise: { contaId: 'conta-carlos-gomes', abertoHa: 2.5 },
     etapas: (ctx) => ({
       contextualizacao: {

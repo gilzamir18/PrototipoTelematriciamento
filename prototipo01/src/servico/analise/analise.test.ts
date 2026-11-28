@@ -161,13 +161,19 @@ describe('Gestão do matriciamento', () => {
 
   it('cada Equipe vê só os Casos enviados a ela', () => {
     const servico = criarServicoDeTeste()
+    const todos = (email: string) =>
+      gestao(servico, email).abas.flatMap(({ aba }) => gestao(servico, email, { aba }).casos.map((caso) => caso.casoId))
 
-    const doCapsI = gestao(servico, 'marcos.pacheco@exemplo.org')
-    const doCapsAd = gestao(servico, 'helena.vasconcelos@exemplo.org')
+    const doCapsGeral = todos(CARLOS)
+    const doCapsI = todos('marcos.pacheco@exemplo.org')
+    const doCapsAd = todos('helena.vasconcelos@exemplo.org')
 
-    expect(doCapsI.casos.map((caso) => caso.casoId)).toEqual(['caso-enviado-joao'])
-    expect(totais(doCapsAd)).toEqual({ RECEBIDAS: 0, EM_ANALISE: 0, EM_AGENDAMENTO: 0, EM_ACOMPANHAMENTO: 0, CONCLUIDAS: 0 })
-    expect(gestao(servico, CARLOS).casos.map((caso) => caso.casoId)).not.toContain('caso-enviado-joao')
+    expect(doCapsGeral).toContain(RAIMUNDA)
+    expect(doCapsI).toContain('caso-enviado-joao')
+    expect(doCapsGeral).not.toContain('caso-enviado-joao')
+    expect([...doCapsI, ...doCapsAd]).not.toContain(RAIMUNDA)
+    expect(new Set([...doCapsGeral, ...doCapsI, ...doCapsAd]).size).toBe(doCapsGeral.length + doCapsI.length + doCapsAd.length)
+    expect(todos(ANA)).toEqual(doCapsGeral)
   })
 
   it('o filtro procura pela UBS, pelas iniciais ou pelo protocolo, sem mexer nos contadores', () => {
@@ -341,9 +347,9 @@ describe('tela do Caso para a Equipe', () => {
         protocolo: 'MAT-2026-0157',
         rotuloDoEstado: 'Em análise',
         aba: 'EM_ANALISE',
-        ubs: 'UBS Santa Esperança',
-        esf: 'eSF Ipê',
-        usuarioSus: 'R.C.B. (55 anos)',
+        ubs: { nome: 'UBS Santa Esperança' },
+        esf: { nome: 'eSF Ipê' },
+        usuarioSus: { iniciais: 'R.C.B.', idade: 55 },
         enviadoEm: '2026-04-15T15:24:00.000Z',
         classificacaoDeRisco: 'ALTO',
         solicitacao: {
@@ -371,7 +377,7 @@ describe('dados de demonstração da Análise', () => {
     const dados = gestao(servico, CARLOS)
     const emAnalise = gestao(servico, CARLOS, { aba: 'EM_ANALISE' }).casos
 
-    expect(totais(dados)).toEqual({ RECEBIDAS: 3, EM_ANALISE: 2, EM_AGENDAMENTO: 0, EM_ACOMPANHAMENTO: 0, CONCLUIDAS: 0 })
+    expect(totais(dados)).toEqual({ RECEBIDAS: 3, EM_ANALISE: 4, EM_AGENDAMENTO: 0, EM_ACOMPANHAMENTO: 0, CONCLUIDAS: 1 })
     expect(emAnalise).toContainEqual(
       expect.objectContaining({
         ubs: 'UBS Centro',

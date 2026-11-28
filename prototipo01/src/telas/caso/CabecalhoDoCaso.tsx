@@ -40,14 +40,17 @@ export function CabecalhoDoCaso({ caso }: { caso: CasoParaLeitura }) {
   )
 }
 
-/** Título da faixa roxa/azul da pág. 18, com o protocolo. */
-export function TituloDoCaso({ caso, id }: { caso: CasoParaLeitura; id: string }) {
+/**
+ * Título da faixa roxa/azul da pág. 18, com o protocolo. É o `h1` da tela do Caso da UBS e um `h2`
+ * na Gestão do matriciamento, onde o Caso abre ao lado da lista.
+ */
+export function TituloDoCaso({ caso, id, nivel: Titulo = 'h1' }: { caso: CasoParaLeitura; id: string; nivel?: 'h1' | 'h2' }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary px-4 py-3 text-primary-foreground">
-      <h1 id={id} className="flex items-center gap-2 text-xl font-bold sm:text-2xl">
+      <Titulo id={id} className="flex items-center gap-2 text-xl font-bold sm:text-2xl">
         <ClipboardListIcon aria-hidden="true" className="size-7 shrink-0" />
         Solicitação de apoio matricial
-      </h1>
+      </Titulo>
       <p className="font-semibold">Protocolo: {caso.protocolo ?? 'ainda não enviado'}</p>
     </div>
   )

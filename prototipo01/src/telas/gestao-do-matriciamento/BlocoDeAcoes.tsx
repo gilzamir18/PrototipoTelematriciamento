@@ -33,7 +33,7 @@ export function BlocoDeAcoes({ caso, aoConcluir }: { caso: CasoDaEquipe; aoConcl
       <h3 id="titulo-acoes" className="text-lg font-bold">
         Ações
       </h3>
-      <ul className="grid gap-3 sm:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3">
+      <ul className="grid gap-3 md:grid-cols-3 2xl:grid-cols-1">
         {ACOES.map(({ acao, rotulo, icone: Icone }) => {
           const disponibilidade = caso.acoes[acao]
           const Dialogo = DIALOGOS[acao]

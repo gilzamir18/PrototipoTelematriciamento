@@ -5,25 +5,16 @@
 import { autorizar } from '../autenticacao/autorizar'
 import type { Sessao } from '../autenticacao/tipos'
 import { aplicar } from '../caso/aplicar'
-import { completarSolicitacao } from '../caso/etapas'
+import { casoParaLeitura, type CasoParaLeitura } from '../caso/leitura'
 import { perfisDaAcao, transicionar, type EstadoDoCaso } from '../caso/maquina-de-estados'
-import {
-  casos,
-  type Caso,
-  type ClassificacaoDaEquipe,
-  type ClassificacaoDeRisco,
-  type Identificacao,
-  type Solicitacao,
-} from '../caso/repositorio'
+import { casos, type Caso, type ClassificacaoDaEquipe } from '../caso/repositorio'
+import { casoVisivel } from '../caso/visibilidade'
 import { contas, type Conta } from '../contas/repositorio'
 import { equipesDeMatriciamento } from '../equipe/repositorio'
 import { definirArea } from '../nucleo/areas'
 import type { Contexto } from '../nucleo/contexto'
-import { hoje } from '../nucleo/datas'
-import { equipesDeSaudeDaFamilia, unidades } from '../organizacao/repositorio'
+import { unidades } from '../organizacao/repositorio'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
-import { iniciaisEIdade } from '../usuario-sus/exibicao'
-import { usuariosSus } from '../usuario-sus/repositorio'
 
 export type { ClassificacaoDaEquipe } from '../caso/repositorio'
 
@@ -88,25 +79,17 @@ export type AcaoDaAnalise = 'CLASSIFICAR' | 'SOLICITAR_INFORMACOES' | 'AGENDAR' 
 /** Se a Conta pode fazer a ação agora; se não, por quê, em linguagem simples (US 81). */
 export type Disponibilidade = { disponivel: true } | { disponivel: false; motivo: string }
 
-/** O Caso como a Equipe o abre (pág. 18; US 75). O Usuário do SUS aparece só por iniciais e idade (US 39). */
-export interface CasoDaEquipe {
-  casoId: string
-  estado: EstadoDoCaso
-  rotuloDoEstado: string
+/**
+ * O Caso como a Equipe o abre (pág. 18; US 75): o mesmo Caso para leitura da UBS (`casoParaLeitura`),
+ * com o estado como a Equipe o vê e o que é da Análise. O Usuário do SUS aparece só por iniciais e
+ * idade (US 39): o identificador dele não vem na Solicitação. `proximaAcao` é a da UBS e fica nula.
+ */
+export interface CasoDaEquipe extends CasoParaLeitura {
   /** A aba da Gestão em que o Caso está agora. */
   aba: AbaDaGestao
-  protocolo: string | null
-  /** UBS de origem e Equipe solicitante (eSF). */
-  ubs: string
-  esf: string
-  usuarioSus: string
-  enviadoEm: string
-  /** As 6 etapas, sem o identificador do Usuário do SUS. */
-  solicitacao: Omit<Solicitacao, 'identificacao'> & { identificacao: Omit<Identificacao, 'usuarioSusId'> }
   /** Quem da Equipe abriu o Caso pela primeira vez, e quando (US 76). */
   abertoPelaEquipe: { por: string; em: string } | null
-  /** Da UBS, na Solicitação; a Equipe nunca a altera (US 77). */
-  classificacaoDeRisco: ClassificacaoDeRisco | null
+  /** A `classificacaoDeRisco` é a da UBS, na Solicitação; a Equipe nunca a altera (US 77). */
   classificacaoDaEquipe: ClassificacaoDaEquipe | null
   acoes: Record<AcaoDaAnalise, Disponibilidade>
 }
@@ -168,31 +151,17 @@ function equipeDaConta(ctx: Contexto, conta: ContaDaEquipe) {
 const enviadoA = (caso: Caso, equipeId: string | undefined) =>
   caso.estado !== 'RASCUNHO' && !!equipeId && caso.solicitacao.identificacao.equipeId === equipeId
 
-function casoDaEquipe(ctx: Contexto, conta: ContaDaEquipe, casoId: string): Resultado<Caso> {
-  const caso = casos.obter(ctx, casoId)
-  if (!caso) return falha(CODIGOS.NAO_ENCONTRADO, 'Caso não encontrado.')
-  if (!enviadoA(caso, equipeDaConta(ctx, conta)?.id)) {
-    return falha(CODIGOS.SEM_PERMISSAO, 'Sem permissão: este Caso não foi enviado à sua Equipe de matriciamento.')
-  }
-  return sucesso(caso)
-}
-
-/** Quando o Caso foi enviado: o último Envio do histórico. */
-const enviadoEm = (caso: Caso) => caso.historico.findLast((evento) => evento.acao === 'ENVIAR')?.em ?? caso.criadoEm
-
-function usuarioDoCaso(ctx: Contexto, caso: Caso): string {
-  const id = caso.solicitacao.identificacao.usuarioSusId
-  const usuario = id ? usuariosSus.obter(ctx, id) : undefined
-  return usuario ? iniciaisEIdade(usuario, hoje(ctx)) : '—'
-}
+const iniciaisEIdade = (usuario: CasoParaLeitura['usuarioSus']) =>
+  usuario ? `${usuario.iniciais} (${usuario.idade} ${usuario.idade === 1 ? 'ano' : 'anos'})` : '—'
 
 function naGestao(ctx: Contexto, caso: Caso): CasoNaGestao {
+  const leitura = casoParaLeitura(ctx, caso)
   return {
     casoId: caso.id,
     protocolo: caso.protocolo,
-    ubs: unidades.obter(ctx, caso.ubsId)?.nome ?? '',
-    usuarioSus: usuarioDoCaso(ctx, caso),
-    enviadoEm: enviadoEm(caso),
+    ubs: leitura.ubs.nome,
+    usuarioSus: iniciaisEIdade(leitura.usuarioSus),
+    enviadoEm: leitura.enviadoEm ?? caso.criadoEm,
     estado: caso.estado,
     rotuloDoEstado: rotuloParaAEquipe(caso),
     classificacao: classificacaoMostrada(caso),
@@ -225,22 +194,16 @@ function disponibilidade(caso: Caso, conta: ContaDaEquipe, acao: AcaoDaAnalise):
 }
 
 function vistaDaEquipe(ctx: Contexto, caso: Caso, conta: ContaDaEquipe): CasoDaEquipe {
+  const leitura = casoParaLeitura(ctx, caso)
+  const { solicitacao } = leitura
   const abertura = caso.historico.find((evento) => evento.acao === 'ABRIR_PELA_EQUIPE')
-  const { identificacao, ...etapas } = completarSolicitacao(caso.solicitacao)
-  const { usuarioSusId: _semIdentificar, ...identificacaoSemUsuario } = identificacao
   return {
-    casoId: caso.id,
-    estado: caso.estado,
+    ...leitura,
     rotuloDoEstado: rotuloParaAEquipe(caso),
+    proximaAcao: null,
+    solicitacao: { ...solicitacao, identificacao: { ...solicitacao.identificacao, usuarioSusId: null } },
     aba: abaDoEstado(caso.estado),
-    protocolo: caso.protocolo,
-    ubs: unidades.obter(ctx, caso.ubsId)?.nome ?? '',
-    esf: (identificacao.esfId && equipesDeSaudeDaFamilia.obter(ctx, identificacao.esfId)?.nome) || '',
-    usuarioSus: usuarioDoCaso(ctx, caso),
-    enviadoEm: enviadoEm(caso),
-    solicitacao: { ...etapas, identificacao: identificacaoSemUsuario },
     abertoPelaEquipe: abertura ? { por: nomeDaConta(ctx, abertura.contaId), em: abertura.em } : null,
-    classificacaoDeRisco: caso.solicitacao.identificacao.classificacaoDeRisco,
     classificacaoDaEquipe: caso.classificacaoDaEquipe ?? null,
     acoes: Object.fromEntries(ACOES_DA_ANALISE.map((acao) => [acao, disponibilidade(caso, conta, acao)])) as Record<
       AcaoDaAnalise,
@@ -288,7 +251,7 @@ function criar(ctx: Contexto) {
       const autorizacao = autorizar(ctx, sessao, PERFIS_DA_EQUIPE)
       if (!autorizacao.ok) return autorizacao
       const conta = autorizacao.dados as ContaDaEquipe
-      const acesso = casoDaEquipe(ctx, conta, casoId)
+      const acesso = casoVisivel(ctx, conta, casoId)
       if (!acesso.ok) return acesso
       let caso = acesso.dados
       const passouParaAnalise = caso.estado === 'ENVIADO'
@@ -312,7 +275,7 @@ function criar(ctx: Contexto) {
       const autorizacao = autorizar(ctx, sessao, perfisDaAcao('CLASSIFICAR'))
       if (!autorizacao.ok) return autorizacao
       const conta = autorizacao.dados as ContaDaEquipe
-      const acesso = casoDaEquipe(ctx, conta, entrada.casoId)
+      const acesso = casoVisivel(ctx, conta, entrada.casoId)
       if (!acesso.ok) return acesso
       const classificado = aplicar(ctx, acesso.dados, 'CLASSIFICAR', conta.id)
       if (!classificado.ok) return classificado

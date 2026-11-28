@@ -60,7 +60,7 @@ function useFiltro() {
       ),
     [setParametros],
   )
-  return { filtro, busca: parametros.toString(), mudar }
+  return { filtro, consulta: parametros.toString(), mudar }
 }
 
 /**
@@ -71,7 +71,7 @@ export function TelaGestaoDoMatriciamento() {
   const { casoId } = useParams()
   const { sessao } = useSessaoAutenticada()
   const servico = useServico()
-  const { filtro, busca, mudar } = useFiltro()
+  const { filtro, consulta, mudar } = useFiltro()
   // Abrir ou classificar um Caso muda a lista e os contadores: a versão faz a tela reler o serviço.
   const [, setVersao] = useState(0)
   const recarregar = useCallback(() => setVersao((versao) => versao + 1), [])
@@ -112,7 +112,7 @@ export function TelaGestaoDoMatriciamento() {
           {abas.map(({ aba, rotulo, total }) => {
             const Icone = ICONE_DA_ABA[aba]
             const atual = aba === filtro.aba
-            const parametros = new URLSearchParams(busca)
+            const parametros = new URLSearchParams(consulta)
             parametros.set('aba', aba)
             return (
               <li key={aba}>
@@ -142,7 +142,7 @@ export function TelaGestaoDoMatriciamento() {
         </ul>
       </nav>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)]">
         <section aria-labelledby="titulo-lista" className="space-y-3 rounded-2xl border bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="titulo-lista" className="text-lg font-bold">
@@ -157,7 +157,7 @@ export function TelaGestaoDoMatriciamento() {
           ) : (
             <ul className="space-y-2">
               {casos.map((caso) => (
-                <ItemDaLista key={caso.casoId} caso={caso} selecionado={caso.casoId === casoId} busca={busca} />
+                <ItemDaLista key={caso.casoId} caso={caso} selecionado={caso.casoId === casoId} consulta={consulta} />
               ))}
             </ul>
           )}
@@ -222,11 +222,11 @@ function Filtro({ filtro, mudar }: { filtro: FiltroDaGestao; mudar: (mudancas: R
   )
 }
 
-function ItemDaLista({ caso, selecionado, busca }: { caso: CasoNaGestao; selecionado: boolean; busca: string }) {
+function ItemDaLista({ caso, selecionado, consulta }: { caso: CasoNaGestao; selecionado: boolean; consulta: string }) {
   return (
     <li>
       <Link
-        to={{ pathname: `/equipe/casos/${caso.casoId}`, search: busca }}
+        to={{ pathname: `/equipe/casos/${caso.casoId}`, search: consulta }}
         aria-current={selecionado ? 'true' : undefined}
         className={cn(
           'flex gap-3 rounded-xl border p-3 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50',
