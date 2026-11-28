@@ -18,8 +18,8 @@ describe('dados de demonstração do andamento', () => {
           equipe: { nome: 'CAPS Geral Norte' },
           composicao: [{ nome: 'Ana Lima' }],
           casos: [
-            { casoId: 'caso-reuniao-mateus', protocolo: 'MAT-2026-0144', usuarioSus: 'M.S. (37 anos)', situacao: 'AGUARDANDO' },
-            { casoId: 'caso-reuniao-lucia', protocolo: 'MAT-2026-0145', situacao: 'AGUARDANDO' },
+            { casoId: 'caso-reuniao-mateus', protocolo: 'MAT-2026-0139', usuarioSus: 'M.S. (37 anos)', situacao: 'AGUARDANDO' },
+            { casoId: 'caso-reuniao-lucia', protocolo: 'MAT-2026-0140', situacao: 'AGUARDANDO' },
           ],
         },
       },
@@ -37,5 +37,16 @@ describe('dados de demonstração do andamento', () => {
       ok: true,
       dados: { estado: 'AGENDADA', local: 'Sala de reuniões do CAPS Geral Norte', casos: [{ participantesDaUbs: [{ nome: 'Juliana Souza' }] }] },
     })
+  })
+
+  it('nenhum protocolo se repete entre os Casos de demonstração de todas as áreas', () => {
+    const servico = criarServicoDeTeste()
+    const consulta = servico.consulta.casos(entrarComo(servico, 'paulo.mendes@exemplo.org'))
+    if (!consulta.ok) throw new Error(consulta.erro.mensagem)
+
+    const protocolos = consulta.dados.casos.map((caso) => caso.protocolo).filter((protocolo) => protocolo !== null)
+
+    expect(protocolos.length).toBeGreaterThan(15)
+    expect(new Set(protocolos).size).toBe(protocolos.length)
   })
 })

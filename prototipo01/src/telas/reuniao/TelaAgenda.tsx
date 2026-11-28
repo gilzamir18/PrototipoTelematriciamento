@@ -1,6 +1,7 @@
-import { ArrowRightIcon, CalendarDaysIcon, ClockIcon, MapPinIcon, UsersRoundIcon } from 'lucide-react'
+import { ArrowRightIcon, CalendarDaysIcon, ClockIcon, MapPinIcon, MessagesSquareIcon, UsersRoundIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { useServico } from '@/contexto-servico'
 import { useSessaoAutenticada } from '@/contexto-sessao'
 import { ErroDoServico } from '@/navegacao/ErroDoServico'
@@ -111,6 +112,15 @@ function CartaoDaReuniao({ reuniao, daEquipe }: { reuniao: ReuniaoParaLeitura; d
           </li>
         ))}
       </ul>
+      {daEquipe && (
+        <Button asChild variant={reuniao.estado === 'EM_ANDAMENTO' ? 'default' : 'outline'}>
+          <Link to={`/agenda/${reuniao.reuniaoId}`}>
+            <MessagesSquareIcon aria-hidden="true" />
+            {reuniao.estado === 'AGENDADA' ? 'Abrir a Reunião' : 'Conduzir a Reunião'}
+            <span className="sr-only"> de {dataComDiaDaSemana(reuniao.data)}</span>
+          </Link>
+        </Button>
+      )}
     </article>
   )
 }

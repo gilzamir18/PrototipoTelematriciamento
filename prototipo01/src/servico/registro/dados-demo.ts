@@ -14,8 +14,8 @@ import { usuariosSus } from '../usuario-sus/repositorio'
  * 112–122): `reuniao-presencial-mateus`, presencial, do CAPS Geral Norte (Carlos Gomes e a
  * Matriciadora Ana Lima), hoje às 14h, AGENDADA, com dois Casos da UBS Santa Esperança, cada um
  * AGUARDANDO no seu horário:
- * - `caso-reuniao-mateus` (eSF Ipê, Juliana Souza), às 14h, `MAT-<ano>-0144`;
- * - `caso-reuniao-lucia` (eSF Jacarandá, Renato Farias), às 15h, `MAT-<ano>-0145`.
+ * - `caso-reuniao-mateus` (eSF Ipê, Juliana Souza), às 14h, `MAT-<ano>-0139`;
+ * - `caso-reuniao-lucia` (eSF Jacarandá, Renato Farias), às 15h, `MAT-<ano>-0140`.
  *
  * Os protocolos e os identificadores dos Usuários do SUS (`US-000094`, `US-000095`) ficam abaixo dos
  * das outras áreas, para o próximo Envio e o próximo cadastro continuarem na sequência. O histórico
@@ -57,7 +57,7 @@ const CASOS: CasoDaReuniaoDeHoje[] = [
       motivo: 'Usuário de 37 anos com crises de pânico frequentes, idas repetidas à UPA e afastamento do trabalho.',
     },
     criadoHa: 14,
-    envio: { dias: 13, sequencial: 144 },
+    envio: { dias: 13, sequencial: 139 },
     abertura: { contaId: 'conta-ana-lima', dias: 12 },
     agendadoHa: 5,
     naReuniao: {
@@ -112,7 +112,7 @@ const CASOS: CasoDaReuniaoDeHoje[] = [
       motivo: 'Usuária de 56 anos em uso de benzodiazepínico há 10 anos, que pede para aumentar a dose.',
     },
     criadoHa: 10,
-    envio: { dias: 9, sequencial: 145 },
+    envio: { dias: 9, sequencial: 140 },
     abertura: { contaId: 'conta-tiago-rocha', dias: 8 },
     agendadoHa: 4,
     naReuniao: {

@@ -48,6 +48,8 @@ export interface RegistroParaLeitura {
   pendencias: Record<string, string>
   /** Quem alterou por último e quando (RNF06); `null` enquanto ninguém salvou. */
   ultimaAlteracao: { por: string; em: string } | null
+  /** A Conta é da Equipe da Reunião, que conduz o andamento e encerra o Caso. */
+  daEquipeDaReuniao: boolean
   /** "Encerrar Caso" para a Conta: disponível, ou por que não (US 121). */
   encerrar: Disponibilidade
   limites: typeof LIMITES_DO_REGISTRO
@@ -117,6 +119,7 @@ function criar(ctx: Contexto) {
       ultimaAlteracao: gravado
         ? { por: contas.obter(ctx, gravado.alteradoPor)?.nome ?? 'Conta removida', em: gravado.alteradoEm }
         : null,
+      daEquipeDaReuniao: ehDaEquipeDaReuniao(ctx, conta, reuniao),
       encerrar: disponibilidadeDoEncerramento(ctx, conta, reuniao, situacao, situacaoDasSecoesDoCaso),
       limites: LIMITES_DO_REGISTRO,
     }

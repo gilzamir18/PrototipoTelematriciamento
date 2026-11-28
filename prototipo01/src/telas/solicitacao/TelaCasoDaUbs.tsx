@@ -10,6 +10,7 @@ import { AbasDaSolicitacao } from '@/telas/caso/AbasDaSolicitacao'
 import { CabecalhoDoCaso, TituloDoCaso } from '@/telas/caso/CabecalhoDoCaso'
 import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
 import { AgendamentoNoCaso } from '@/telas/reuniao/AgendamentoNoCaso'
+import { RegistroNoCaso } from '@/telas/registro/RegistroNoCaso'
 import { OrientacoesDaDevolucao } from '@/telas/caso/OrientacoesDaDevolucao'
 import { PedidosDeInformacoes } from '@/telas/caso/PedidosDeInformacoes'
 import { formatarInstante } from './formato'
@@ -70,6 +71,8 @@ export function TelaCasoDaUbs() {
       </section>
 
       <AgendamentoNoCaso casoId={caso.casoId} />
+
+      <RegistroNoCaso casoId={caso.casoId} />
 
       {caso.devolucao && <OrientacoesDaDevolucao devolucao={caso.devolucao} />}
 

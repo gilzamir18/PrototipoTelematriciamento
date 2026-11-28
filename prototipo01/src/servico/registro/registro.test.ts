@@ -381,7 +381,11 @@ describe('encerrar o Caso (US 121, 122, 129)', () => {
     emDiscussao(servico)
     salvar(servico, JULIANA, COMPLETO)
 
-    expect(registro(servico, JULIANA)?.encerrar).toEqual({ disponivel: false, motivo: expect.stringContaining('Equipe da Reunião') })
+    expect(registro(servico, JULIANA)).toMatchObject({
+      daEquipeDaReuniao: false,
+      encerrar: { disponivel: false, motivo: expect.stringContaining('Equipe da Reunião') },
+    })
+    expect(registro(servico, ANA)).toMatchObject({ daEquipeDaReuniao: true, encerrar: { disponivel: true } })
     expect(encerrar(servico, JULIANA)).toMatchObject({ ok: false, erro: { codigo: 'SEM_PERMISSAO' } })
   })
 
