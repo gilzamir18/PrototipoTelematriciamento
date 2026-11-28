@@ -16,6 +16,7 @@ import { CartaoPtsNoCaso } from '@/telas/pts/CartaoPtsNoCaso'
 import { RegistroNoCaso } from '@/telas/registro/RegistroNoCaso'
 import { OrientacoesDaDevolucao } from '@/telas/caso/OrientacoesDaDevolucao'
 import { PedidosDeInformacoes } from '@/telas/caso/PedidosDeInformacoes'
+import { VinculosDoCaso } from '@/telas/caso/VinculosDoCaso'
 import { formatarInstante } from './formato'
 import { RespostaAoPedido } from './RespostaAoPedido'
 
@@ -82,6 +83,8 @@ export function TelaCasoDaUbs() {
       <RegistroNoCaso casoId={caso.casoId} />
 
       <CartaoPtsNoCaso casoId={caso.casoId} />
+
+      <VinculosDoCaso casoId={caso.casoId} perfil="UBS" />
 
       {caso.devolucao && <OrientacoesDaDevolucao devolucao={caso.devolucao} />}
 

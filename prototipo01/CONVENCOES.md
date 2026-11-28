@@ -76,9 +76,10 @@ Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACA
 | 70 | reuniao (Reuniões de matriciamento; Casos da UBS Centro no CAPS AD Norte, incluindo Reunião cancelada) | 3 |
 | 80 | registro (a Reunião presencial de hoje do CAPS Geral Norte com dois Casos da UBS Santa Esperança; via `reuniao/dados-demo-ata.ts`, a Reunião realizada `reuniao-realizada-claudia` com Ata e Registro; via `reuniao/dados-demo-sala.ts`, a Reunião remota de hoje `reuniao-remota-beatriz` com 3 Casos de 2 UBS às 14:25, 15:25 e 16:25; e via `analise/dados-demo-conclusao.ts`, as Reuniões realizadas com Ata e Registro de `caso-concluido-raimunda` e `caso-acompanhamento-joao`) | 4 |
 | 82 | pts (PTS definitivo de `caso-discutido-claudia`, rascunho de `caso-acompanhamento-joao` e definitivo só para leitura de `caso-concluido-raimunda`) | 1 |
+| 85 | caso-derivado (`caso-derivado-claudia`, protocolo `0132`, EM_ANALISE, derivado de `caso-discutido-claudia`) | 1 |
 | 90 | notificacoes (notificações não lidas e lidas coerentes com os Casos e Reuniões de demonstração para UBS, Profissional de Referência e Matriciador) | 1 |
 
-Faixas reservadas: 83–89 Caso derivado. Quem cita registros de outra área carrega depois dela.
+Quem cita registros de outra área carrega depois dela.
 
 **Aumente a `versao` da sua área sempre que mudar os dados ou o formato.** A chave gravada no navegador junta `area@versao` de todas as áreas. Se qualquer uma mudar, os dados são recarregados. Num merge em que os dois lados mexeram nos dados da mesma área, junte os registros e use uma `versao` maior que as duas.
 
@@ -284,6 +285,15 @@ Use só os tokens de `src/index.css`, pelas classes do Tailwind (`bg-primary`, `
 - **Operações** (`servico.notificacoes`): `listar(sessao)` (devolve `{ naoLidas, itens }` da mais recente à mais antiga, somente da Conta autenticada; Administrador e Coordenador recebem lista vazia sem erro), `marcarComoLida(sessao, notificacaoId)` (idempotente; recusa `NAO_ENCONTRADO` e `SEM_PERMISSAO` para notificação de outra Conta) e `marcarTodasComoLidas(sessao)`.
 - **UI** (`telas/notificacoes/SinoDeNotificacoes.tsx`, ligado em `layout/Sino.tsx`): contador de não lidas com `bg-notificacao text-notificacao-foreground`, região `aria-live="polite"` anunciando mudanças no contador (US 148; sem `role="status"`, que fica reservado ao aviso único de cada tela e é usado pelos testes Playwright), `Popover` responsivo (sem rolagem horizontal em 360 px), distinção visual e textual ("Não lida" / "Lida"), marcação individual ou em lote ("Marcar todas como lidas") e clique no item que marca como lida e navega para `destino`.
 - Dados de demonstração (`notificacoes/dados-demo.ts`, ordem 90, versão 1): notificações iniciais coerentes com os Casos e Reuniões de demonstração para UBS Santa Esperança (2 não lidas + 2 lidas), UBS Centro (2 não lidas), CAPS Geral Norte (2 não lidas para Carlos/Tiago; 3 para Ana Lima, incluindo Reunião de hoje) e CAPS AD Norte (Fernanda e Gustavo).
+
+## Caso derivado
+
+- **Regra e operações** (`servico/caso/derivado.ts`, expostas em `servico.caso`; ADR 0008, US 134, 135):
+  - `servico.caso.criarCasoDerivado(sessao, casoDeOrigemId)` cria um novo Caso em `RASCUNHO` (`CRIAR_SOLICITACAO`) com `casoDeOrigemId: origem.id`, `protocolo: null`, `classificacaoDaEquipe: null`, `devolucao: null`, `pedidosDeInformacoes: []` e cópia por valor das 6 etapas da Solicitação, com `identificacao.dataDaSolicitacao = hoje(ctx)`, `participacao.confirmacao = false` e **sem Anexos**. Se a Equipe de matriciamento (ou o CAPS) da origem não estiver mais ativa na Região, `equipeId` nasce `null` (RN13). O Caso de origem não é alterado.
+  - Disponível apenas para **Profissionais da UBS do Caso** (qualquer eSF da mesma UBS) quando o Caso está em `EM_ACOMPANHAMENTO` ou `CONCLUIDO` e o Registro do encontro tem `encerramento.novoMatriciamento` igual a `'SIM'` ou `'A_DEFINIR'`. Fora dessas condições recusa com `CODIGOS_DO_CASO.DERIVACAO_NAO_PERMITIDA`; outros Perfis ou outra UBS recebem `SEM_PERMISSAO`; Conta inativa recebe `SESSAO_INVALIDA`; Caso inexistente recebe `NAO_ENCONTRADO`.
+  - `servico.caso.vinculosDoCaso(sessao, casoId)` devolve `casoDeOrigem`, `casosDerivados` (ordenados do mais recente ao mais antigo, ambos filtrados por `casoVisivel`: a Equipe não vê derivados em `RASCUNHO` nem Casos de outra Equipe; UBS e Coordenador veem todos os da sua visibilidade) e `novaSolicitacao` (`DisponibilidadeDeDerivacao`). `abrirSolicitacao` também traz `casoDeOrigem` e `CasoParaLeitura` traz `casoDeOrigemId`.
+- **Telas** (`telas/caso/VinculosDoCaso.tsx`): `VinculosDoCaso` (usado em `TelaCasoDaUbs`, `PainelDoCaso` e `TelaCasoDaConsulta`, com links específicos do Perfil e o botão "Nova solicitação a partir deste Caso" na UBS quando disponível) e `AvisoCasoDeOrigem` (referência e link para o Caso de origem em `TelaSolicitacao` e `TelaResumoDaSolicitacao`).
+- Dados de demonstração (`caso-derivado/dados-demo.ts`, ordem 85, versão 1): `caso-derivado-claudia` (`MAT-<ano>-0132`, `EM_ANALISE`, UBS Santa Esperança → CAPS Geral Norte), derivado de `caso-discutido-claudia` (`MAT-<ano>-0137`, `EM_ACOMPANHAMENTO` com `novoMatriciamento: 'A_DEFINIR'`). Atende à US 145 sem repetir protocolos.
 
 ## Componentes shadcn instalados
 

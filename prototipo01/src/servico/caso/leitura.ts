@@ -46,6 +46,8 @@ export interface CasoParaLeitura {
   rotuloDoEstado: string
   proximaAcao: string | null
   protocolo: string | null
+  /** Id do Caso de origem quando este Caso é derivado de outro (ADR 0008). */
+  casoDeOrigemId: string | null
   /** UBS de origem. */
   ubs: { id: string; nome: string }
   /** Equipe solicitante. */
@@ -146,6 +148,7 @@ export function casoParaLeitura(ctx: Contexto, caso: Caso): CasoParaLeitura {
     rotuloDoEstado: rotuloDoEstado(caso.estado, caso.motivoDaConclusao),
     proximaAcao: proximaAcaoDaUbs(caso.estado, caso.motivoDaConclusao),
     protocolo: caso.protocolo,
+    casoDeOrigemId: caso.casoDeOrigemId ?? null,
     ubs: { id: caso.ubsId, nome: ubs?.nome ?? '' },
     esf: esf ? { id: esf.id, nome: esf.nome } : null,
     equipe: nomeDaEquipe(ctx, identificacao.equipeId),

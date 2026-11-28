@@ -153,6 +153,8 @@ export interface Caso {
   ubsId: string
   /** `MAT-<ano>-<0000>`, gerado no Envio. */
   protocolo: string | null
+  /** Id do Caso de origem quando este Caso nasceu de "Nova solicitação a partir deste Caso" (ADR 0008). */
+  casoDeOrigemId?: string | null
   solicitacao: Solicitacao
   /** Classificação da Equipe (área `analise`); ausente ou nula enquanto a Equipe não classificar. */
   classificacaoDaEquipe?: ClassificacaoDaEquipe | null
