@@ -27,7 +27,6 @@ import type {
 } from '@/servico/organizacao/cadastros'
 import {
   AcoesDoRegistro,
-  atributosDoCampo,
   AvisoDoCadastro,
   CabecalhoDoCadastro,
   ConfirmarInativacao,
@@ -36,8 +35,8 @@ import {
   MensagemDeErro,
   Obrigatorio,
   TextoDaUltimaAlteracao,
-  useFocoNoPrimeiroErro,
 } from './componentes'
+import { atributosDoCampo, useFocoNoPrimeiroErro } from './formulario'
 
 type Edicao = { modo: 'cadastrar' } | { modo: 'alterar'; unidade: UnidadeDeSaudeCadastrada }
 
