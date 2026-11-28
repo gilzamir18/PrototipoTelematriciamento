@@ -20,7 +20,7 @@ src/
 e2e/                  <fatia>.spec.ts, sessao.ts (entrarComo, abrirMenu, CONTAS), axe.ts
 ```
 
-Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`, `anexo`, `analise`, `consulta`, `reuniao`, `registro`, `pts`.
+Áreas de serviço hoje: `autenticacao`, `sistema`, `organizacao`, `equipe`, `contas`, `usuario-sus`, `caso`, `anexo`, `analise`, `consulta`, `reuniao`, `registro`, `pts`, `notificacoes`.
 
 ## Área do serviço
 
@@ -76,8 +76,9 @@ Cada área declara os seus códigos no próprio módulo: `CODIGOS_DE_AUTENTICACA
 | 70 | reuniao (Reuniões de matriciamento; Casos da UBS Centro no CAPS AD Norte, incluindo Reunião cancelada) | 3 |
 | 80 | registro (a Reunião presencial de hoje do CAPS Geral Norte com dois Casos da UBS Santa Esperança; via `reuniao/dados-demo-ata.ts`, a Reunião realizada `reuniao-realizada-claudia` com Ata e Registro; via `reuniao/dados-demo-sala.ts`, a Reunião remota de hoje `reuniao-remota-beatriz` com 3 Casos de 2 UBS às 14:25, 15:25 e 16:25; e via `analise/dados-demo-conclusao.ts`, as Reuniões realizadas com Ata e Registro de `caso-concluido-raimunda` e `caso-acompanhamento-joao`) | 4 |
 | 82 | pts (PTS definitivo de `caso-discutido-claudia`, rascunho de `caso-acompanhamento-joao` e definitivo só para leitura de `caso-concluido-raimunda`) | 1 |
+| 90 | notificacoes (notificações não lidas e lidas coerentes com os Casos e Reuniões de demonstração para UBS, Profissional de Referência e Matriciador) | 1 |
 
-Faixas reservadas: 83–89 Caso derivado · 90 notificações. Quem cita registros de outra área carrega depois dela.
+Faixas reservadas: 83–89 Caso derivado. Quem cita registros de outra área carrega depois dela.
 
 **Aumente a `versao` da sua área sempre que mudar os dados ou o formato.** A chave gravada no navegador junta `area@versao` de todas as áreas. Se qualquer uma mudar, os dados são recarregados. Num merge em que os dois lados mexeram nos dados da mesma área, junte os registros e use uma `versao` maior que as duas.
 
@@ -272,6 +273,17 @@ Use só os tokens de `src/index.css`, pelas classes do Tailwind (`bg-primary`, `
 - **Operações** (`servico.pts`): `listar(sessao)` (retorna `itens`, os PTS dos Casos visíveis, e `pendentes`, Casos `EM_ACOMPANHAMENTO` com `construirPts === 'SIM'` ainda sem PTS), `ptsDoCaso(sessao, casoId)`, `salvarRascunho(sessao, { casoId, campos })` e `salvarDefinitivo(sessao, { casoId, campos })`. O Coordenador da RAPS lê todos sem poder editar (`SEM_PERMISSAO`); o Administrador do sistema não acessa (`SEM_PERMISSAO`).
 - **Telas** (`telas/pts/`): menu "PTS" (`ordem: 50`, `/pts`, `TelaListaDePts`), tela do PTS (`/pts/:casoId`, `TelaPtsDoCaso`, pág. 30, com painel roxo `data-lado="equipe"`, contadores, foco no primeiro erro e modo só leitura), `CartaoPtsNoCaso` (cartão nas telas do Caso da UBS, Equipe e Coordenador) e `DialogoPreencherPts` (modal pós-encerramento, pág. 29).
 - Dados de demonstração (`pts/dados-demo.ts`, ordem 82, versão 1): PTS definitivo editável em `caso-discutido-claudia` (atende à US 145), PTS em rascunho em `caso-acompanhamento-joao` e PTS definitivo só para leitura em `caso-concluido-raimunda` (US 137).
+
+## Notificações
+
+- **Área própria** (`servico/notificacoes/`, US 138–142, 148): sem e-mail nem push. Cada notificação na coleção `notificacoes` pertence a uma `contaId` destinatária e guarda `id`, `contaId`, `tipo`, `texto`, `destino`, `lida`, `criadaEm` e `lidaEm`.
+- **Emissão** (`notificacoes/emitir.ts`): sempre filtra por **Contas ativas** e respeita a **privacidade entre Casos** (notificações à UBS nunca citam outros Casos nem a quantidade de Casos de uma Reunião).
+  - **Equipe** (Profissional de Referência ativo do CAPS + Matriciadores ativos da Equipe): `enviarSolicitacao` e `responderInformacoes` (`destino: /equipe/casos/:casoId`).
+  - **Profissionais da UBS do Caso** (Contas ativas `PROFISSIONAL_UBS` da `caso.ubsId`, todas as eSF): `solicitarInformacoes`, `devolver`, `agendarNovaReuniao`, `incluirCasoNaReuniao`, `alterarHorarioDoCaso`, `reagendar`, `cancelar`, `retirarCaso`, `marcarNaoDiscutido` e `concluir` (`destino: /solicitacoes/:casoId/caso`).
+  - **Matriciadores da composição** (Contas ativas `MATRICIADOR` de `reuniao.composicao`): `agendarNovaReuniao`, novos Matriciadores em `alterarComposicao`, `reagendar`, `cancelar`, `incluirCasoNaReuniao` e `retirarCaso` (`destino: /agenda/:reuniaoId`).
+- **Operações** (`servico.notificacoes`): `listar(sessao)` (devolve `{ naoLidas, itens }` da mais recente à mais antiga, somente da Conta autenticada; Administrador e Coordenador recebem lista vazia sem erro), `marcarComoLida(sessao, notificacaoId)` (idempotente; recusa `NAO_ENCONTRADO` e `SEM_PERMISSAO` para notificação de outra Conta) e `marcarTodasComoLidas(sessao)`.
+- **UI** (`telas/notificacoes/SinoDeNotificacoes.tsx`, ligado em `layout/Sino.tsx`): contador de não lidas com `bg-notificacao text-notificacao-foreground`, região `aria-live="polite"` anunciando mudanças no contador (US 148; sem `role="status"`, que fica reservado ao aviso único de cada tela e é usado pelos testes Playwright), `Popover` responsivo (sem rolagem horizontal em 360 px), distinção visual e textual ("Não lida" / "Lida"), marcação individual ou em lote ("Marcar todas como lidas") e clique no item que marca como lida e navega para `destino`.
+- Dados de demonstração (`notificacoes/dados-demo.ts`, ordem 90, versão 1): notificações iniciais coerentes com os Casos e Reuniões de demonstração para UBS Santa Esperança (2 não lidas + 2 lidas), UBS Centro (2 não lidas), CAPS Geral Norte (2 não lidas para Carlos/Tiago; 3 para Ana Lima, incluindo Reunião de hoje) e CAPS AD Norte (Fernanda e Gustavo).
 
 ## Componentes shadcn instalados
 

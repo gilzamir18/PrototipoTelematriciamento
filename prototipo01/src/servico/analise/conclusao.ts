@@ -12,6 +12,7 @@ import { casoVisivel } from '../caso/visibilidade'
 import type { Conta } from '../contas/repositorio'
 import type { Contexto } from '../nucleo/contexto'
 import { sucesso, type Resultado } from '../resultado'
+import { notificarConclusao } from '../notificacoes/emitir'
 
 type ContaDaEquipe = Extract<Conta, { perfil: 'PROFISSIONAL_REFERENCIA' | 'MATRICIADOR' }>
 
@@ -33,5 +34,6 @@ export function concluirCaso<T>(
   const concluido = aplicar(ctx, acesso.dados, 'CONCLUIR', conta.id)
   if (!concluido.ok) return concluido
   casos.gravar(ctx, concluido.dados)
+  notificarConclusao(ctx, concluido.dados)
   return sucesso(formatar(ctx, concluido.dados, conta))
 }

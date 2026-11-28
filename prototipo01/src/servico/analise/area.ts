@@ -16,6 +16,7 @@ import { definirArea } from '../nucleo/areas'
 import { agora, type Contexto } from '../nucleo/contexto'
 import { unidades } from '../organizacao/repositorio'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
+import { notificarDevolucao, notificarPedidoDeInformacoes } from '../notificacoes/emitir'
 import { concluirCaso } from './conclusao'
 
 export type { ClassificacaoDaEquipe } from '../caso/repositorio'
@@ -322,6 +323,7 @@ function criar(ctx: Contexto) {
       const caso = perguntar(ctx, aplicado.dados, entrada.pergunta, conta.id)
       if (!caso.ok) return caso
       casos.gravar(ctx, caso.dados)
+      notificarPedidoDeInformacoes(ctx, caso.dados)
       return sucesso(vistaDaEquipe(ctx, caso.dados, conta))
     },
 
@@ -352,6 +354,7 @@ function criar(ctx: Contexto) {
         devolucao: { orientacoes, contaId: conta.id, em: agora(ctx) },
       }
       casos.gravar(ctx, caso)
+      notificarDevolucao(ctx, caso)
       return sucesso(vistaDaEquipe(ctx, caso, conta))
     },
 

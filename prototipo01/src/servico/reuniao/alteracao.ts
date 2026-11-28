@@ -14,6 +14,13 @@ import { equipesDeMatriciamento, type EquipeDeMatriciamento } from '../equipe/re
 import type { Contexto } from '../nucleo/contexto'
 import { ehDataValida, hoje } from '../nucleo/datas'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
+import {
+  notificarAlteracaoDeComposicao,
+  notificarCasoRetiradoDaReuniao,
+  notificarHorarioDoCasoAlterado,
+  notificarReuniaoCancelada,
+  notificarReuniaoReagendada,
+} from '../notificacoes/emitir'
 import { aplicarNaReuniao } from './aplicar'
 import type { PessoaDaReuniao, ReuniaoAgendada, ReuniaoParaLeitura } from './area'
 import { avisosDeConflito, type AvisoDeConflito } from './conflitos'
@@ -136,6 +143,7 @@ export function operacoesDeAlteracao(ctx: Contexto, paraLeitura: (reuniao: Reuni
 
       const atualizada: Reuniao = { ...aplicada.dados, data: entrada.data }
       reunioes.gravar(ctx, atualizada)
+      notificarReuniaoReagendada(ctx, atualizada, reuniao.data)
       return sucesso({ ...paraLeitura(atualizada), avisos: avisosDeConflitoDaReuniao(ctx, atualizada) })
     },
 
@@ -174,6 +182,7 @@ export function operacoesDeAlteracao(ctx: Contexto, paraLeitura: (reuniao: Reuni
         ),
       }
       reunioes.gravar(ctx, atualizada)
+      notificarHorarioDoCasoAlterado(ctx, atualizada, entrada.casoId)
       return sucesso({ ...paraLeitura(atualizada), avisos: avisosDeConflito(ctx, atualizada, entrada.casoId) })
     },
 
@@ -190,6 +199,7 @@ export function operacoesDeAlteracao(ctx: Contexto, paraLeitura: (reuniao: Reuni
 
       const atualizada: Reuniao = { ...aplicada.dados, composicao: [...new Set(entrada.composicao)] }
       reunioes.gravar(ctx, atualizada)
+      notificarAlteracaoDeComposicao(ctx, atualizada, reuniao.composicao)
       return sucesso({ ...paraLeitura(atualizada), avisos: avisosDeConflitoDaReuniao(ctx, atualizada) })
     },
 
@@ -216,6 +226,7 @@ export function operacoesDeAlteracao(ctx: Contexto, paraLeitura: (reuniao: Reuni
       const atualizada: Reuniao = { ...aplicada.dados, casos: aplicada.dados.casos.filter((item) => item.casoId !== casoId) }
       reunioes.gravar(ctx, atualizada)
       casos.gravar(ctx, emAnalise.dados)
+      notificarCasoRetiradoDaReuniao(ctx, reuniao, atualizada, emAnalise.dados)
       return sucesso(paraLeitura(atualizada))
     },
 
@@ -239,6 +250,7 @@ export function operacoesDeAlteracao(ctx: Contexto, paraLeitura: (reuniao: Reuni
       const atualizada: Reuniao = { ...aplicada.dados, casos: [] }
       reunioes.gravar(ctx, atualizada)
       for (const caso of casosAtualizados) casos.gravar(ctx, caso)
+      notificarReuniaoCancelada(ctx, reuniao)
       return sucesso(paraLeitura(atualizada))
     },
   }

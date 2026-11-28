@@ -15,6 +15,7 @@ import type { Contexto } from '../nucleo/contexto'
 import { dataParaExibir, hoje } from '../nucleo/datas'
 import { CODIGOS_DO_REGISTRO, pendenciasParaEncerrar } from '../registro/secoes'
 import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
+import { notificarCasoNaoDiscutido } from '../notificacoes/emitir'
 import { aplicarNaReuniao, aplicarNaSituacao } from './aplicar'
 import type { ReuniaoParaLeitura } from './area'
 import { CODIGOS_DA_ATA, motivoDeCasosPendentes, pendenciasDaAtaGravada } from './ata'
@@ -199,6 +200,7 @@ export function operacoesDoAndamento(ctx: Contexto, paraLeitura: (reuniao: Reuni
       if (!emAnalise.ok) return emAnalise
       reunioes.gravar(ctx, marcada.dados)
       casos.gravar(ctx, emAnalise.dados)
+      notificarCasoNaoDiscutido(ctx, marcada.dados, emAnalise.dados)
       return sucesso(andamento(marcada.dados))
     },
 
