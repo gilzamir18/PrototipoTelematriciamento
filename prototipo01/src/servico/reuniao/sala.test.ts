@@ -424,3 +424,56 @@ describe('dados de demonstração da Reunião remota (US 145)', () => {
     })
   })
 })
+
+describe('quem vê "Acessar sala do telematriciamento" na Agenda e no Caso (podeAcessarSala)', () => {
+  const daAgenda = (servico: Servico, email: string, reuniaoId: string) => {
+    const agenda = servico.reuniao.agenda(entrarComo(servico, email))
+    if (!agenda.ok) throw new Error(agenda.erro.mensagem)
+    return agenda.dados.find((reuniao) => reuniao.reuniaoId === reuniaoId)
+  }
+
+  it('com a Reunião remota agendada, só os participantes da UBS de cada Caso podem ir para a sala', () => {
+    const servico = criarServicoDeTeste()
+    const reuniaoId = criarReuniaoRemotaDeHoje(servico)
+
+    expect(daAgenda(servico, CARLOS, reuniaoId)?.podeAcessarSala).toBe(false)
+    expect(daAgenda(servico, RENATO, reuniaoId)?.casos.map((caso) => [caso.casoId, caso.podeAcessarSala])).toEqual([[MARIA, true]])
+    expect(daAgenda(servico, JULIANA, reuniaoId)?.casos.map((caso) => caso.podeAcessarSala)).toEqual([false])
+    expect(daAgenda(servico, FABIO, reuniaoId)?.casos.map((caso) => [caso.casoId, caso.podeAcessarSala])).toEqual([[JOSE, true]])
+    expect(daAgenda(servico, LUANA, reuniaoId)?.casos.map((caso) => caso.podeAcessarSala)).toEqual([false])
+
+    const doCaso = servico.reuniao.agendamentoDoCaso(entrarComo(servico, RENATO), MARIA)
+    expect(doCaso.ok && doCaso.dados?.casos[0].podeAcessarSala).toBe(true)
+  })
+
+  it('com a Reunião em andamento, a Equipe da Reunião pode entrar; nenhum Caso abre a sala para a Equipe', () => {
+    const servico = criarServicoDeTeste()
+    const reuniaoId = criarReuniaoRemotaDeHoje(servico)
+    servico.reuniao.iniciar(entrarComo(servico, CARLOS), reuniaoId)
+
+    for (const email of [CARLOS, ANA]) {
+      const reuniao = daAgenda(servico, email, reuniaoId)
+      expect(reuniao?.podeAcessarSala).toBe(true)
+      expect(reuniao?.casos.every((caso) => !caso.podeAcessarSala)).toBe(true)
+    }
+    expect(daAgenda(servico, TIAGO, reuniaoId)).toBeUndefined()
+    expect(daAgenda(servico, RENATO, reuniaoId)?.podeAcessarSala).toBe(false)
+  })
+
+  it('sem "Equipe da UBS" marcada, a UBS do Caso não vai para a sala', () => {
+    const servico = criarServicoDeTeste()
+    const reuniaoId = criarReuniaoRemotaDeHoje(servico, { equipeDaUbsMaria: false })
+
+    expect(daAgenda(servico, RENATO, reuniaoId)?.casos.map((caso) => caso.podeAcessarSala)).toEqual([false])
+  })
+
+  it('na Reunião presencial, ninguém vê a sala', () => {
+    const servico = criarServicoDeTeste()
+    const reuniao = daAgenda(servico, CARLOS, 'reuniao-presencial-mateus')
+    servico.reuniao.iniciar(entrarComo(servico, CARLOS), 'reuniao-presencial-mateus')
+
+    expect(reuniao?.podeAcessarSala).toBe(false)
+    expect(daAgenda(servico, CARLOS, 'reuniao-presencial-mateus')?.podeAcessarSala).toBe(false)
+    expect(daAgenda(servico, JULIANA, 'reuniao-presencial-mateus')?.casos.every((caso) => !caso.podeAcessarSala)).toBe(true)
+  })
+})

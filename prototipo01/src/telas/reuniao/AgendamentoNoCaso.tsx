@@ -12,18 +12,14 @@ import { dataComDiaDaSemana, minutos, ROTULO_DA_MODALIDADE } from './formato'
  * telematriciamento" para quem participa. Some quando o Caso não tem Reunião agendada ou em andamento.
  */
 export function AgendamentoNoCaso({ casoId, nivel: Titulo = 'h2' }: { casoId: string; nivel?: 'h2' | 'h3' }) {
-  const { sessao, conta } = useSessaoAutenticada()
+  const { sessao } = useSessaoAutenticada()
   const servico = useServico()
   const resultado = servico.reuniao.agendamentoDoCaso(sessao, casoId)
   if (!resultado.ok || !resultado.dados) return null
   const reuniao = resultado.dados
   const caso = reuniao.casos[0]
-  const daEquipeDaReuniao =
-    reuniao.profissionalDeReferencia?.contaId === conta.id || reuniao.composicao.some((p) => p.contaId === conta.id)
-  const participaDaUbs = conta.perfil === 'PROFISSIONAL_UBS' && caso.participantesDaUbs.some((p) => p.contaId === conta.id)
-  const mostrarSala =
-    reuniao.modalidade === 'REMOTO' && ((daEquipeDaReuniao && reuniao.estado === 'EM_ANDAMENTO') || participaDaUbs)
-  const destinoDaSala = participaDaUbs ? `/agenda/${reuniao.reuniaoId}/sala?caso=${caso.casoId}` : `/agenda/${reuniao.reuniaoId}/sala`
+  const mostrarSala = reuniao.podeAcessarSala || caso.podeAcessarSala
+  const destinoDaSala = caso.podeAcessarSala ? `/agenda/${reuniao.reuniaoId}/sala?caso=${caso.casoId}` : `/agenda/${reuniao.reuniaoId}/sala`
 
   return (
     <section

@@ -17,9 +17,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useServico } from '@/contexto-servico'
 import { useSessaoAutenticada } from '@/contexto-sessao'
 import type { Erro } from '@/servico'
-import type { ContaGerenciada } from '@/servico/contas/area'
-
-const LIMITE_DO_MOTIVO = 200
+import { LIMITE_DO_MOTIVO_DA_INATIVACAO as LIMITE_DO_MOTIVO, type ContaGerenciada } from '@/servico/contas/area'
 
 /** Inativação de Conta com motivo (US 17, 18, 22). Contas nunca são excluídas (RN13). */
 export function DialogoInativar({
@@ -105,7 +103,7 @@ export function DialogoInativar({
                 Cancelar
               </Button>
             </DialogClose>
-            <Button type="submit" className="bg-destructive text-white hover:bg-destructive/90">
+            <Button type="submit" className="bg-destructive text-primary-foreground hover:bg-destructive/90">
               Inativar Conta
             </Button>
           </DialogFooter>

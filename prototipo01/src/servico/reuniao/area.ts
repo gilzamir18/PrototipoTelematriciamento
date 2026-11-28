@@ -41,7 +41,7 @@ import {
   errosDoCasoNaReuniaoAgendada,
   mensagemDosCampos,
 } from './validacao'
-import { contasDaUbsNoCaso } from './participantes'
+import { contasDaUbsNoCaso, ehDaEquipeDaReuniao } from './participantes'
 import { reunioes, type CasoNaReuniao, type Modalidade, type ParticipantesDoCaso, type Reuniao } from './repositorio'
 
 export type { Modalidade, ParticipantesDoCaso } from './repositorio'
@@ -119,6 +119,11 @@ export interface CasoDaReuniao {
   /** Início e fim reais da discussão do Caso (instantes ISO), registrados no andamento. */
   inicioReal: string | null
   fimReal: string | null
+  /**
+   * `true` se quem lê é um Profissional da UBS participante deste Caso e já pode ir para a sala (ou a
+   * espera) do telematriciamento: Reunião remota agendada ou em andamento e Caso ainda não discutido.
+   */
+  podeAcessarSala: boolean
 }
 
 /** A Reunião como a Equipe a vê: todos os Casos. Para a UBS, só o Caso dela (US 103; spec "Privacidade entre Casos"). */
@@ -142,6 +147,8 @@ export interface ReuniaoParaLeitura {
   /** Os Matriciadores da composição. */
   composicao: PessoaDaReuniao[]
   casos: CasoDaReuniao[]
+  /** `true` se quem lê é da Equipe da Reunião e ela é remota e está em andamento: entra na sala. */
+  podeAcessarSala: boolean
 }
 
 /** O que o modal precisa para montar o formulário (US 87–89). */
@@ -179,7 +186,19 @@ function participantesDaUbs(ctx: Contexto, item: CasoNaReuniao): PessoaDaReuniao
 const iniciaisEIdade = (usuario: { iniciais: string; idade: number } | null) =>
   usuario ? `${usuario.iniciais} (${usuario.idade} ${usuario.idade === 1 ? 'ano' : 'anos'})` : '—'
 
-function casoDaReuniao(ctx: Contexto, item: CasoNaReuniao): CasoDaReuniao {
+/** Para a UBS: a sala de um Caso se abre para os participantes dele enquanto ele não foi discutido. */
+function ubsAcessaSala(ctx: Contexto, reuniao: Reuniao, item: CasoNaReuniao, leitor: Conta | undefined): boolean {
+  return (
+    !!leitor &&
+    leitor.perfil === 'PROFISSIONAL_UBS' &&
+    reuniao.modalidade === 'REMOTO' &&
+    EM_CURSO.includes(reuniao.estado) &&
+    SITUACOES_AGENDADAS.includes(item.situacao) &&
+    contasDaUbsNoCaso(ctx, item).some((conta) => conta.id === leitor.id)
+  )
+}
+
+function casoDaReuniao(ctx: Contexto, reuniao: Reuniao, item: CasoNaReuniao, leitor: Conta | undefined): CasoDaReuniao {
   const caso = casos.obter(ctx, item.casoId)
   const leitura = caso ? casoParaLeitura(ctx, caso) : null
   return {
@@ -199,6 +218,7 @@ function casoDaReuniao(ctx: Contexto, item: CasoNaReuniao): CasoDaReuniao {
     rotuloDaSituacao: ROTULO_DA_SITUACAO[item.situacao],
     inicioReal: item.inicioReal,
     fimReal: item.fimReal,
+    podeAcessarSala: ubsAcessaSala(ctx, reuniao, item, leitor),
   }
 }
 
@@ -214,8 +234,17 @@ export function paraLeituraCompleta(ctx: Contexto, reuniao: Reuniao): ReuniaoPar
   return paraLeitura(ctx, reuniao, () => true, true)
 }
 
-/** A Reunião para leitura, só com os Casos de `casosVisiveis` (todos, para a Equipe; os da UBS, para a UBS). */
-function paraLeitura(ctx: Contexto, reuniao: Reuniao, casosVisiveis: (item: CasoNaReuniao) => boolean, comFim: boolean): ReuniaoParaLeitura {
+/**
+ * A Reunião para leitura, só com os Casos de `casosVisiveis` (todos, para a Equipe; os da UBS, para a UBS).
+ * Com o `leitor`, diz também se ele pode acessar a sala do telematriciamento (`podeAcessarSala`).
+ */
+function paraLeitura(
+  ctx: Contexto,
+  reuniao: Reuniao,
+  casosVisiveis: (item: CasoNaReuniao) => boolean,
+  comFim: boolean,
+  leitor?: Conta,
+): ReuniaoParaLeitura {
   const equipe = equipesDeMatriciamento.obter(ctx, reuniao.equipeId)
   const caps = equipe && unidades.obter(ctx, equipe.capsId)
   return {
@@ -235,7 +264,9 @@ function paraLeitura(ctx: Contexto, reuniao: Reuniao, casosVisiveis: (item: Caso
     casos: reuniao.casos
       .filter(casosVisiveis)
       .sort((a, b) => a.horario.localeCompare(b.horario))
-      .map((item) => casoDaReuniao(ctx, item)),
+      .map((item) => casoDaReuniao(ctx, reuniao, item, leitor)),
+    podeAcessarSala:
+      !!leitor && reuniao.modalidade === 'REMOTO' && reuniao.estado === 'EM_ANDAMENTO' && ehDaEquipeDaReuniao(ctx, leitor, reuniao),
   }
 }
 
@@ -254,12 +285,12 @@ function equipeDoProfissionalDeReferencia(ctx: Contexto, conta: ContaDaEquipe) {
 function vistaPara(ctx: Contexto, conta: Conta, reuniao: Reuniao): ReuniaoParaLeitura | null {
   switch (conta.perfil) {
     case 'PROFISSIONAL_REFERENCIA':
-      return equipeDoProfissionalDeReferencia(ctx, conta)?.id === reuniao.equipeId ? paraLeitura(ctx, reuniao, () => true, true) : null
+      return equipeDoProfissionalDeReferencia(ctx, conta)?.id === reuniao.equipeId ? paraLeitura(ctx, reuniao, () => true, true, conta) : null
     case 'MATRICIADOR':
-      return reuniao.composicao.includes(conta.id) ? paraLeitura(ctx, reuniao, () => true, true) : null
+      return reuniao.composicao.includes(conta.id) ? paraLeitura(ctx, reuniao, () => true, true, conta) : null
     case 'PROFISSIONAL_UBS': {
       const daUbs = (item: CasoNaReuniao) => casos.obter(ctx, item.casoId)?.ubsId === conta.ubsId
-      return reuniao.casos.some(daUbs) ? paraLeitura(ctx, reuniao, daUbs, false) : null
+      return reuniao.casos.some(daUbs) ? paraLeitura(ctx, reuniao, daUbs, false, conta) : null
     }
     default:
       return null
@@ -331,7 +362,7 @@ function criar(ctx: Contexto) {
         .listar(ctx)
         .find((r) => EM_CURSO.includes(r.estado) && r.casos.some((item) => item.casoId === casoId && SITUACOES_AGENDADAS.includes(item.situacao)))
       if (!reuniao) return sucesso(null)
-      return sucesso(paraLeitura(ctx, reuniao, (item) => item.casoId === casoId, conta.perfil !== 'PROFISSIONAL_UBS'))
+      return sucesso(paraLeitura(ctx, reuniao, (item) => item.casoId === casoId, conta.perfil !== 'PROFISSIONAL_UBS', conta))
     },
 
     /**
