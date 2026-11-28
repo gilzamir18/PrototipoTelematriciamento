@@ -305,7 +305,7 @@ export function EtapaIdentificacao({
             </div>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid items-start gap-4 lg:grid-cols-2">
             <fieldset
               aria-describedby={descricaoDoErro('classificacaoDeRisco') || undefined}
               className="space-y-3 rounded-xl border p-4"
@@ -339,9 +339,11 @@ export function EtapaIdentificacao({
               className="space-y-3 rounded-xl border bg-accent p-4"
             >
               <legend className="flex items-center gap-2 rounded-md bg-accent px-1 font-semibold text-accent-foreground">
-                <UsersRoundIcon aria-hidden="true" className="size-5" />
-                Natureza do apoio solicitado
-                <Obrigatorio />
+                <UsersRoundIcon aria-hidden="true" className="size-5 shrink-0" />
+                <span>
+                  Natureza do apoio solicitado
+                  <Obrigatorio />
+                </span>
               </legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 {NATUREZAS.map((natureza) => {

@@ -171,6 +171,19 @@ describe('opções da etapa 1 "Identificação e solicitação"', () => {
     })
   })
 
+  it('CAPS sem Equipe de matriciamento não aparece; aparece quando o Profissional de Referência cria a Equipe', () => {
+    const servico = criarServicoDeTeste()
+    const nomes = () => {
+      const opcoes = servico.caso.opcoesDaSolicitacao(entrarComo(servico, JULIANA))
+      return opcoes.ok ? opcoes.dados.servicosMatriciadores.map((equipe) => equipe.nome) : opcoes
+    }
+    expect(nomes()).not.toContain('CAPS i Vila Nova')
+
+    servico.equipe.criarEquipe(entrarComo(servico, 'sofia.andrade@exemplo.org'))
+
+    expect(nomes()).toContain('CAPS i Vila Nova')
+  })
+
   it('traz as 6 etapas, na ordem dos mockups, e o limite do Motivo do matriciamento', () => {
     const servico = criarServicoDeTeste()
 
