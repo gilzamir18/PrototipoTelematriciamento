@@ -214,7 +214,7 @@ const VALTER: CasoDaUbsCentro = {
     { acao: 'AGENDAR', dias: 7, contaId: HELENA },
     { acao: 'RETIRAR_DA_REUNIAO', dias: 3, contaId: HELENA },
   ],
-  sequencial: 138,
+  sequencial: 136,
   etapas: (ctx) => ({
     contextualizacao: {
       pessoa: 'Homem de 58 anos, motorista, desempregado há 3 meses.',

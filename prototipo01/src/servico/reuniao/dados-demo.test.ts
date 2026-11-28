@@ -84,7 +84,7 @@ describe('dados de demonstração da Reunião', () => {
     expect(agenda.ok && agenda.dados.map((r) => r.reuniaoId)).not.toContain('reuniao-remota-valter')
     expect(servico.analise.abrirCaso(helena, 'caso-em-analise-valter')).toMatchObject({
       ok: true,
-      dados: { estado: 'EM_ANALISE', protocolo: 'MAT-2026-0138' },
+      dados: { estado: 'EM_ANALISE', protocolo: 'MAT-2026-0136' },
     })
   })
 })

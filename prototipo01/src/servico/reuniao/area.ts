@@ -22,6 +22,7 @@ import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
 import { operacoesDeAlteracao } from './alteracao'
 import { operacoesDoAndamento } from './andamento'
 import { criarReuniao, incluirNaReuniao } from './aplicar'
+import { operacoesDaAta } from './ata'
 import { avisosDeConflito, type AvisoDeConflito } from './conflitos'
 import { somarMinutos, emMinutos } from './horarios'
 import {
@@ -45,6 +46,7 @@ export type { Modalidade, ParticipantesDoCaso } from './repositorio'
 export type { EstadoDaReuniao, SituacaoDoCaso } from './maquina-de-estados'
 export type { AvisoDeConflito } from './conflitos'
 export type { AlteracaoDeComposicao, AlteracaoDeHorarioDoCaso, OpcoesDeAlteracao, Reagendamento } from './alteracao'
+export type { AtaParaLeitura, CasoDiscutidoNaAta, CasoNaAta, RascunhoDaAta } from './ata'
 
 /** O que o modal "Agendar reunião de matriciamento" envia ao criar uma nova Reunião (págs. 19–20). */
 export interface NovaReuniao {
@@ -144,6 +146,8 @@ export interface OpcoesDoAgendamento {
 
 /** Estados em que a Reunião ainda acontece: é a Reunião "atual" de um Caso. */
 const EM_CURSO: readonly EstadoDaReuniao[] = ['AGENDADA', 'EM_ANDAMENTO']
+/** Situações em que o Caso ainda está vinculado ao agendamento da Reunião (não encerrado nem não discutido). */
+const SITUACOES_AGENDADAS: readonly SituacaoDoCaso[] = ['AGUARDANDO', 'EM_DISCUSSAO']
 
 type ContaDaEquipe = Extract<Conta, { perfil: 'PROFISSIONAL_REFERENCIA' | 'MATRICIADOR' }>
 
@@ -194,6 +198,11 @@ function fimPrevisto(reuniao: Reuniao): string | null {
   if (reuniao.casos.length === 0) return null
   const fim = Math.max(...reuniao.casos.map((item) => emMinutos(item.horario) + item.duracaoEmMinutos))
   return somarMinutos('00:00', fim)
+}
+
+/** A Reunião para leitura com todos os Casos e o fim previsto (para a Equipe e a Coordenação da RAPS). */
+export function paraLeituraCompleta(ctx: Contexto, reuniao: Reuniao): ReuniaoParaLeitura {
+  return paraLeitura(ctx, reuniao, () => true, true)
 }
 
 /** A Reunião para leitura, só com os Casos de `casosVisiveis` (todos, para a Equipe; os da UBS, para a UBS). */
@@ -251,11 +260,14 @@ function vistaPara(ctx: Contexto, conta: Conta, reuniao: Reuniao): ReuniaoParaLe
 const PERFIS_DA_AGENDA = ['PROFISSIONAL_UBS', 'PROFISSIONAL_REFERENCIA', 'MATRICIADOR'] as const
 
 function criar(ctx: Contexto) {
+  const leituraCompleta = (reuniao: Reuniao) => paraLeitura(ctx, reuniao, () => true, true)
   return {
-    /** Andamento presencial (US 104–106, 122): pauta, iniciar, abrir a discussão e encerrar o Caso (`andamento.ts`). */
-    ...operacoesDoAndamento(ctx, (reuniao) => paraLeitura(ctx, reuniao, () => true, true)),
+    /** Andamento presencial (US 104–106, 122, 124, 126): pauta, iniciar, abrir, encerrar Caso, não discutido e encerrar Reunião. */
+    ...operacoesDoAndamento(ctx, leituraCompleta),
     /** Alteração de Reunião agendada (US 96–100): reagendar, horário de Caso, composição, retirar e cancelar (`alteracao.ts`). */
-    ...operacoesDeAlteracao(ctx, (reuniao) => paraLeitura(ctx, reuniao, () => true, true)),
+    ...operacoesDeAlteracao(ctx, leituraCompleta),
+    /** Ata da Reunião (US 23, 125, 127, 129): leitura e rascunho da Ata (`ata.ts`). */
+    ...operacoesDaAta(ctx, leituraCompleta),
 
     /** US 87–89: hoje, a duração sugerida e os Matriciadores ativos da Equipe para a composição. */
     opcoesDoAgendamento(sessao: Sessao, casoId: string): Resultado<OpcoesDoAgendamento> {
@@ -305,7 +317,7 @@ function criar(ctx: Contexto) {
       if (!acesso.ok) return acesso
       const reuniao = reunioes
         .listar(ctx)
-        .find((r) => EM_CURSO.includes(r.estado) && r.casos.some((item) => item.casoId === casoId))
+        .find((r) => EM_CURSO.includes(r.estado) && r.casos.some((item) => item.casoId === casoId && SITUACOES_AGENDADAS.includes(item.situacao)))
       if (!reuniao) return sucesso(null)
       return sucesso(paraLeitura(ctx, reuniao, (item) => item.casoId === casoId, conta.perfil !== 'PROFISSIONAL_UBS'))
     },

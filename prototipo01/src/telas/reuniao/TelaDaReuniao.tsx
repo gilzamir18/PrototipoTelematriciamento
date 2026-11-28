@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, ClockIcon, EyeIcon, MapPinIcon, MessagesSquareIcon, PlayIcon, UsersRoundIcon } from 'lucide-react'
+import { ArrowLeftIcon, ClockIcon, EyeIcon, MapPinIcon, MessagesSquareIcon, PlayIcon, SkipForwardIcon, UsersRoundIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Badge } from '@/components/ui/badge'
@@ -17,6 +17,8 @@ import {
   AvisosDeConflitoDaAlteracao,
   type AlteracaoConcluida,
 } from './AcoesDeAlteracaoDaReuniao'
+import { AtaDaReuniao } from './AtaDaReuniao'
+import { DialogoMarcarNaoDiscutido } from './DialogoEncerrarReuniao'
 import { dataComDiaDaSemana, minutos, ROTULO_DA_MODALIDADE } from './formato'
 
 /** Cores da situação do Caso na pauta: sempre com o rótulo, nunca só a cor. */
@@ -39,6 +41,7 @@ export function TelaDaReuniao() {
   const servico = useServico()
   const [, setVersao] = useState(0)
   const [selecionado, setSelecionado] = useState<string | null>(null)
+  const [casoNaoDiscutido, setCasoNaoDiscutido] = useState<CasoDaReuniao | null>(null)
   const [aviso, setAviso] = useState('')
   const [avisosDeConflito, setAvisosDeConflito] = useState<AvisoDeConflito[]>([])
   const [erro, setErro] = useState<string | null>(null)
@@ -117,6 +120,12 @@ export function TelaDaReuniao() {
             <dt className="font-semibold">Início real</dt>
             <dd>{reuniao.inicioReal ? formatarHora(reuniao.inicioReal) : 'Ainda não iniciada'}</dd>
           </div>
+          {reuniao.fimReal && (
+            <div>
+              <dt className="font-semibold">Fim real</dt>
+              <dd>{formatarHora(reuniao.fimReal)}</dd>
+            </div>
+          )}
           <div>
             <dt className="font-semibold">
               <MapPinIcon aria-hidden="true" className="mr-1 inline size-4 text-primary" />
@@ -205,6 +214,7 @@ export function TelaDaReuniao() {
                   setSelecionado(caso.casoId)
                   focarRegistro()
                 }}
+                aoMarcarNaoDiscutido={() => setCasoNaoDiscutido(caso)}
               />
             ))}
           </ol>
@@ -224,11 +234,40 @@ export function TelaDaReuniao() {
             }}
           />
         ) : (
-          reuniao.estado === 'EM_ANDAMENTO' && (
+          reuniao.estado === 'EM_ANDAMENTO' &&
+          reuniao.casos.some((c) => c.situacao === 'AGUARDANDO') && (
             <p className="rounded-xl border bg-card p-4">Abra a discussão de um Caso da pauta para preencher o Registro do encontro.</p>
           )
         )}
       </div>
+
+      {(reuniao.estado === 'EM_ANDAMENTO' || reuniao.estado === 'REALIZADA') && (
+        <AtaDaReuniao
+          reuniaoId={reuniao.reuniaoId}
+          encerrar={andamento.encerrar}
+          aoSalvar={() => setVersao((v) => v + 1)}
+          aoEncerrar={(mensagem) => {
+            setAviso(mensagem)
+            setSelecionado(null)
+            setVersao((v) => v + 1)
+            requestAnimationFrame(() => document.getElementById('titulo-reuniao')?.focus())
+          }}
+        />
+      )}
+
+      {casoNaoDiscutido && (
+        <DialogoMarcarNaoDiscutido
+          reuniaoId={reuniao.reuniaoId}
+          caso={casoNaoDiscutido}
+          aoCancelar={() => setCasoNaoDiscutido(null)}
+          aoConfirmar={(mensagem) => {
+            setCasoNaoDiscutido(null)
+            setAviso(mensagem)
+            setVersao((v) => v + 1)
+            requestAnimationFrame(() => document.getElementById('titulo-pauta')?.focus())
+          }}
+        />
+      )}
     </section>
   )
 }
@@ -241,6 +280,7 @@ function ItemDaPauta({
   aoAlterar,
   aoAbrir,
   aoVerRegistro,
+  aoMarcarNaoDiscutido,
 }: {
   reuniao: ReuniaoParaLeitura
   caso: CasoDaReuniao
@@ -249,8 +289,10 @@ function ItemDaPauta({
   aoAlterar: (alteracao: AlteracaoConcluida) => void
   aoAbrir: () => void
   aoVerRegistro: () => void
+  aoMarcarNaoDiscutido: () => void
 }) {
   const abrir = andamento.acoesDosCasos[caso.casoId]?.abrir
+  const naoDiscutido = andamento.acoesDosCasos[caso.casoId]?.marcarNaoDiscutido
   const emAndamento = andamento.reuniao.estado === 'EM_ANDAMENTO'
   const idDaExplicacao = `explicacao-abrir-${caso.casoId}`
   return (
@@ -270,24 +312,35 @@ function ItemDaPauta({
             {caso.fimReal && ` · encerrada às ${formatarHora(caso.fimReal)}`}
           </p>
         )}
+        {caso.situacao === 'NAO_DISCUTIDO' && (
+          <p className="text-sm text-muted-foreground">Voltou para Em análise e pode ser agendado em outra Reunião.</p>
+        )}
       </div>
       <AcoesDoCasoNaReuniaoAgendada reuniao={reuniao} caso={caso} aoConcluir={aoAlterar} />
       {emAndamento && caso.situacao === 'AGUARDANDO' && abrir && (
-        <div className="max-w-xs space-y-1">
-          <Button
-            type="button"
-            aria-disabled={!abrir.disponivel || undefined}
-            aria-describedby={!abrir.disponivel ? idDaExplicacao : undefined}
-            className="aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:border-input aria-disabled:bg-muted aria-disabled:text-muted-foreground"
-            onClick={() => abrir.disponivel && aoAbrir()}
-          >
-            <PlayIcon aria-hidden="true" />
-            Abrir discussão<span className="sr-only"> do Caso {caso.usuarioSus}</span>
-          </Button>
-          {!abrir.disponivel && (
-            <p id={idDaExplicacao} className="text-sm">
-              {abrir.motivo}
-            </p>
+        <div className="flex flex-wrap items-start gap-2">
+          <div className="max-w-xs space-y-1">
+            <Button
+              type="button"
+              aria-disabled={!abrir.disponivel || undefined}
+              aria-describedby={!abrir.disponivel ? idDaExplicacao : undefined}
+              className="aria-disabled:cursor-not-allowed aria-disabled:border-dashed aria-disabled:border-input aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+              onClick={() => abrir.disponivel && aoAbrir()}
+            >
+              <PlayIcon aria-hidden="true" />
+              Abrir discussão<span className="sr-only"> do Caso {caso.usuarioSus}</span>
+            </Button>
+            {!abrir.disponivel && (
+              <p id={idDaExplicacao} className="text-sm">
+                {abrir.motivo}
+              </p>
+            )}
+          </div>
+          {naoDiscutido?.disponivel && (
+            <Button type="button" variant="outline" onClick={aoMarcarNaoDiscutido}>
+              <SkipForwardIcon aria-hidden="true" />
+              Marcar como não discutido<span className="sr-only"> o Caso {caso.usuarioSus}</span>
+            </Button>
           )}
         </div>
       )}

@@ -100,7 +100,23 @@ function CartaoDaReuniao({ reuniao, daEquipe }: { reuniao: ReuniaoParaLeitura; d
             </div>
             {daEquipe ? (
               <Link
-                to={`/equipe/casos/${caso.casoId}?aba=EM_AGENDAMENTO`}
+                to={`/equipe/casos/${caso.casoId}?aba=${caso.situacao === 'ENCERRADO' ? 'EM_ACOMPANHAMENTO' : caso.situacao === 'NAO_DISCUTIDO' ? 'EM_ANALISE' : 'EM_AGENDAMENTO'}`}
+                className="flex items-center gap-1 font-medium text-primary underline underline-offset-4 hover:no-underline"
+              >
+                Abrir o Caso<span className="sr-only"> {caso.usuarioSus}</span>
+                <ArrowRightIcon aria-hidden="true" className="size-4" />
+              </Link>
+            ) : caso.situacao === 'ENCERRADO' ? (
+              <Link
+                to={`/solicitacoes/${caso.casoId}/registro`}
+                className="flex items-center gap-1 font-medium text-primary underline underline-offset-4 hover:no-underline"
+              >
+                Ler o Registro do encontro<span className="sr-only"> do Caso {caso.usuarioSus}</span>
+                <ArrowRightIcon aria-hidden="true" className="size-4" />
+              </Link>
+            ) : caso.situacao === 'NAO_DISCUTIDO' ? (
+              <Link
+                to={`/solicitacoes/${caso.casoId}/caso`}
                 className="flex items-center gap-1 font-medium text-primary underline underline-offset-4 hover:no-underline"
               >
                 Abrir o Caso<span className="sr-only"> {caso.usuarioSus}</span>
@@ -116,7 +132,11 @@ function CartaoDaReuniao({ reuniao, daEquipe }: { reuniao: ReuniaoParaLeitura; d
         <Button asChild variant={reuniao.estado === 'EM_ANDAMENTO' ? 'default' : 'outline'}>
           <Link to={`/agenda/${reuniao.reuniaoId}`}>
             <MessagesSquareIcon aria-hidden="true" />
-            {reuniao.estado === 'AGENDADA' ? 'Abrir a Reunião' : 'Conduzir a Reunião'}
+            {reuniao.estado === 'AGENDADA'
+              ? 'Abrir a Reunião'
+              : reuniao.estado === 'EM_ANDAMENTO'
+                ? 'Conduzir a Reunião'
+                : 'Ver a Reunião e a Ata'}
             <span className="sr-only"> de {dataComDiaDaSemana(reuniao.data)}</span>
           </Link>
         </Button>
