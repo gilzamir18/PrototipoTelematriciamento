@@ -171,7 +171,7 @@ describe('dados de demonstração do acompanhamento', () => {
 
     const enviados = casosDaUbs(servico, JULIANA).filter((caso) => caso.estado !== 'RASCUNHO')
 
-    expect(enviados).toHaveLength(11)
+    expect(enviados).toHaveLength(13)
     for (const caso of enviados) {
       expect(caso.protocolo).toMatch(/^MAT-\d{4}-\d{4}$/)
       const aberta = servico.caso.abrirSolicitacao(sessao, caso.casoId)

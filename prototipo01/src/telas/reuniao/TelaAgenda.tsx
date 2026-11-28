@@ -1,4 +1,4 @@
-import { ArrowRightIcon, CalendarDaysIcon, ClockIcon, MapPinIcon, MessagesSquareIcon, UsersRoundIcon } from 'lucide-react'
+import { ArrowRightIcon, CalendarDaysIcon, ClockIcon, MapPinIcon, MessagesSquareIcon, UsersRoundIcon, VideoIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -40,7 +40,7 @@ export function TelaAgenda() {
         <ul className="space-y-4" aria-label="Reuniões de matriciamento">
           {agenda.dados.map((reuniao) => (
             <li key={reuniao.reuniaoId}>
-              <CartaoDaReuniao reuniao={reuniao} daEquipe={daEquipe} />
+              <CartaoDaReuniao reuniao={reuniao} daEquipe={daEquipe} contaId={conta.id} />
             </li>
           ))}
         </ul>
@@ -49,7 +49,7 @@ export function TelaAgenda() {
   )
 }
 
-function CartaoDaReuniao({ reuniao, daEquipe }: { reuniao: ReuniaoParaLeitura; daEquipe: boolean }) {
+function CartaoDaReuniao({ reuniao, daEquipe, contaId }: { reuniao: ReuniaoParaLeitura; daEquipe: boolean; contaId: string }) {
   const titulo = `titulo-reuniao-${reuniao.reuniaoId}`
   const composicao = [reuniao.profissionalDeReferencia, ...reuniao.composicao]
     .filter((pessoa) => pessoa !== null)
@@ -123,23 +123,45 @@ function CartaoDaReuniao({ reuniao, daEquipe }: { reuniao: ReuniaoParaLeitura; d
                 <ArrowRightIcon aria-hidden="true" className="size-4" />
               </Link>
             ) : (
-              <VerDetalhesDoAgendamento casoId={caso.casoId} />
+              <div className="flex flex-wrap items-center gap-2">
+                {reuniao.modalidade === 'REMOTO' && caso.participantesDaUbs.some((p) => p.contaId === contaId) && (
+                  <Button asChild size="sm">
+                    <Link to={`/agenda/${reuniao.reuniaoId}/sala?caso=${caso.casoId}`}>
+                      <VideoIcon aria-hidden="true" />
+                      Acessar sala do telematriciamento
+                      <span className="sr-only"> do Caso {caso.usuarioSus}</span>
+                    </Link>
+                  </Button>
+                )}
+                <VerDetalhesDoAgendamento casoId={caso.casoId} />
+              </div>
             )}
           </li>
         ))}
       </ul>
       {daEquipe && (
-        <Button asChild variant={reuniao.estado === 'EM_ANDAMENTO' ? 'default' : 'outline'}>
-          <Link to={`/agenda/${reuniao.reuniaoId}`}>
-            <MessagesSquareIcon aria-hidden="true" />
-            {reuniao.estado === 'AGENDADA'
-              ? 'Abrir a Reunião'
-              : reuniao.estado === 'EM_ANDAMENTO'
-                ? 'Conduzir a Reunião'
-                : 'Ver a Reunião e a Ata'}
-            <span className="sr-only"> de {dataComDiaDaSemana(reuniao.data)}</span>
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {reuniao.modalidade === 'REMOTO' && reuniao.estado === 'EM_ANDAMENTO' && (
+            <Button asChild>
+              <Link to={`/agenda/${reuniao.reuniaoId}/sala`}>
+                <VideoIcon aria-hidden="true" />
+                Acessar sala do telematriciamento
+                <span className="sr-only"> de {dataComDiaDaSemana(reuniao.data)}</span>
+              </Link>
+            </Button>
+          )}
+          <Button asChild variant={reuniao.estado === 'EM_ANDAMENTO' && reuniao.modalidade !== 'REMOTO' ? 'default' : 'outline'}>
+            <Link to={`/agenda/${reuniao.reuniaoId}`}>
+              <MessagesSquareIcon aria-hidden="true" />
+              {reuniao.estado === 'AGENDADA'
+                ? 'Abrir a Reunião'
+                : reuniao.estado === 'EM_ANDAMENTO'
+                  ? 'Conduzir a Reunião'
+                  : 'Ver a Reunião e a Ata'}
+              <span className="sr-only"> de {dataComDiaDaSemana(reuniao.data)}</span>
+            </Link>
+          </Button>
+        </div>
       )}
     </article>
   )

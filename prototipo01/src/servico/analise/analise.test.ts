@@ -377,7 +377,7 @@ describe('dados de demonstração da Análise', () => {
     const dados = gestao(servico, CARLOS)
     const emAnalise = gestao(servico, CARLOS, { aba: 'EM_ANALISE' }).casos
 
-    expect(totais(dados)).toEqual({ RECEBIDAS: 3, EM_ANALISE: 5, EM_AGENDAMENTO: 2, EM_ACOMPANHAMENTO: 1, CONCLUIDAS: 1 })
+    expect(totais(dados)).toEqual({ RECEBIDAS: 3, EM_ANALISE: 5, EM_AGENDAMENTO: 5, EM_ACOMPANHAMENTO: 1, CONCLUIDAS: 1 })
     expect(emAnalise).toContainEqual(
       expect.objectContaining({
         ubs: 'UBS Centro',

@@ -105,7 +105,7 @@ test('a Equipe inicia a Reunião presencial, a UBS preenche o Registro do encont
   await expect(confirmacao).toBeVisible()
   await conferir(page)
   await confirmacao.getByRole('button', { name: 'Encerrar Caso' }).click()
-  await expect(page.getByRole('status')).toContainText('Caso encerrado')
+  await expect(page.getByRole('status').filter({ hasText: 'Caso encerrado' })).toBeVisible()
   await expect(pauta.getByRole('listitem').first()).toContainText('Encerrado')
   await expect(pauta.getByRole('listitem').first()).toContainText(/encerrada às \d\d:\d\d/)
   await expect(registro.getByText('O Caso foi encerrado na Reunião: o Registro do encontro é só para leitura.')).toBeVisible()

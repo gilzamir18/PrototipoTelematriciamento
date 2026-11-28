@@ -9,9 +9,11 @@ import {
   TriangleAlertIcon,
   UserRoundIcon,
   UsersRoundIcon,
+  VideoIcon,
   type LucideIcon,
 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -61,7 +63,7 @@ export function VerDetalhesDoAgendamento({
 }
 
 function Detalhes({ casoId }: { casoId: string }) {
-  const { sessao } = useSessaoAutenticada()
+  const { sessao, conta } = useSessaoAutenticada()
   const servico = useServico()
   const [resultado] = useState(() => servico.reuniao.agendamentoDoCaso(sessao, casoId))
   const cabecalho = (
@@ -91,17 +93,34 @@ function Detalhes({ casoId }: { casoId: string }) {
       </>
     )
   }
+  const reuniao = resultado.dados
+  const caso = reuniao.casos[0]
+  const daEquipeDaReuniao =
+    reuniao.profissionalDeReferencia?.contaId === conta.id || reuniao.composicao.some((p) => p.contaId === conta.id)
+  const participaDaUbs = conta.perfil === 'PROFISSIONAL_UBS' && caso.participantesDaUbs.some((p) => p.contaId === conta.id)
+  const mostrarSala =
+    reuniao.modalidade === 'REMOTO' && ((daEquipeDaReuniao && reuniao.estado === 'EM_ANDAMENTO') || participaDaUbs)
+  const destinoDaSala = participaDaUbs ? `/agenda/${reuniao.reuniaoId}/sala?caso=${caso.casoId}` : `/agenda/${reuniao.reuniaoId}/sala`
+
   return (
     <>
       {cabecalho}
-      <ConteudoDoAgendamento reuniao={resultado.dados} />
-      <DialogFooter className="sm:justify-start">
+      <ConteudoDoAgendamento reuniao={reuniao} />
+      <DialogFooter className="sm:justify-between">
         <DialogClose asChild>
           <Button type="button" variant="outline" size="lg">
             <ArrowLeftIcon aria-hidden="true" />
             Voltar
           </Button>
         </DialogClose>
+        {mostrarSala && (
+          <Button asChild size="lg">
+            <Link to={destinoDaSala}>
+              <VideoIcon aria-hidden="true" />
+              Acessar sala do telematriciamento
+            </Link>
+          </Button>
+        )}
       </DialogFooter>
     </>
   )
