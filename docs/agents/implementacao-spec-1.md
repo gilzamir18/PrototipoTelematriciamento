@@ -2,7 +2,7 @@
 
 Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a implementação, de qualquer empresa ou ferramenta. **Mantenha-o atualizado:** a cada merge na branch de integração, atualize a tabela de tickets e a data abaixo no mesmo push.
 
-Última atualização: 2026-11-28 (após o #16).
+Última atualização: 2026-11-28 (após o #17).
 
 ## Onde está cada coisa
 
@@ -37,7 +37,7 @@ Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a im
 | #15 | Devolução com orientações | #12, #13 | mergeado |
 | #16 | Agendar nova Reunião com um Caso | #12, #13 | mergeado |
 | #26 | Consulta do Coordenador da RAPS | #13 | mergeado |
-| #17 | Incluir Casos numa Reunião agendada | #16 | em andamento (branch `ticket/17-incluir-casos`) |
+| #17 | Incluir Casos numa Reunião agendada | #16 | mergeado |
 | #19 | Andamento presencial e Registro do encontro | #16 | em andamento (branch `ticket/19-andamento-registro`) |
 | #18 | Alterar Reunião agendada | #17 | a fazer |
 | #20 | Sala simulada com privacidade por Caso | #17, #19 | a fazer |
@@ -55,7 +55,7 @@ Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a im
 Um ticket pode começar quando todos os que o bloqueiam estão **mergeados na integração**. Rode no máximo **2 tickets ao mesmo tempo**: é um limite de custo combinado com o tutor. Ordem sugerida, que respeita os bloqueios:
 
 1. ~~#16~~ (feito).
-2. #17 e #19 (em andamento).
+2. ~~#17~~ (feito) e #19 (em andamento).
 3. #18 (depois de #17) e #21 (depois de #19).
 4. #20 (depois de #17 e #19) e #22.
 5. #23 e #24.
@@ -91,6 +91,8 @@ Um ticket pode começar quando todos os que o bloqueiam estão **mergeados na in
 - A tela de consulta do Coordenador (#26) não mostra os Pedidos de informações, embora eles já cheguem em `CasoParaLeitura`.
 - Operações novas que alteram o Caso devem entrar na tabela `ALTERACOES` de `consulta.test.ts` (recusa ao Coordenador).
 
+- Falta teste de recusa ao incluir Caso numa Reunião que não está AGENDADA (`TRANSICAO_INVALIDA_DA_REUNIAO`); escrever depois do #19, que tira a Reunião de AGENDADA.
+
 ## Decisões a confirmar com os clientes
 
 Foram tomadas durante a implementação, porque a spec e os mockups não as definem:
@@ -107,6 +109,9 @@ Foram tomadas durante a implementação, porque a spec e os mockups não as defi
 - O modal de agendamento tem "Horário do Caso" (horário e duração), que o mockup não mostra.
 - A duração de um Caso vai de 1 a 240 minutos, sem passar da meia-noite.
 - A Agenda da UBS mostra Reuniões com Casos de qualquer eSF da UBS; a UBS não vê o fim previsto da Reunião.
+- "Incluir em reunião agendada" é uma opção dentro do mesmo modal de agendamento; o horário sugerido é o fim previsto da Reunião.
+- O aviso de conflito entre Reuniões aparece depois de agendar e não identifica o outro Caso.
+- A UBS vê uma faixa "Telematriciamento agendado" por Caso agendado.
 - O Coordenador da RAPS também vê Casos em RASCUNHO (regra `casoVisivel`).
 - Regras de cadastro do #5:
   - uma Região só é inativada sem Unidades de Saúde ativas;
