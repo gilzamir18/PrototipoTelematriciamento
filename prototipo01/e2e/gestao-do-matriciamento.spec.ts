@@ -7,7 +7,7 @@ test('Profissional de Referência abre uma Solicitação recebida, que passa a E
   await expect(page.getByRole('heading', { level: 1, name: 'Gestão do matriciamento – CAPS Geral Norte' })).toBeVisible()
   const abas = page.getByRole('navigation', { name: 'Abas da Gestão do matriciamento' })
   await expect(abas.getByRole('link', { name: 'Solicitações recebidas 3 Casos' })).toHaveAttribute('aria-current', 'page')
-  await expect(abas.getByRole('link', { name: 'Em análise 4 Casos' })).toBeVisible()
+  await expect(abas.getByRole('link', { name: 'Em análise 5 Casos' })).toBeVisible()
   await esperarSemViolacoesGraves(page)
   await esperarSemRolagemHorizontal(page)
 
@@ -28,7 +28,7 @@ test('Profissional de Referência abre uma Solicitação recebida, que passa a E
   await expect(caso.getByText('Caso aberto pela Equipe: agora está Em análise.')).toBeVisible()
   await expect(caso).toContainText(/Protocolo: MAT-\d{4}-0157/)
   await expect(caso).toContainText('Aberta pela Equipe em')
-  await expect(abas.getByRole('link', { name: 'Em análise 5 Casos' })).toHaveAttribute('aria-current', 'page')
+  await expect(abas.getByRole('link', { name: 'Em análise 6 Casos' })).toHaveAttribute('aria-current', 'page')
   await expect(abas.getByRole('link', { name: 'Solicitações recebidas 2 Casos' })).toBeVisible()
   const selecionado = page.locator('a[aria-current="true"]')
   await expect(selecionado).toContainText(/R\.C\.B\./)

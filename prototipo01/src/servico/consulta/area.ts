@@ -13,7 +13,10 @@ import { equipesDeMatriciamento } from '../equipe/repositorio'
 import { definirArea } from '../nucleo/areas'
 import type { Contexto } from '../nucleo/contexto'
 import { regioes, unidades } from '../organizacao/repositorio'
-import { sucesso, type Resultado } from '../resultado'
+import { CODIGOS, falha, sucesso, type Resultado } from '../resultado'
+import { paraLeituraCompleta, type Modalidade, type ReuniaoParaLeitura } from '../reuniao/area'
+import { ROTULO_DO_ESTADO_DA_REUNIAO, type EstadoDaReuniao } from '../reuniao/maquina-de-estados'
+import { reunioes as colecaoDeReunioes, type Reuniao } from '../reuniao/repositorio'
 
 /** Uma linha da lista de Casos da rede. */
 export interface CasoNaConsulta {
@@ -61,6 +64,49 @@ export interface ConsultaDeCasos {
 export interface CasoDaConsulta extends CasoParaLeitura {
   regiao: { id: string; nome: string }
 }
+
+/** Uma linha da lista de Reuniões da rede (US 23). */
+export interface ReuniaoNaConsulta {
+  reuniaoId: string
+  regiao: string
+  equipe: string
+  data: string
+  inicio: string
+  fimPrevisto: string | null
+  inicioReal: string | null
+  fimReal: string | null
+  modalidade: Modalidade
+  local: string | null
+  estado: EstadoDaReuniao
+  rotuloDoEstado: string
+  totalDeCasos: number
+  /** `true` quando a Reunião já foi iniciada ou encerrada (tem Ata para ler). */
+  temAta: boolean
+}
+
+export interface FiltroDeReunioes {
+  regiaoId?: string
+  equipeId?: string
+  estado?: EstadoDaReuniao
+}
+
+export interface OpcoesDeReunioes {
+  regioes: { id: string; nome: string }[]
+  equipes: { id: string; nome: string; regiaoId: string }[]
+  estados: { valor: EstadoDaReuniao; rotulo: string }[]
+}
+
+export interface ConsultaDeReunioes {
+  opcoes: OpcoesDeReunioes
+  reunioes: ReuniaoNaConsulta[]
+}
+
+/** A Reunião aberta pelo Coordenador da RAPS, com a Região e todos os Casos, só para leitura (US 23). */
+export interface ReuniaoDaConsulta extends ReuniaoParaLeitura {
+  regiao: { id: string; nome: string }
+}
+
+const ESTADOS_DA_REUNIAO: readonly EstadoDaReuniao[] = ['AGENDADA', 'EM_ANDAMENTO', 'REALIZADA', 'CANCELADA']
 
 const PERFIS_DA_CONSULTA = ['COORDENADOR_RAPS'] as const
 
@@ -138,6 +184,39 @@ function passaNoFiltro(ctx: Contexto, caso: Caso, filtro: FiltroDaConsulta): boo
   return true
 }
 
+function regiaoDaReuniao(ctx: Contexto, reuniao: Reuniao) {
+  const capsId = equipesDeMatriciamento.obter(ctx, reuniao.equipeId)?.capsId ?? ''
+  const regiao = regioes.obter(ctx, unidades.obter(ctx, capsId)?.regiaoId ?? '')
+  return { id: regiao?.id ?? '', nome: regiao?.nome ?? '' }
+}
+
+function reuniaoNaConsulta(ctx: Contexto, reuniao: Reuniao): ReuniaoNaConsulta {
+  const leitura = paraLeituraCompleta(ctx, reuniao)
+  return {
+    reuniaoId: reuniao.id,
+    regiao: regiaoDaReuniao(ctx, reuniao).nome,
+    equipe: leitura.equipe.nome,
+    data: leitura.data,
+    inicio: leitura.inicio,
+    fimPrevisto: leitura.fimPrevisto,
+    inicioReal: leitura.inicioReal,
+    fimReal: leitura.fimReal,
+    modalidade: leitura.modalidade,
+    local: leitura.local,
+    estado: leitura.estado,
+    rotuloDoEstado: leitura.rotuloDoEstado,
+    totalDeCasos: leitura.casos.length,
+    temAta: reuniao.estado === 'EM_ANDAMENTO' || reuniao.estado === 'REALIZADA',
+  }
+}
+
+function passaNoFiltroDeReuniao(ctx: Contexto, reuniao: Reuniao, filtro: FiltroDeReunioes): boolean {
+  if (filtro.regiaoId && regiaoDaReuniao(ctx, reuniao).id !== filtro.regiaoId) return false
+  if (filtro.equipeId && reuniao.equipeId !== filtro.equipeId) return false
+  if (filtro.estado && reuniao.estado !== filtro.estado) return false
+  return true
+}
+
 const visiveis = (ctx: Contexto, conta: Conta) => casos.listar(ctx).filter((caso) => casoVisivel(ctx, conta, caso.id).ok)
 
 function criar(ctx: Contexto) {
@@ -170,6 +249,34 @@ function criar(ctx: Contexto) {
         solicitacao: { ...leitura.solicitacao, identificacao: { ...leitura.solicitacao.identificacao, usuarioSusId: null } },
         regiao: regiaoDoCaso(ctx, caso),
       })
+    },
+
+    /** US 23: as Reuniões de todas as Regiões, da mais recente à mais antiga, só para consulta. */
+    reunioes(sessao: Sessao, filtro: FiltroDeReunioes = {}): Resultado<ConsultaDeReunioes> {
+      const autorizacao = autorizar(ctx, sessao, PERFIS_DA_CONSULTA)
+      if (!autorizacao.ok) return autorizacao
+      const base = opcoes(ctx)
+      return sucesso({
+        opcoes: {
+          regioes: base.regioes,
+          equipes: base.equipes,
+          estados: ESTADOS_DA_REUNIAO.map((valor) => ({ valor, rotulo: ROTULO_DO_ESTADO_DA_REUNIAO[valor] })),
+        },
+        reunioes: colecaoDeReunioes
+          .listar(ctx)
+          .filter((reuniao) => passaNoFiltroDeReuniao(ctx, reuniao, filtro))
+          .sort((a, b) => `${b.data} ${b.inicio}`.localeCompare(`${a.data} ${a.inicio}`))
+          .map((reuniao) => reuniaoNaConsulta(ctx, reuniao)),
+      })
+    },
+
+    /** US 23: abre uma Reunião de qualquer Região só para leitura (com todos os Casos e acesso à Ata). */
+    abrirReuniao(sessao: Sessao, reuniaoId: string): Resultado<ReuniaoDaConsulta> {
+      const autorizacao = autorizar(ctx, sessao, PERFIS_DA_CONSULTA)
+      if (!autorizacao.ok) return autorizacao
+      const reuniao = colecaoDeReunioes.obter(ctx, reuniaoId)
+      if (!reuniao) return falha(CODIGOS.NAO_ENCONTRADO, 'Reunião de matriciamento não encontrada.')
+      return sucesso({ ...paraLeituraCompleta(ctx, reuniao), regiao: regiaoDaReuniao(ctx, reuniao) })
     },
   }
 }

@@ -9,6 +9,7 @@ import { AbasDaSolicitacao } from '@/telas/caso/AbasDaSolicitacao'
 import { CabecalhoDoCaso, TituloDoCaso } from '@/telas/caso/CabecalhoDoCaso'
 import { EtiquetaDoEstado } from '@/telas/caso/EtiquetaDoEstado'
 import { OrientacoesDaDevolucao } from '@/telas/caso/OrientacoesDaDevolucao'
+import { RegistroDoEncontro } from '@/telas/registro/RegistroDoEncontro'
 import { formatarInstante } from '@/telas/solicitacao/formato'
 
 /**
@@ -26,6 +27,7 @@ export function TelaCasoDaConsulta() {
   const caso = resultado.dados
   const anexos = servico.anexo.anexosDoCaso(sessao, caso.casoId)
   if (!anexos.ok) return <ErroDoServico erro={anexos.erro} />
+  const registro = servico.registro.registroDoCaso(sessao, caso.casoId)
 
   return (
     <section aria-labelledby="titulo-caso" className="space-y-4">
@@ -63,6 +65,8 @@ export function TelaCasoDaConsulta() {
       </section>
 
       {caso.devolucao && <OrientacoesDaDevolucao devolucao={caso.devolucao} />}
+
+      {registro.ok && registro.dados && <RegistroDoEncontro casoId={caso.casoId} />}
 
       <AbasDaSolicitacao
         caso={caso}
