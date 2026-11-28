@@ -98,3 +98,11 @@ test('colega de outra eSF da mesma UBS continua o rascunho', async ({ page }) =>
   await esperarSemViolacoesGraves(page)
   await esperarSemRolagemHorizontal(page)
 })
+
+test('Profissional da UBS de outra UBS não abre o rascunho e vê o motivo', async ({ page }) => {
+  await entrarComo(page, 'luana.prado@exemplo.org', '/solicitacoes/caso-rascunho-maria')
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Sem permissão' })).toBeVisible()
+  await expect(page.getByText('Sem permissão: esta Solicitação é de outra UBS.')).toBeVisible()
+  await esperarSemViolacoesGraves(page)
+})
