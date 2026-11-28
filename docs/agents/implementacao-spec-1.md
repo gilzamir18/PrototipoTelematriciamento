@@ -33,7 +33,7 @@ Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a im
 | #11 | Envio da Solicitação | #9 | mergeado |
 | #12 | Tela inicial da UBS e acompanhamento do Caso | #11 | mergeado |
 | #13 | Gestão do matriciamento e Classificação da Equipe | #11 | mergeado |
-| #14 | Pedido de informações e resposta da UBS | #12, #13 | em andamento (branch `ticket/14-pedido-informacoes`) |
+| #14 | Pedido de informações e resposta da UBS | #12, #13 | mergeado |
 | #15 | Devolução com orientações | #12, #13 | mergeado |
 | #16 | Agendar nova Reunião com um Caso | #12, #13 | em andamento (branch `ticket/16-agendar`) |
 | #26 | Consulta do Coordenador da RAPS | #13 | mergeado |
@@ -54,7 +54,7 @@ Arquivo de passagem de trabalho para qualquer agente ou pessoa que continue a im
 
 Um ticket pode começar quando todos os que o bloqueiam estão **mergeados na integração**. Rode no máximo **2 tickets ao mesmo tempo**: é um limite de custo combinado com o tutor. Ordem sugerida, que respeita os bloqueios:
 
-1. Terminar #14 e #16.
+1. Terminar #16.
 2. #17 e #19, depois de #16.
 3. #18 (depois de #17) e #21 (depois de #19).
 4. #20 (depois de #17 e #19) e #22.
@@ -86,6 +86,11 @@ Um ticket pode começar quando todos os que o bloqueiam estão **mergeados na in
 3. Se a branch do ticket já continha a ponta da integração, `git diff origin/ticket/NN-<slug> HEAD` sai vazio e os testes do ticket valem. Senão, rode lint, testes, typecheck, build e Playwright antes do push.
 4. Atualize a tabela deste arquivo, faça o commit e o `git push origin integracao/spec-1`.
 
+## Pendências para a revisão final
+
+- A tela de consulta do Coordenador (#26) não mostra os Pedidos de informações, embora eles já cheguem em `CasoParaLeitura`.
+- Operações novas que alteram o Caso devem entrar na tabela `ALTERACOES` de `consulta.test.ts` (recusa ao Coordenador).
+
 ## Decisões a confirmar com os clientes
 
 Foram tomadas durante a implementação, porque a spec e os mockups não as definem:
@@ -98,6 +103,7 @@ Foram tomadas durante a implementação, porque a spec e os mockups não as defi
 - As orientações da Devolução aceitam até 1.000 caracteres.
 - Os Anexos aparecem numa aba, e não num cartão lateral como no mockup.
 - Não é possível remover um Anexo do rascunho.
+- A pergunta do Pedido de informações e a resposta da UBS aceitam até 1.000 caracteres.
 - O Coordenador da RAPS também vê Casos em RASCUNHO (regra `casoVisivel`).
 - Regras de cadastro do #5:
   - uma Região só é inativada sem Unidades de Saúde ativas;
