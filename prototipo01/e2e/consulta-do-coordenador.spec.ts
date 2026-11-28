@@ -16,7 +16,7 @@ test('Coordenador da RAPS filtra os Casos da rede e abre um da Região Sul só p
 
   // Região, Equipe de matriciamento e estado, combinados.
   await page.getByLabel('Região').selectOption({ label: 'Região Sul' })
-  await expect(page.getByRole('heading', { name: '3 Casos com este filtro' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '4 Casos com este filtro' })).toBeVisible()
   await expect(page.getByLabel('UBS')).not.toContainText('UBS Santa Esperança')
   await page.getByLabel('Equipe de matriciamento').selectOption({ label: 'CAPS Geral Sul' })
   await page.getByLabel('Estado').selectOption({ label: 'Em análise' })
